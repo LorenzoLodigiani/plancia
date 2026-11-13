@@ -1,0 +1,13 @@
+node_modules
+dist
+*.tsbuildinfo
+.next
+.vercel
+.env
+.env.local
+*.local
+.DS_Store
+
+# Supabase CLI local state
+supabase/.branches
+supabase/.temp

@@ -1,0 +1,118 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { costruisciIndice, leggiSchema, potatura, risolviLink, type Indice } from "../src/index.js";
+import { sorgenteLocale } from "../src/sorgente-locale.js";
+
+const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
+
+let ix: Indice;
+beforeAll(async () => {
+  const schema = leggiSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
+  ix = await costruisciIndice(sorgenteLocale(DEMO, potatura(schema)), schema);
+});
+
+const oggetto = (chiave: string) => ix.oggetti.find((o) => o.chiave === chiave);
+const legami = (tipo: string, da?: string) => ix.legami.filter((l) => l.tipo === tipo && (!da || l.da === da));
+const diagnosi = (codice: string) => ix.diagnostica.filter((d) => d.codice === codice);
+
+describe("documenti", () => {
+  it("indicizza i Markdown dichiarati e salta quelli esclusi", () => {
+    const percorsi = ix.documenti.map((d) => d.percorso);
+    expect(percorsi).toContain("lavoro/todo.md");
+    expect(percorsi).not.toContain("archivio/piano-2025.md");
+  });
+
+  it("assegna area e tipo documento", () => {
+    const log = ix.documenti.find((d) => d.percorso === "log/2026-11-10.md")!;
+    expect(log.tipo).toBe("log");
+    expect(ix.documenti.find((d) => d.percorso === "lavoro/todo.md")!.area).toBe("lavoro");
+  });
+});
+
+describe("formato righe", () => {
+  it("legge stato, titolo e campi dal modello", () => {
+    expect(oggetto("task:T1")).toMatchObject({
+      stato: "in corso",
+      titolo: "Comprare il furgone",
+      campi: { owner: "Marta", entro: "2026-12-01" },
+      riga: 7,
+      rigaFine: 9, // le sotto-voci appartengono alla task
+    });
+    expect(oggetto("task:T2")!.stato).toBe("da fare"); // "[ ]": lo spazio è uno stato
+  });
+
+  it("dà una chiave di posizione alle righe senza ID e lo segnala", () => {
+    expect(oggetto("fase-prodotto:prodotto/fase-1.md#9")!.titolo).toBe("Pagina dei prezzi, dopo D1");
+    expect(diagnosi("oggetto-senza-id")[0]!.messaggio).toBe("fase-prodotto: 4 oggetti su 6 senza ID");
+  });
+
+  it("annida le righe rientrate sotto la riga che le contiene", () => {
+    const figli = legami("contiene", "fase-prodotto:1.2").map((l) => l.a);
+    expect(figli).toEqual(["fase-prodotto:prodotto/fase-1.md#7", "fase-prodotto:prodotto/fase-1.md#8"]);
+  });
+});
+
+describe("formato tabella", () => {
+  it("legge solo le sezioni dichiarate, con lo stato della sezione", () => {
+    const decisioni = ix.oggetti.filter((o) => o.tipo === "decisione" && o.percorso === "lavoro/decisioni.md");
+    expect(decisioni.map((d) => [d.id, d.stato])).toEqual([
+      ["D1", "presa"],
+      ["D2", "presa"],
+      ["D3", "aperta"],
+    ]);
+    expect(oggetto("decisione:D2")!.titolo).toBe("Furgone per il ritiro a domicilio, entro dicembre");
+  });
+
+  it("trasforma la colonna Sostituisce in un legame, senza contarla anche come citazione", () => {
+    expect(legami("sostituisce")).toMatchObject([{ da: "decisione:D2", a: "decisione:D4", risolto: true }]);
+    expect(legami("cita", "decisione:D2").filter((l) => l.a === "decisione:D4")).toHaveLength(0);
+  });
+});
+
+describe("formato file-per-record", () => {
+  it("legge i campi dall'intestazione YAML e usa il file come chiave", () => {
+    expect(oggetto("persona:persone/gomme-srl.md")).toMatchObject({
+      titolo: "Gomme Srl",
+      campi: { ruoli: ["fornitore"], stadio: "primo contatto" },
+    });
+  });
+
+  it("crea legami campo verso gli oggetti puntati", () => {
+    expect(legami("campo", "persona:persone/marta-rossi.md").map((l) => l.a)).toEqual(["task:T1", "task:T3"]);
+  });
+});
+
+describe("citazioni", () => {
+  it("attribuisce la citazione all'oggetto che contiene la riga", () => {
+    expect(legami("cita", "task:T3").map((l) => l.a).sort()).toEqual(["decisione:D3", "task:T1"]);
+    expect(legami("cita", "doc:lavoro/todo.md").map((l) => l.a)).toEqual(["task:T4"]);
+  });
+
+  it("non cita dentro i blocchi di codice né l'oggetto stesso", () => {
+    expect(ix.legami.some((l) => l.a.endsWith("T9"))).toBe(false);
+    expect(ix.legami.some((l) => l.tipo === "cita" && l.da === l.a)).toBe(false);
+  });
+
+  it("non risolve un ID che appartiene a più oggetti, e lo segnala", () => {
+    expect(legami("cita").find((l) => l.a === "id:D1")).toMatchObject({ risolto: false });
+    expect(diagnosi("id-ambiguo")).toHaveLength(1);
+    expect(diagnosi("id-duplicato")).toHaveLength(1);
+  });
+});
+
+describe("link", () => {
+  it("collega i file e segnala solo i link davvero rotti", () => {
+    expect(legami("link", "doc:README.md").map((l) => l.a)).toEqual(["doc:lavoro/todo.md", "doc:lavoro/decisioni.md"]);
+    expect(diagnosi("link-rotto").map((d) => d.messaggio)).toEqual(["lavoro/listino.md non esiste"]);
+  });
+
+  it("risolve percorsi relativi e assoluti, ignora esterni e ancore", () => {
+    expect(risolviLink("a/b.md", "../c.md#sez")).toBe("c.md");
+    expect(risolviLink("a/b.md", "/docs/x%20y.md")).toBe("docs/x y.md");
+    expect(risolviLink("a/b.md", "https://esempio.it")).toBeNull();
+    expect(risolviLink("a/b.md", "#ancora")).toBeNull();
+    expect(risolviLink("b.md", "../fuori.md")).toBeNull();
+  });
+});

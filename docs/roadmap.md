@@ -1,0 +1,70 @@
+# Roadmap
+
+Generata il 2026-11-13 da [project-context.md](project-context.md). Le checkbox le aggiorna `/log`.
+
+Legenda: `[ ]` da fare · `[~]` in corso · `[X]` fatto
+
+## To-do standard
+
+- [ ] Collegamento tools: GitHub repo, Supabase, Vercel. Resend non serve
+- Non servono, perché è uno strumento interno: Analytics, terms/privacy/cookie, Stripe. Il dominio custom si valuta per l'open source
+
+## V0, sola lettura
+
+Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e la Plancia si usa davvero per 2 settimane.
+
+- [X] Repo, monorepo (npm workspaces), CLAUDE.md, roadmap, skill `/log` e `/today`
+- [X] `packages/core`: schema, lettura di Markdown, formati `righe`, `tabella`, `file-per-record`, `documento`
+- [X] `packages/core`: indice con legami `link`, `cita`, `campo`, `contiene`, `sostituisce` e diagnostica
+- [X] Workspace di esempio inventato (`examples/demo/`) e test (23)
+- [X] Prova in sola lettura sul repo di Project A: 61/61 task, 173/173 righe di fase, 66 documenti, 715/826 citazioni risolte, sotto il secondo
+- [ ] Decidere come si risolve un ID ripetuto nello stesso tipo (vedi Domande aperte 6) e implementarlo
+- [ ] Supabase per lo sviluppo: progetto cloud o locale con Docker (scelta aperta)
+- [ ] Tabelle dell'indice in Supabase, con RLS per workspace (`workspace`, `accesso`, `documento`, `oggetto`, `legame`, `indicizzazione`)
+- [ ] API della web app che riceve l'indice dall'Action, con token del workspace, e lo sostituisce da capo
+- [ ] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice
+- [ ] Web app Next.js: login email e password (registrazione disattivata), script `crea-utente`, scelta del workspace
+- [ ] Schermata Oggi (scadenze, blocchi, decisioni aperte, cosa è cambiato da ieri)
+- [ ] Schermata Documenti (repo impaginato, indice, cosa cita, chi lo cita, peso)
+- [ ] Schermata Decisioni con il raggio e il legame "sostituisce"
+- [ ] Schermata Grafo, filtrabile per tipo e area
+- [ ] Kanban in sola lettura (viste dello schema)
+- [ ] Cerca, a testo su tutto l'indice
+- [ ] Impostazioni: workspace, utenti, token, stato dell'ultima indicizzazione
+- [ ] Layout responsive
+- [ ] Deploy su Vercel Hobby
+- [ ] Collegare Project A: `.plancia/schema.yaml` e workflow nel suo repo (con l'archivio delle task tra le fonti), segreti
+- [ ] 2 settimane di uso reale
+
+## V1, si modifica
+
+- [ ] Decidere l'identità stabile degli oggetti senza ID (Domande aperte 4)
+- [ ] Registri di Project A a un file per record
+- [ ] GitHub App con solo i contenuti in lettura e scrittura, installata repo per repo
+- [ ] Modifica di un campo (`core`) e commit con l'autore di chi modifica
+- [ ] Conflitti a livello di campo
+- [ ] Note per l'agente in `.plancia/inbox/`
+- [ ] Delega delle task, stato "da approvare", coda Da approvare con le proposte in `.plancia/proposte/`
+
+## V2, cruscotto e agente
+
+- [ ] Obiettivi e KPI con storico da git
+- [ ] Peso (commit degli ultimi 30 giorni, ultimo commit, dipendenze)
+- [ ] Deriva in Oggi
+- [ ] `packages/cli`: `plancia oggi`, `trova`, `raggio` sui file locali
+- [ ] `/apri` che legge da `plancia oggi`, con i token misurati prima e dopo
+
+## V3, agnostica fino in fondo
+
+- [ ] `METODO.md`, il manuale per l'agente
+- [ ] `plancia init` e `/collega-plancia`
+- [ ] Kit del metodo (CLAUDE.md di base, skill di apertura, log e chiusura generiche)
+- [ ] Un secondo progetto collegato con la sola configurazione, in meno di 15 minuti
+
+---
+
+## Kill criteria
+
+- Se dopo le 2 settimane di prova della V0 la Plancia non si apre almeno qualche volta a settimana, ci si ferma: il valore era nel metodo, non nell'interfaccia.
+- Se lo sviluppo toglie tempo alle priorità di Project A, si mette in pausa.
+- Se la scrittura via git produce conflitti frequenti nell'uso reale, si rivaluta dove sta la verità per i dati strutturati.

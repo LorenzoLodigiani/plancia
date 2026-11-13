@@ -1,0 +1,36 @@
+# Workspace di esempio: una ciclofficina inventata. Serve da fixture per i test di @plancia/core
+# e da esempio di configurazione. Niente di reale.
+progetto: Ciclofficina Aurora
+indicizza: ["**/*.md"]
+escludi: ["archivio/**", "**/*.pdf"]
+aree:
+  lavoro: "lavoro/**"
+  prodotto: "prodotto/**"
+  persone: "persone/**"
+tipi:
+  task:
+    fonte: lavoro/todo.md
+    formato: righe
+    modello: '^- \[(?<stato>.)\] \*\*(?<id>T\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · entro: (?<entro>[^·]+?))?(?: · |$)'
+    stati: { " ": da fare, "~": in corso, "!": bloccata, "x": fatta }
+  fase-prodotto:
+    fonte: "prodotto/fase-*.md"
+    formato: righe
+    modello: '^\s*- (?<stato>⬜|🟡|✅|⛔) (?:(?<id>\d+\.\d+) )?(?<titolo>.+)'
+    stati: { "⬜": da fare, "🟡": in corso, "✅": fatta, "⛔": bloccata }
+  decisione:
+    fonte: ["lavoro/decisioni.md", "prodotto/decisioni.md"]
+    formato: tabella
+    id: 'D\d+'
+    sezioni: { "Decisioni prese": presa, "Decisioni aperte": aperta }
+  persona:
+    fonte: "persone/*.md"
+    formato: file-per-record
+    campi: [ruoli, organizzazione, stadio, prossimo_passo, task]
+  log:
+    fonte: "log/*.md"
+    formato: documento
+id_citabili: '\b([TDP]\d{1,2})\b'
+viste:
+  - { nome: Fornitori, tipo: kanban, di: persona, dove: "ruoli~fornitore", colonne: stadio }
+  - { nome: Lavoro, tipo: kanban, di: [task, fase-prodotto], colonne: stato }

@@ -1,0 +1,16 @@
+{
+  "name": "plancia",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "prova": "npm run prova -w @plancia/core --"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

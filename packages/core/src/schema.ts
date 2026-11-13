@@ -1,0 +1,94 @@
+import { parse as parseYaml } from "yaml";
+import { z } from "zod";
+
+/**
+ * `.plancia/schema.yaml`: tutto ciò che è specifico di un progetto sta qui, niente nel codice.
+ */
+
+const globs = z.union([z.string(), z.array(z.string())]).transform((v) => (Array.isArray(v) ? v : [v]));
+
+export const FORMATI = ["file-per-record", "righe", "tabella", "documento"] as const;
+export type Formato = (typeof FORMATI)[number];
+
+const TipoSchema = z
+  .object({
+    /** Glob dei file che contengono gli oggetti di questo tipo. */
+    fonte: globs,
+    formato: z.enum(FORMATI),
+    /** `righe`: espressione regolare con gruppi nominati (id, stato, titolo e qualunque altro campo). */
+    modello: z.string().optional(),
+    /** Mappa dal valore grezzo dello stato (per esempio "~") al nome dello stato ("in corso"). */
+    stati: z.record(z.string(), z.string()).optional(),
+    /** Espressione regolare dell'ID; in `tabella` si cerca nella prima cella della riga. */
+    id: z.string().optional(),
+    /** `file-per-record`: i campi attesi nell'intestazione YAML (gli altri si leggono comunque). */
+    campi: z.array(z.string()).optional(),
+    /** `tabella`: solo le tabelle sotto queste intestazioni; il valore è lo stato degli oggetti di quella sezione. */
+    sezioni: z.record(z.string(), z.string()).optional(),
+    /** `tabella`: la colonna da usare come titolo. Di default la prima colonna che non è ID né data. */
+    titolo: z.string().optional(),
+  })
+  .strict();
+
+export const SchemaPlancia = z
+  .object({
+    progetto: z.string().min(1),
+    indicizza: globs.default(["**/*.md"]),
+    escludi: globs.default([]),
+    aree: z.record(z.string(), globs).default({}),
+    tipi: z.record(z.string(), TipoSchema).default({}),
+    /** Espressione regolare degli ID citabili nel testo; il gruppo 1, se c'è, è l'ID. */
+    id_citabili: z.string().optional(),
+    viste: z.array(z.record(z.string(), z.unknown())).default([]),
+  })
+  .strict();
+
+export type Schema = z.infer<typeof SchemaPlancia>;
+export type TipoConfig = z.infer<typeof TipoSchema>;
+
+export class ErroreSchema extends Error {
+  constructor(public readonly problemi: string[]) {
+    super(`schema.yaml non valido:\n- ${problemi.join("\n- ")}`);
+  }
+}
+
+/** Legge e valida lo schema. Controlla anche che le espressioni regolari compilino. */
+export function leggiSchema(testo: string): Schema {
+  let grezzo: unknown;
+  try {
+    grezzo = parseYaml(testo);
+  } catch (e) {
+    throw new ErroreSchema([`YAML non leggibile: ${(e as Error).message}`]);
+  }
+  const esito = SchemaPlancia.safeParse(grezzo);
+  if (!esito.success) {
+    throw new ErroreSchema(esito.error.issues.map((i) => `${i.path.join(".") || "(radice)"}: ${i.message}`));
+  }
+  const schema = esito.data;
+  const problemi: string[] = [];
+  const prova = (dove: string, re: string | undefined) => {
+    if (re === undefined) return;
+    try {
+      compila(re);
+    } catch (e) {
+      problemi.push(`${dove}: espressione regolare non valida (${(e as Error).message})`);
+    }
+  };
+  prova("id_citabili", schema.id_citabili);
+  for (const [nome, tipo] of Object.entries(schema.tipi)) {
+    prova(`tipi.${nome}.modello`, tipo.modello);
+    prova(`tipi.${nome}.id`, tipo.id);
+    if (tipo.formato === "righe" && !tipo.modello) problemi.push(`tipi.${nome}: il formato righe richiede un modello`);
+  }
+  if (problemi.length) throw new ErroreSchema(problemi);
+  return schema;
+}
+
+/** Compila un'espressione regolare dello schema: con il flag `u` se possibile, così `.` prende un'emoji intera. */
+export function compila(re: string, flag = ""): RegExp {
+  try {
+    return new RegExp(re, flag + "u");
+  } catch {
+    return new RegExp(re, flag);
+  }
+}

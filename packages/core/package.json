@@ -1,0 +1,32 @@
+{
+  "name": "@plancia/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lettura dei formati, indicizzazione e modifiche: l'unica implementazione, usata da web app, indicizzatore e CLI.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./locale": "./src/sorgente-locale.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prova": "tsx src/bin/prova.ts"
+  },
+  "dependencies": {
+    "mdast-util-from-markdown": "^2.0.2",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "picomatch": "^4.0.2",
+    "yaml": "^2.8.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^24.0.0",
+    "@types/picomatch": "^4.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
