@@ -4,3 +4,4 @@ export { leggiMarkdown, type MarkdownLetto } from "./markdown.js";
 export { leggiOggetti, chiaveCampo } from "./formati.js";
 export { costruisciIndice, potatura, risolviLink, stimaToken } from "./indice.js";
 export * from "./modello.js";
+export { riepilogo } from "./riepilogo.js";

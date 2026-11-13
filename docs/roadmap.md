@@ -16,14 +16,16 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] Repo, monorepo (npm workspaces), CLAUDE.md, roadmap, skill `/log` e `/today`
 - [X] `packages/core`: schema, lettura di Markdown, formati `righe`, `tabella`, `file-per-record`, `documento`
 - [X] `packages/core`: indice con legami `link`, `cita`, `campo`, `contiene`, `sostituisce` e diagnostica
-- [X] Workspace di esempio inventato (`examples/demo/`) e test (23)
+- [X] Workspace di esempio inventato (`examples/demo/`) e test
 - [X] Prova in sola lettura sul repo di Project A: 61/61 task, 173/173 righe di fase, 66 documenti, 715/826 citazioni risolte, sotto il secondo
-- [ ] Decidere come si risolve un ID ripetuto nello stesso tipo (vedi Domande aperte 6) e implementarlo
-- [ ] Supabase per lo sviluppo: progetto cloud o locale con Docker (scelta aperta)
-- [ ] Tabelle dell'indice in Supabase, con RLS per workspace (`workspace`, `accesso`, `documento`, `oggetto`, `legame`, `indicizzazione`)
-- [ ] API della web app che riceve l'indice dall'Action, con token del workspace, e lo sostituisce da capo
-- [ ] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice
-- [ ] Web app Next.js: login email e password (registrazione disattivata), script `crea-utente`, scelta del workspace
+- [X] ID ripetuto nello stesso tipo e file: la riga corrente sostituisce le superate (deciso il 13/11). Project A: 748/826 citazioni risolte
+- [~] Supabase: progetto su un account nuovo, accesso da CLI con token in `.env.supabase.local` (in attesa dell'account)
+- [~] Tabelle dell'indice con RLS per workspace: migrazione scritta e provata con PGlite, da applicare al progetto
+- [X] API della web app che riceve l'indice dall'Action (`POST /api/indice`), con token del workspace, e lo sostituisce da capo
+- [X] Script di amministrazione: workspace, utenti, accessi, token
+- [X] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice (provata in locale contro un server di prova)
+- [ ] Prima indicizzazione vera da GitHub Actions
+- [~] Web app Next.js: scheletro e API fatti; mancano login email e password e scelta del workspace
 - [ ] Schermata Oggi (scadenze, blocchi, decisioni aperte, cosa è cambiato da ieri)
 - [ ] Schermata Documenti (repo impaginato, indice, cosa cita, chi lo cita, peso)
 - [ ] Schermata Decisioni con il raggio e il legame "sostituisce"

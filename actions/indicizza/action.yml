@@ -1,0 +1,29 @@
+name: Plancia · indicizza
+description: Indicizza il repo secondo .plancia/schema.yaml e manda l'indice alla Plancia.
+inputs:
+  url:
+    description: Indirizzo della Plancia (per esempio https://plancia.vercel.app)
+    required: true
+  token:
+    description: Token di indicizzazione del workspace
+    required: true
+  schema:
+    description: Percorso dello schema nel repo
+    default: .plancia/schema.yaml
+runs:
+  using: composite
+  steps:
+    # Si scarica solo .plancia/; il resto lo decide lo schema (sparse-checkout), nel passo dopo.
+    - uses: actions/checkout@v7
+      with:
+        sparse-checkout: .plancia
+        sparse-checkout-cone-mode: false
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - shell: bash
+      run: node "${{ github.action_path }}/dist/indicizza.mjs"
+      env:
+        PLANCIA_URL: ${{ inputs.url }}
+        PLANCIA_TOKEN: ${{ inputs.token }}
+        PLANCIA_SCHEMA: ${{ inputs.schema }}

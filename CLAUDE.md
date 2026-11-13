@@ -20,10 +20,11 @@ Un sistema operativo per lavorare insieme a un agente AI. Il repo git di un prog
 npm workspaces, TypeScript ESM, Node ≥ 22.
 
 ```
-packages/core/      lettura di schema e formati, costruzione dell'indice (fatto: V0, sola lettura)
-apps/web/           Next.js, l'interfaccia (da fare)
+packages/core/      lettura di schema e formati, costruzione dell'indice
+apps/web/           Next.js: per ora l'API che riceve l'indice e lo script di amministrazione
 packages/cli/       il comando `plancia` per l'agente (V2)
-actions/indicizza/  la GitHub Action che indicizza a ogni push (da fare)
+actions/indicizza/  GitHub Action composita; `dist/indicizza.mjs` è il bundle esbuild, si committa
+supabase/           config.toml (registrazione disattivata) e migrations/, l'unica fonte dello schema del DB
 examples/demo/      workspace inventato: fixture dei test ed esempio di configurazione
 docs/               contesto, roadmap, log
 ```
@@ -38,9 +39,11 @@ docs/               contesto, roadmap, log
 ## Comandi
 
 ```bash
-npm test                     # test di tutti i pacchetti
+npm test                     # test di tutti i pacchetti (il DB si prova con PGlite, senza Docker)
 npm run typecheck
 npm run prova -- examples/demo [--schema <file>] [--json <file>]
+npm run build:action         # rifà actions/indicizza/dist/indicizza.mjs: da lanciare e committare dopo ogni modifica a core o all'Action
+npm run admin -w @plancia/web -- <comando>   # crea-workspace, crea-utente, dai-accesso, crea-token, revoca-token, elenco
 ```
 
 ## Architettura di `packages/core`
@@ -49,7 +52,17 @@ npm run prova -- examples/demo [--schema <file>] [--json <file>]
 - `markdown.ts`: mdast + GFM. Restituisce intestazione YAML, titolo, intestazioni, link, tabelle (con la sezione sopra), e le righe del file con i blocchi di codice svuotati, mantenendo i numeri di riga.
 - `formati.ts`: `righe` (regex con gruppi nominati, sotto-voci per rientro), `tabella` (sezioni → stato, ID nella prima cella o all'inizio di una cella), `file-per-record` (intestazione YAML). `documento` dà solo il tipo al file.
 - `indice.ts`: `costruisciIndice(sorgente, schema)` → documenti, oggetti, legami (`link`, `cita`, `campo`, `contiene`, `sostituisce`) e diagnostica. Una citazione parte dall'oggetto più interno che contiene la riga, altrimenti dal documento. Un ID che non corrisponde a un solo oggetto resta `id:<ID>` con `risolto: false`.
+- Stesso ID ripetuto nello stesso tipo e file (decisione presa e poi riaperta): vale la riga con la data più recente se tutte hanno `data`, altrimenti l'ultima; le altre hanno chiave `<tipo>:<id>@<percorso>#<riga>` e un legame `sostituisce` derivato. Tra file diversi resta ambiguo.
 - `sorgente.ts` / `sorgente-locale.ts`: da dove vengono i file; la sorgente locale salta per intero le cartelle escluse.
+- `riepilogo.ts`: il testo stampato da `prova` e dall'Action.
+
+## Indice nel database e Action
+
+- Tabelle in `supabase/migrations/`: `workspace`, `profilo`, `accesso`, `token_indicizzazione`, `indicizzazione`, `documento`, `oggetto`, `legame`. Gli utenti leggono solo i workspace in `accesso` (RLS con `ha_accesso()`); nessuna policy di scrittura: scrive solo il server con la chiave segreta.
+- `sostituisci_indice()` cancella e reinserisce l'indice di un workspace in una transazione; `verifica_token()` dà il workspace di un token (salvato come SHA-256).
+- `apps/web/lib/ricezione.ts`: `POST /api/indice` con `Authorization: Bearer <token>`, corpo `{ indice, commit, durataMs }` in JSON gzip. Il database sta dietro l'interfaccia `Archivio` (Supabase in produzione, PGlite nei test).
+- L'Action scarica prima solo `.plancia/`, poi traduce `indicizza`/`escludi` in sparse-checkout; l'elenco dei file viene da `git ls-files` (così i link verso file non scaricati non risultano rotti). Gli avvisi diventano annotazioni sul commit.
+- Plancia è un repo privato: perché un altro repo dello stesso utente usi l'Action, in Settings → Actions → General → Access serve "Accessible from repositories owned by the user".
 
 ## Flusso di lavoro
 

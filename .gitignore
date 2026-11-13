@@ -1,7 +1,10 @@
 node_modules
 dist
+# Il bundle dell'Action si committa: GitHub lo esegue così com'è.
+!actions/indicizza/dist
 *.tsbuildinfo
 .next
+next-env.d.ts
 .vercel
 .env
 .env.local
@@ -11,3 +14,6 @@ dist
 # Supabase CLI local state
 supabase/.branches
 supabase/.temp
+
+# Token e password del progetto Supabase di Plancia (vedi docs/roadmap.md)
+.env.supabase.local

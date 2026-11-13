@@ -60,14 +60,33 @@ describe("formato tabella", () => {
     expect(decisioni.map((d) => [d.id, d.stato])).toEqual([
       ["D1", "presa"],
       ["D2", "presa"],
+      ["D5", "presa"],
       ["D3", "aperta"],
+      ["D5", "aperta"],
     ]);
     expect(oggetto("decisione:D2")!.titolo).toBe("Furgone per il ritiro a domicilio, entro dicembre");
   });
 
   it("trasforma la colonna Sostituisce in un legame, senza contarla anche come citazione", () => {
-    expect(legami("sostituisce")).toMatchObject([{ da: "decisione:D2", a: "decisione:D4", risolto: true }]);
+    expect(legami("sostituisce", "decisione:D2")).toMatchObject([{ a: "decisione:D4", risolto: true }]);
     expect(legami("cita", "decisione:D2").filter((l) => l.a === "decisione:D4")).toHaveLength(0);
+  });
+});
+
+describe("ID ripetuto nello stesso file", () => {
+  it("la riga riaperta è quella corrente e sostituisce quella presa", () => {
+    expect(oggetto("decisione:D5")).toMatchObject({ stato: "aperta", riga: 16 });
+    expect(oggetto("decisione:D5@lavoro/decisioni.md#9")).toMatchObject({ id: "D5", stato: "presa" });
+    expect(legami("sostituisce", "decisione:D5").map((l) => l.a)).toEqual(["decisione:D5@lavoro/decisioni.md#9"]);
+  });
+
+  it("le citazioni dell'ID vanno alla riga corrente, senza ambiguità", () => {
+    expect(legami("cita", "doc:log/2026-11-10.md").find((l) => l.a.startsWith("decisione:D5"))).toMatchObject({
+      a: "decisione:D5",
+      risolto: true,
+    });
+    expect(diagnosi("id-superato").map((d) => d.messaggio)).toEqual(["D5: vale la riga 16, superate le righe 9"]);
+    expect(diagnosi("id-ambiguo").map((d) => d.messaggio.split(" ")[0])).toEqual(["D1"]);
   });
 });
 

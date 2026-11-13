@@ -71,25 +71,58 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     for (const t of tipi) if (t.fonte(p)) grezzi.push(...leggiOggetti(t.nome, t.cfg, p, letto));
   }
 
+  // Lo stesso ID ripetuto nello stesso tipo e nello stesso file (una decisione presa e poi riaperta):
+  // una riga è quella corrente, le altre sono superate da lei. Tra file diversi invece resta ambiguo.
+  const correnteDi = new Map<OggettoLetto, OggettoLetto>();
+  const gruppi = new Map<string, OggettoLetto[]>();
+  for (const g of grezzi) {
+    if (!g.id) continue;
+    const k = `${g.tipo}|${g.id}|${g.percorso}`;
+    gruppi.set(k, [...(gruppi.get(k) ?? []), g]);
+  }
+  for (const gruppo of gruppi.values()) {
+    if (gruppo.length < 2) continue;
+    const corrente = scegliCorrente(gruppo);
+    for (const g of gruppo) if (g !== corrente) correnteDi.set(g, corrente);
+    diagnostica.push({
+      livello: "info",
+      codice: "id-superato",
+      messaggio: `${corrente.id}: vale la riga ${corrente.riga}, superate le righe ${gruppo.filter((g) => g !== corrente).map((g) => g.riga).join(", ")}`,
+      percorso: corrente.percorso,
+      riga: corrente.riga,
+    });
+  }
+
   const oggetti: Oggetto[] = [];
+  const chiaveDi = new Map<OggettoLetto, string>();
+  const superate = new Set<string>();
   const chiaviUsate = new Set<string>();
   const rientri = new Map<string, number>();
   for (const g of grezzi) {
     const { rientro, ...resto } = g;
+    const conPosizione = `${g.tipo}:${g.id}@${g.percorso}#${g.riga}`;
     // Un record senza ID è il suo file: il percorso è già una chiave stabile.
     const formato = schema.tipi[g.tipo]?.formato;
-    let chiave = g.id ? `${g.tipo}:${g.id}` : formato === "file-per-record" ? `${g.tipo}:${g.percorso}` : `${g.tipo}:${g.percorso}#${g.riga}`;
+    let chiave = correnteDi.has(g)
+      ? conPosizione
+      : g.id
+        ? `${g.tipo}:${g.id}`
+        : formato === "file-per-record"
+          ? `${g.tipo}:${g.percorso}`
+          : `${g.tipo}:${g.percorso}#${g.riga}`;
     if (chiaviUsate.has(chiave)) {
       diagnostica.push({
         livello: "avviso",
         codice: "id-duplicato",
-        messaggio: `${g.id} compare più volte come ${g.tipo}`,
+        messaggio: `${g.id} compare come ${g.tipo} in più file`,
         percorso: g.percorso,
         riga: g.riga,
       });
-      chiave = `${g.tipo}:${g.id}@${g.percorso}#${g.riga}`;
+      chiave = conPosizione;
     }
+    if (correnteDi.has(g)) superate.add(chiave);
     chiaviUsate.add(chiave);
+    chiaveDi.set(g, chiave);
     rientri.set(chiave, rientro);
     oggetti.push({ chiave, ...resto, area: areaDi(g.percorso) });
   }
@@ -103,7 +136,8 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
 
   // Indici di appoggio: per ID, e per file (per sapere quale oggetto contiene una riga).
   const perId = new Map<string, Oggetto[]>();
-  for (const o of oggetti) if (o.id) perId.set(o.id, [...(perId.get(o.id) ?? []), o]);
+  // Le righe superate non concorrono: un ID citato porta alla riga corrente.
+  for (const o of oggetti) if (o.id && !superate.has(o.chiave)) perId.set(o.id, [...(perId.get(o.id) ?? []), o]);
   const perFile = new Map<string, Oggetto[]>();
   for (const o of oggetti) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
 
@@ -144,6 +178,11 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
         .sort((a, b) => b.riga - a.riga)[0];
       aggiungi({ da: genitore?.chiave ?? `doc:${p}`, a: o.chiave, tipo: "contiene", percorso: p, riga: o.riga, risolto: true });
     }
+  }
+
+  // sostituisce, derivato: la riga corrente sostituisce quelle superate con lo stesso ID
+  for (const [vecchia, corrente] of correnteDi) {
+    aggiungi({ da: chiaveDi.get(corrente)!, a: chiaveDi.get(vecchia)!, tipo: "sostituisce", percorso: corrente.percorso, riga: corrente.riga, risolto: true });
   }
 
   // link: i collegamenti Markdown tra file del repo
@@ -210,6 +249,22 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
   }
 
   return { progetto: schema.progetto, documenti, oggetti, legami, diagnostica };
+}
+
+/**
+ * Tra righe con lo stesso ID: la più recente se tutte hanno una data nel campo `data`,
+ * altrimenti l'ultima nel file (le tabelle cronologiche e le sezioni "aperte" dopo le "prese").
+ */
+function scegliCorrente(gruppo: OggettoLetto[]): OggettoLetto {
+  const date = gruppo.map((g) => /\d{4}-\d{2}-\d{2}/.exec(String(g.campi["data"] ?? ""))?.[0]);
+  if (date.every((d) => d !== undefined)) {
+    let i = 0;
+    date.forEach((d, j) => {
+      if (d! >= date[i]!) i = j;
+    });
+    return gruppo[i]!;
+  }
+  return gruppo.reduce((a, b) => (b.riga > a.riga ? b : a));
 }
 
 /** Il percorso nel repo a cui punta un link, oppure null se è esterno o un'ancora nello stesso file. */

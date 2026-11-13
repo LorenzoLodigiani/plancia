@@ -57,6 +57,7 @@ export type CodiceDiagnosi =
   | "link-rotto"
   | "id-ambiguo"
   | "id-duplicato"
+  | "id-superato"
   | "fonte-vuota"
   | "fonte-non-indicizzata"
   | "yaml-non-valido"
