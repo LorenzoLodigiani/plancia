@@ -19,10 +19,11 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] Workspace di esempio inventato (`examples/demo/`) e test
 - [X] Prova in sola lettura sul repo di Project A: 61/61 task, 173/173 righe di fase, 66 documenti, 715/826 citazioni risolte, sotto il secondo
 - [X] ID ripetuto nello stesso tipo e file: la riga corrente sostituisce le superate (deciso il 13/11). Project A: 748/826 citazioni risolte
-- [~] Supabase: progetto su un account nuovo, accesso da CLI con token in `.env.supabase.local` (in attesa dell'account)
-- [~] Tabelle dell'indice con RLS per workspace: migrazione scritta e provata con PGlite, da applicare al progetto
+- [X] Supabase: progetto `<supabase-project-ref>` (Francoforte) su un account dedicato, accesso da CLI con token in `.env.supabase.local`, registrazione disattivata
+- [X] Tabelle dell'indice con RLS per workspace: 3 migrazioni applicate, provate con PGlite e sul progetto vero, advisor di Supabase puliti
 - [X] API della web app che riceve l'indice dall'Action (`POST /api/indice`), con token del workspace, e lo sostituisce da capo
 - [X] Script di amministrazione: workspace, utenti, accessi, token
+- [ ] Creare gli utenti (Lorenzo, Bruno) e il workspace di Project A con lo script
 - [X] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice (provata in locale contro un server di prova)
 - [ ] Prima indicizzazione vera da GitHub Actions
 - [~] Web app Next.js: scheletro e API fatti; mancano login email e password e scelta del workspace

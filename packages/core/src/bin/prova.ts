@@ -19,15 +19,18 @@ const opzione = (nome: string) => {
   args.splice(i, 2);
   return v;
 };
-const fileSchema = opzione("--schema");
-const fileJson = opzione("--json");
+// npm lancia lo script dentro packages/core: i percorsi si risolvono rispetto a dove l'hai chiamato.
+const base = process.env.INIT_CWD ?? process.cwd();
+const inBase = (p: string | undefined) => (p ? path.resolve(base, p) : undefined);
+const fileSchema = inBase(opzione("--schema"));
+const fileJson = inBase(opzione("--json"));
 const cartella = args[0];
 if (!cartella) {
   console.error("uso: npm run prova -- <cartella> [--schema <file>] [--json <file>]");
   process.exit(2);
 }
 
-const radice = path.resolve(cartella);
+const radice = path.resolve(base, cartella);
 const schema = leggiSchema(await readFile(fileSchema ?? path.join(radice, ".plancia/schema.yaml"), "utf8"));
 const t0 = performance.now();
 const indice = await costruisciIndice(sorgenteLocale(radice, potatura(schema)), schema);

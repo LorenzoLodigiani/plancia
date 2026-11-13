@@ -58,7 +58,9 @@ npm run admin -w @plancia/web -- <comando>   # crea-workspace, crea-utente, dai-
 
 ## Indice nel database e Action
 
-- Tabelle in `supabase/migrations/`: `workspace`, `profilo`, `accesso`, `token_indicizzazione`, `indicizzazione`, `documento`, `oggetto`, `legame`. Gli utenti leggono solo i workspace in `accesso` (RLS con `ha_accesso()`); nessuna policy di scrittura: scrive solo il server con la chiave segreta.
+- Tabelle in `supabase/migrations/`: `workspace`, `profilo`, `accesso`, `token_indicizzazione`, `indicizzazione`, `documento`, `oggetto`, `legame`. Gli utenti leggono solo i workspace in `accesso` (RLS con `privato.ha_accesso()`); nessuna policy di scrittura: scrive solo il server con la chiave segreta.
+- **I grant si scrivono nelle migrazioni.** Nei progetti Supabase nuovi le tabelle di `public` non hanno privilegi di default per `authenticated` e `service_role`: ogni tabella nuova ha bisogno del suo `grant`, e il test PGlite parte senza privilegi apposta. Le funzioni `security definer` vanno nello schema `privato`, non esposto dall'API.
+- Progetto Supabase: `<supabase-project-ref>` (Francoforte), su un account dedicato. La CLI usa il token di quell'account solo se lo si carica: `set -a && source .env.supabase.local && set +a && supabase db push` (il login globale della CLI resta su un altro account). Dopo una migrazione: `supabase db advisors --linked` deve dire "No issues found".
 - `sostituisci_indice()` cancella e reinserisce l'indice di un workspace in una transazione; `verifica_token()` dà il workspace di un token (salvato come SHA-256).
 - `apps/web/lib/ricezione.ts`: `POST /api/indice` con `Authorization: Bearer <token>`, corpo `{ indice, commit, durataMs }` in JSON gzip. Il database sta dietro l'interfaccia `Archivio` (Supabase in produzione, PGlite nei test).
 - L'Action scarica prima solo `.plancia/`, poi traduce `indicizza`/`escludi` in sparse-checkout; l'elenco dei file viene da `git ls-files` (così i link verso file non scaricati non risultano rotti). Gli avvisi diventano annotazioni sul commit.

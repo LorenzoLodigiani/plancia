@@ -28,12 +28,9 @@ const FINTO_SUPABASE = `
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
 `;
-// I privilegi che Supabase dà di default sulle tabelle di public: a fermare gli utenti è la RLS.
-const PRIVILEGI = `
-  grant usage on schema public to anon, authenticated, service_role;
-  grant all on all tables in schema public to anon, authenticated, service_role;
-  grant all on all sequences in schema public to anon, authenticated, service_role;
-`;
+// Come i progetti Supabase nuovi: l'uso dello schema sì, nessun privilegio sulle tabelle.
+// I grant devono venire dalle migrazioni.
+const PRIVILEGI = `grant usage on schema public to anon, authenticated, service_role;`;
 
 const UTENTE_A = "00000000-0000-0000-0000-00000000000a";
 const UTENTE_B = "00000000-0000-0000-0000-00000000000b";
@@ -70,10 +67,10 @@ const conta = async (tabella: string, ws: string) =>
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(FINTO_SUPABASE);
+  await db.exec(PRIVILEGI);
   for (const f of (await readdir(MIGRAZIONI)).filter((f) => f.endsWith(".sql")).sort()) {
     await db.exec(await readFile(path.join(MIGRAZIONI, f), "utf8"));
   }
-  await db.exec(PRIVILEGI);
 
   const schema = leggiSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
   indice = await costruisciIndice(sorgenteLocale(DEMO, potatura(schema)), schema);
@@ -161,14 +158,16 @@ describe("accesso per workspace (RLS)", () => {
 
   it("chi non ha accessi non vede niente, nemmeno da anonimo", async () => {
     const b = await come("authenticated", UTENTE_B, async () => (await db.query("select 1 from public.oggetto")).rows.length);
-    const anon = await come("anon", null, async () => (await db.query("select 1 from public.documento")).rows.length);
-    expect([b, anon]).toEqual([0, 0]);
+    expect(b).toBe(0);
+    await come("anon", null, async () => {
+      await expect(db.query("select 1 from public.documento")).rejects.toThrow(/permission denied/);
+    });
   });
 
   it("nessun utente legge i token né scrive nell'indice", async () => {
     await come("authenticated", UTENTE_A, async () => {
-      expect((await db.query("select 1 from public.token_indicizzazione")).rows).toHaveLength(0);
-      await expect(db.query("delete from public.documento")).resolves.toMatchObject({ affectedRows: 0 });
+      await expect(db.query("select 1 from public.token_indicizzazione")).rejects.toThrow(/permission denied/);
+      await expect(db.query("delete from public.documento")).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.sostituisci_indice($1, '{}'::jsonb)", [ws1])).rejects.toThrow(/permission denied/);
       await expect(db.query("select public.verifica_token('x')")).rejects.toThrow(/permission denied/);
     });
