@@ -23,10 +23,10 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] Tabelle dell'indice con RLS per workspace: 3 migrazioni applicate, provate con PGlite e sul progetto vero, advisor di Supabase puliti
 - [X] API della web app che riceve l'indice dall'Action (`POST /api/indice`), con token del workspace, e lo sostituisce da capo
 - [X] Script di amministrazione: workspace, utenti, accessi, token
-- [ ] Creare gli utenti (Lorenzo, Bruno) e il workspace di Project A con lo script
+- [~] Creare gli utenti e il workspace di Project A con lo script: Lorenzo fatto (amministratore); mancano Bruno e il workspace
 - [X] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice (provata in locale contro un server di prova)
 - [ ] Prima indicizzazione vera da GitHub Actions
-- [~] Web app Next.js: scheletro e API fatti; mancano login email e password e scelta del workspace
+- [X] Web app Next.js: login email e password, proxy che protegge le pagine, scelta del workspace, stato del workspace, cambio password
 - [ ] Schermata Oggi (scadenze, blocchi, decisioni aperte, cosa è cambiato da ieri)
 - [ ] Schermata Documenti (repo impaginato, indice, cosa cita, chi lo cita, peso)
 - [ ] Schermata Decisioni con il raggio e il legame "sostituisce"

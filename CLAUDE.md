@@ -21,7 +21,7 @@ npm workspaces, TypeScript ESM, Node ≥ 22.
 
 ```
 packages/core/      lettura di schema e formati, costruzione dell'indice
-apps/web/           Next.js: per ora l'API che riceve l'indice e lo script di amministrazione
+apps/web/           Next.js 16: login (Supabase Auth + proxy.ts), workspace, API che riceve l'indice, script di amministrazione
 packages/cli/       il comando `plancia` per l'agente (V2)
 actions/indicizza/  GitHub Action composita; `dist/indicizza.mjs` è il bundle esbuild, si committa
 supabase/           config.toml (registrazione disattivata) e migrations/, l'unica fonte dello schema del DB
@@ -62,6 +62,7 @@ npm run admin -w @plancia/web -- <comando>   # crea-workspace, crea-utente, dai-
 - **I grant si scrivono nelle migrazioni.** Nei progetti Supabase nuovi le tabelle di `public` non hanno privilegi di default per `authenticated` e `service_role`: ogni tabella nuova ha bisogno del suo `grant`, e il test PGlite parte senza privilegi apposta. Le funzioni `security definer` vanno nello schema `privato`, non esposto dall'API.
 - Progetto Supabase: `<supabase-project-ref>` (Francoforte), su un account dedicato. La CLI usa il token di quell'account solo se lo si carica: `set -a && source .env.supabase.local && set +a && supabase db push` (il login globale della CLI resta su un altro account). Dopo una migrazione: `supabase db advisors --linked` deve dire "No issues found".
 - `sostituisci_indice()` cancella e reinserisce l'indice di un workspace in una transazione; `verifica_token()` dà il workspace di un token (salvato come SHA-256).
+- Web app: `proxy.ts` rinnova la sessione e manda a `/accedi` chi non è collegato (fuori: `/api/indice`). `lib/supabase.ts` dà il client con la sessione (`clientUtente`, RLS attiva) e `richiediSessione()`; le pagine collegate stanno nel gruppo `app/(app)/`. La chiave segreta si usa solo in `lib/supabase-servizio.ts`.
 - `apps/web/lib/ricezione.ts`: `POST /api/indice` con `Authorization: Bearer <token>`, corpo `{ indice, commit, durataMs }` in JSON gzip. Il database sta dietro l'interfaccia `Archivio` (Supabase in produzione, PGlite nei test).
 - L'Action scarica prima solo `.plancia/`, poi traduce `indicizza`/`escludi` in sparse-checkout; l'elenco dei file viene da `git ls-files` (così i link verso file non scaricati non risultano rotti). Gli avvisi diventano annotazioni sul commit.
 - Plancia è un repo privato: perché un altro repo dello stesso utente usi l'Action, in Settings → Actions → General → Access serve "Accessible from repositories owned by the user".
