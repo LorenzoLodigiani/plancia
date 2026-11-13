@@ -31,6 +31,8 @@ docs/               contesto, roadmap, log
 
 ## Convenzioni
 
+- **Interfaccia** con shadcn/ui (stile `base-nova`, su Base UI), Tailwind 4, icone lucide, font Geist dal pacchetto `geist`. I componenti stanno in `apps/web/components/ui/` e si aggiungono con `npx shadcn@latest add <nome>` da `apps/web`: sono codice nostro, si possono modificare. Il tema scuro segue il sistema (`prefers-color-scheme`), senza interruttore. Componenti Base UI: per rendere un link come bottone si usa `buttonVariants()`, non `asChild`.
+
 - **Lingua.** Il vocabolario del dominio è in italiano, come lo schema e la CLI: `Documento`, `Oggetto`, `Legame`, `tipo`, `stato`, `campi`. Messaggi e diagnostica in italiano. Nomi tecnici generici possono restare in inglese.
 - **Import** con estensione `.js` (NodeNext); `core` si consuma come sorgente TypeScript, senza build, finché non serve per l'Action.
 - **Test** con vitest accanto a ogni regola nuova di `core`. Un formato o un legame nuovo entra anche in `examples/demo/`.
@@ -65,6 +67,8 @@ npm run admin -w @plancia/web -- <comando>   # crea-workspace, crea-utente, dai-
 - Web app: `proxy.ts` rinnova la sessione e manda a `/accedi` chi non è collegato (fuori: `/api/indice`). `lib/supabase.ts` dà il client con la sessione (`clientUtente`, RLS attiva) e `richiediSessione()`; le pagine collegate stanno nel gruppo `app/(app)/`. La chiave segreta si usa solo in `lib/supabase-servizio.ts`.
 - `apps/web/lib/ricezione.ts`: `POST /api/indice` con `Authorization: Bearer <token>`, corpo `{ indice, commit, durataMs }` in JSON gzip. Il database sta dietro l'interfaccia `Archivio` (Supabase in produzione, PGlite nei test).
 - L'Action scarica prima solo `.plancia/`, poi traduce `indicizza`/`escludi` in sparse-checkout; l'elenco dei file viene da `git ls-files` (così i link verso file non scaricati non risultano rotti). Gli avvisi diventano annotazioni sul commit.
+- Per collegare un repo: `.plancia/schema.yaml`, il workflow di [actions/indicizza/workflow-esempio.yml](actions/indicizza/workflow-esempio.yml), i segreti `PLANCIA_URL` e `PLANCIA_TOKEN`, workspace e token creati con lo script di amministrazione.
+- Produzione: https://plancia-three.vercel.app (Vercel Hobby, progetto `plancia`, cartella `apps/web`, funzioni a Francoforte). Ogni push su main fa il deploy.
 - Plancia è un repo privato: perché un altro repo dello stesso utente usi l'Action, in Settings → Actions → General → Access serve "Accessible from repositories owned by the user".
 
 ## Flusso di lavoro

@@ -35,8 +35,9 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [ ] Cerca, a testo su tutto l'indice
 - [ ] Impostazioni: workspace, utenti, token, stato dell'ultima indicizzazione
 - [ ] Layout responsive
-- [~] Deploy su Vercel Hobby: progetto `plancia` collegato al repo (cartella `apps/web`, funzioni a Francoforte, variabili d'ambiente impostate)
-- [ ] Collegare Project A: `.plancia/schema.yaml` e workflow nel suo repo (con l'archivio delle task tra le fonti), segreti
+- [X] Deploy su Vercel Hobby: https://plancia-three.vercel.app, deploy a ogni push su main
+- [X] Interfaccia su shadcn/ui (Base UI, Tailwind 4): accesso, workspace, profilo
+- [~] Collegare Project A: schema pronto e provato (805/820 citazioni risolte), workflow d'esempio in Plancia. Mancano, con il via di Lorenzo: accesso all'Action del repo privato, workspace e token, segreti, PR nel repo di Project A
 - [ ] 2 settimane di uso reale
 
 ## V1, si modifica
