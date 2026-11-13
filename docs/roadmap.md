@@ -25,7 +25,7 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] Script di amministrazione: workspace, utenti, accessi, token
 - [~] Creare gli utenti e il workspace di Project A con lo script: Lorenzo fatto (amministratore); mancano Bruno e il workspace
 - [X] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice (provata in locale contro un server di prova)
-- [ ] Prima indicizzazione vera da GitHub Actions
+- [X] Prima indicizzazione vera da GitHub Actions: 15 s in tutto (indice 857 ms, 287 KB compressi), su una copia di prova
 - [X] Web app Next.js: login email e password, proxy che protegge le pagine, scelta del workspace, stato del workspace, cambio password
 - [ ] Schermata Oggi (scadenze, blocchi, decisioni aperte, cosa è cambiato da ieri)
 - [ ] Schermata Documenti (repo impaginato, indice, cosa cita, chi lo cita, peso)
@@ -37,7 +37,7 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [ ] Layout responsive
 - [X] Deploy su Vercel Hobby: https://plancia-three.vercel.app, deploy a ogni push su main
 - [X] Interfaccia su shadcn/ui (Base UI, Tailwind 4): accesso, workspace, profilo
-- [~] Collegare Project A: schema pronto e provato (805/820 citazioni risolte), workflow d'esempio in Plancia. Mancano, con il via di Lorenzo: accesso all'Action del repo privato, workspace e token, segreti, PR nel repo di Project A
+- [~] Collegare Project A: collegata una copia di prova privata (`project-a-test`, commit df7096e) con workspace "Project A (test)". Il repo vero resta intatto; per collegarlo bastano schema, workflow e segreti, quando Lorenzo lo decide
 - [ ] 2 settimane di uso reale
 
 ## V1, si modifica

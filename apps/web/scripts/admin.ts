@@ -32,7 +32,8 @@ async function utente(email: string): Promise<string> {
   // Pochi utenti per istanza: una pagina basta.
   const { data, error } = await db.auth.admin.listUsers({ perPage: 1000 });
   if (error) fallisci(error.message);
-  return data.users.find((u) => u.email?.toLowerCase() === email.toLowerCase())?.id ?? fallisci(`nessun utente ${email}`);
+  const trovato = data.users.find((u) => u.email?.toLowerCase() === email.trim().toLowerCase());
+  return trovato?.id ?? fallisci(`nessun utente con email ${email}. Utenti: ${data.users.map((u) => u.email).join(", ")}`);
 }
 
 switch (comando) {
@@ -57,7 +58,11 @@ switch (comando) {
     const [email, repo] = args;
     if (!email || !repo) fallisci("uso: dai-accesso <email> <owner/repo>");
     const ws = await workspace(repo);
-    ok(await db.from("accesso").upsert({ workspace_id: ws.id, utente_id: await utente(email) }));
+    const id = await utente(email);
+    ok(await db.from("accesso").upsert({ workspace_id: ws.id, utente_id: id }));
+    // Si rilegge la riga: il messaggio di successo deve dire il vero.
+    const riga = ok(await db.from("accesso").select("utente_id").eq("workspace_id", ws.id).eq("utente_id", id).maybeSingle());
+    if (!riga) fallisci(`accesso non registrato per ${email} su ${ws.nome}`);
     console.log(`${email} ha accesso a ${ws.nome}`);
     break;
   }
