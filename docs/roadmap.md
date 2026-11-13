@@ -35,7 +35,7 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [ ] Cerca, a testo su tutto l'indice
 - [ ] Impostazioni: workspace, utenti, token, stato dell'ultima indicizzazione
 - [ ] Layout responsive
-- [ ] Deploy su Vercel Hobby
+- [~] Deploy su Vercel Hobby: progetto `plancia` collegato al repo (cartella `apps/web`, funzioni a Francoforte, variabili d'ambiente impostate)
 - [ ] Collegare Project A: `.plancia/schema.yaml` e workflow nel suo repo (con l'archivio delle task tra le fonti), segreti
 - [ ] 2 settimane di uso reale
 
