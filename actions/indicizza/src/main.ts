@@ -24,10 +24,10 @@ if (!modelli) console.log("Glob non traducibili in sparse-checkout: scarico tutt
 const t0 = performance.now();
 const indice = await costruisciIndice(sorgenteGit(radice), schema);
 const durataMs = Math.round(performance.now() - t0);
-// Gli ultimi 14 giorni di commit, per "cosa è cambiato" in Oggi.
-indice.commit = commitRecenti(radice);
+// Gli ultimi 30 giorni di commit, per "cosa è cambiato" e l'attività in Oggi.
+indice.commit = commitRecenti(radice, { giorni: 30, massimo: 400 });
 console.log(riepilogo(indice, durataMs));
-console.log(`${indice.commit.length} commit negli ultimi 14 giorni, ${indice.viste.length} viste`);
+console.log(`${indice.commit.length} commit negli ultimi 30 giorni, ${indice.viste.length} viste`);
 annota(indice.diagnostica);
 
 const corpo = gzipSync(JSON.stringify({ indice, commit: process.env.GITHUB_SHA ?? null, durataMs }));

@@ -1,19 +1,22 @@
 import Link from "next/link";
-import { CalendarClock, ListTodo, OctagonAlert, Scale } from "lucide-react";
+import { CalendarClock, OctagonAlert, Scale } from "lucide-react";
 import type { Oggetto } from "@plancia/core";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
 import { ListaCambiamenti, perArea } from "@/components/plancia/cambiamenti";
 import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { IconaTipo } from "@/components/plancia/tipo";
+import { Carico, GraficoAttivita, GrigliaFasi, Legenda, LineaScadenze, StatoTipo } from "@/components/plancia/oggi";
 import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
 import { fonte } from "@/lib/dati";
-import { hrefDocumento, hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
+import { attivitaPerGiorno, caricoPerOwner, colonneScadenze, contaStati } from "@/lib/oggi";
+import { hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
 import { richiediSessione } from "@/lib/supabase";
 import { dataScadenza, giorniA, inizioDiIeri, nomina } from "@/lib/vista";
 
 export const metadata = { title: "Oggi · Plancia" };
+
+const GIORNI_ATTIVITA = 30;
 
 interface ConScadenza {
   oggetto: Oggetto;
@@ -63,7 +66,7 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
     f.oggetti(id),
     f.documenti(id),
     f.ultimaIndicizzazione(id),
-    f.commit(id, new Date(oggi.getTime() - 14 * 86_400_000)),
+    f.commit(id, new Date(oggi.getTime() - GIORNI_ATTIVITA * 86_400_000)),
   ]);
   // Da ieri a mezzanotte; se non è cambiato niente, gli ultimi cinque per non lasciare il vuoto.
   const daIeri = recenti.filter((c) => new Date(c.data) >= ieri);
@@ -79,7 +82,6 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const imminenti = conScadenza.filter((t) => t.giorni !== null && t.giorni <= 14).sort(perScadenza);
   const scadute = imminenti.filter((t) => t.giorni! < 0).length;
   const mie = conScadenza.filter((t) => nomina(t.oggetto.campi.owner, utente.nome)).sort(perScadenza);
-  const inCorso = task.filter((o) => statoInCorso(o.stato)).length;
 
   const blocchi = oggetti.filter((o) => statoBloccato(o.stato) || (o.tipo === TIPO.bloccante && !statoChiuso(o.stato)));
   const decisioniAperte = oggetti.filter((o) => o.tipo === TIPO.decisione && statoAperto(o.stato));
@@ -92,18 +94,25 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const avanzamento = [...perFile]
     .map(([percorso, lista]) => ({
       percorso,
-      // "Fase 0 · Fondamenta — 🟡": lo stato è già nella barra.
+      // "Fase 0 · Fondamenta — 🟡": lo stato è già nei quadretti.
       titolo: (titoli.get(percorso) ?? percorso).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}\u2B1C\u2705\u26D4\uFE0F]+\s*$/u, ""),
-      tipo: lista[0]!.tipo,
-      fatte: lista.filter((o) => statoChiuso(o.stato)).length,
-      inCorso: lista.filter((o) => statoInCorso(o.stato)).length,
-      bloccate: lista.filter((o) => statoBloccato(o.stato)).length,
-      totale: lista.length,
+      oggetti: lista,
+      conteggio: contaStati(lista),
     }))
     .sort((a, b) => a.percorso.localeCompare(b.percorso, "it", { numeric: true }));
 
-  // Senza task proprie, la seconda lista mostra le altre aperte: quelle in scadenza sono già sopra.
-  const giaSopra = new Set(imminenti.map((t) => t.oggetto.chiave));
+  // Stato in testa: le task (anche chiuse) e ogni altro tipo con uno stato, nell'ordine dello schema.
+  const tipiConStato = [TIPO.task as string, ...new Set(oggetti.filter((o) => o.stato && !tipiTrattati.has(o.tipo)).map((o) => o.tipo))];
+  const statoPerTipo = tipiConStato
+    .map((t) => ({ tipo: t, conteggio: contaStati(oggetti.filter((o) => o.tipo === t)) }))
+    .filter((t) => t.conteggio.totale > 0);
+  const linea = colonneScadenze(conScadenza, 14);
+  const carico = caricoPerOwner(task);
+  const attivita = attivitaPerGiorno(recenti, documenti, GIORNI_ATTIVITA, oggi);
+  const ultimaSettimana = recenti.filter((c) => new Date(c.data).getTime() >= oggi.getTime() - 7 * 86_400_000).length;
+
+  // Senza task proprie, la seconda lista mostra le altre aperte: le prime in scadenza sono già sopra.
+  const giaSopra = new Set(imminenti.slice(0, 6).map((t) => t.oggetto.chiave));
   const elencoTask = mie.length > 0 ? mie : conScadenza.filter((t) => !giaSopra.has(t.oggetto.chiave)).sort(perScadenza);
   const dataOggi = oggi.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
 
@@ -119,29 +128,95 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Cifra etichetta="Task aperte" valore={task.length} nota={`${inCorso} in corso`} icona={ListTodo} tono="blu" />
-        <Cifra etichetta="Scadenze a 14 giorni" valore={imminenti.length} nota={scadute ? `${scadute} già scadute` : "nessuna scaduta"} icona={CalendarClock} tono="ambra" />
-        <Cifra etichetta="Blocchi" valore={blocchi.length} nota="task bloccate e bloccanti" icona={OctagonAlert} tono="rosso" />
-        <Cifra etichetta="Decisioni da prendere" valore={decisioniAperte.length} nota="aperte" icona={Scale} evidenza />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Stato</CardTitle>
+            <CardDescription>Tutto ciò che ha uno stato, per tipo: quanto è fatto, cosa si muove, cosa è fermo.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
+              {statoPerTipo.map((t) => (
+                <StatoTipo key={t.tipo} nome={t.tipo} conteggio={t.conteggio} href={t.tipo === TIPO.task ? hrefWorkspace(id, "lavoro") : undefined} />
+              ))}
+            </div>
+            <Legenda />
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
+          <Cifra
+            etichetta="Scadenze a 14 giorni"
+            valore={imminenti.length}
+            nota={scadute ? `${scadute} già scadute` : "nessuna scaduta"}
+            icona={CalendarClock}
+            tono={scadute ? "rosso" : "grigio"}
+          />
+          <Cifra etichetta="Blocchi" valore={blocchi.length} nota="task bloccate e bloccanti" icona={OctagonAlert} tono={blocchi.length ? "rosso" : "grigio"} />
+          <Cifra etichetta="Decisioni da prendere" valore={decisioniAperte.length} nota="aperte" icona={Scale} evidenza />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Card className="min-w-0 lg:col-span-2">
+          <CardHeader>
+            <CardTitle>In scadenza</CardTitle>
+            <CardDescription>
+              Le prossime due settimane, una colonna per giorno; a sinistra le scadute. Ogni quadretto è una task, colorata per stato.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-5">
+            <LineaScadenze ws={id} scadute={linea.scadute} perGiorno={linea.perGiorno} oggi={oggi} />
+            {imminenti.length ? (
+              <ul className="grid grid-cols-1 border-t pt-2">{imminenti.slice(0, 6).map((t) => <RigaTask key={t.oggetto.chiave} ws={id} voce={t} />)}</ul>
+            ) : (
+              <Vuoto>Niente in scadenza nelle prossime due settimane.</Vuoto>
+            )}
+            {imminenti.length > 6 && <p className="text-xs text-muted-foreground">E altre {imminenti.length - 6} in scadenza: sono sui quadretti e nella lista delle task.</p>}
+          </CardContent>
+        </Card>
+
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle>Chi ha cosa</CardTitle>
+            <CardDescription>Task aperte per owner; una task di due persone conta per entrambe.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-4">
+            {carico.length ? <Carico righe={carico.slice(0, 10)} /> : <Vuoto>Nessuna task aperta.</Vuoto>}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {avanzamento.length > 0 && (
+          <Card className="min-w-0 lg:col-span-2">
+            <CardHeader>
+              <CardTitle>Avanzamento</CardTitle>
+              <CardDescription>Un quadretto per attività, nell'ordine del file. Passa sopra per il titolo, clicca per la scheda.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <GrigliaFasi ws={id} gruppi={avanzamento} />
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className={avanzamento.length > 0 ? "min-w-0" : "min-w-0 lg:col-span-3"}>
+          <CardHeader>
+            <CardTitle>Attività</CardTitle>
+            <CardDescription>
+              {recenti.length
+                ? `${recenti.length} commit in ${GIORNI_ATTIVITA} giorni, ${ultimaSettimana} nell'ultima settimana. Per area dello schema.`
+                : `Nessun commit negli ultimi ${GIORNI_ATTIVITA} giorni.`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GraficoAttivita giorni={attivita.giorni} aree={attivita.aree} />
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>In scadenza</CardTitle>
-              <CardDescription>Task aperte con una data nei prossimi 14 giorni, o già scadute.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {imminenti.length ? (
-                <ul className="grid grid-cols-1">{imminenti.map((t) => <RigaTask key={t.oggetto.chiave} ws={id} voce={t} />)}</ul>
-              ) : (
-                <Vuoto>Niente in scadenza nelle prossime due settimane.</Vuoto>
-              )}
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>{daIeri.length > 0 || recenti.length === 0 ? "Cosa è cambiato da ieri" : "Ultimi cambiamenti"}</CardTitle>
@@ -230,36 +305,6 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
           </Card>
         </div>
       </div>
-
-      {avanzamento.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Avanzamento</CardTitle>
-            <CardDescription>Le attività con uno stato, file per file: quante sono fatte.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="grid gap-x-10 gap-y-4 md:grid-cols-2">
-              {avanzamento.map((a) => {
-                const pct = Math.round((a.fatte / a.totale) * 100);
-                return (
-                  <li key={a.percorso}>
-                    <Link href={hrefDocumento(id, a.percorso)} className="group grid gap-1.5">
-                      <span className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-medium group-hover:text-primary">{a.titolo}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                          {a.fatte}/{a.totale}
-                          {a.bloccate > 0 && <span className="text-rose-600"> · {a.bloccate} bloccate</span>}
-                        </span>
-                      </span>
-                      <Progress value={pct} aria-label={`${pct}% fatto`} />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
     </>
   );
 }

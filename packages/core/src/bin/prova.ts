@@ -38,6 +38,6 @@ const indice = await costruisciIndice(sorgenteLocale(radice, potatura(schema)), 
 const ms = Math.round(performance.now() - t0);
 
 // Come l'Action: se la cartella è un repo git, l'indice porta anche gli ultimi commit.
-indice.commit = commitRecenti(radice);
+indice.commit = commitRecenti(radice, { giorni: 30, massimo: 400 });
 if (fileJson) await writeFile(fileJson, JSON.stringify(indice, null, 2));
 console.log(riepilogo(indice, ms));

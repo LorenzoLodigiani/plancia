@@ -126,7 +126,7 @@ async function fonteSupabase(): Promise<Fonte> {
         .eq("workspace_id", id)
         .gte("data", dal.toISOString())
         .order("data", { ascending: false })
-        .limit(100);
+        .limit(1000);
       if (error) throw new Error(error.message);
       return data as Commit[];
     },
@@ -167,6 +167,6 @@ async function fonteAnteprima(): Promise<Fonte> {
       return indice.documenti.filter((d) => d.contenuto.toLowerCase().includes(t) || d.titolo.toLowerCase().includes(t)).slice(0, 50);
     },
     commit: async (id, dal) =>
-      qui(id) ? (indice.commit ?? []).filter((c) => new Date(c.data) >= dal).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 100) : [],
+      qui(id) ? (indice.commit ?? []).filter((c) => new Date(c.data) >= dal).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 1000) : [],
   };
 }

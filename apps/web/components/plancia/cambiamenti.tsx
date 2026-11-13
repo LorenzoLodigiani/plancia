@@ -15,7 +15,7 @@ function quando(data: Date, adesso: Date): string {
 
 /** I commit come una sequenza: ora, autore, messaggio, documenti toccati (quelli indicizzati, come link). */
 export function ListaCambiamenti({ ws, commit, documenti }: { ws: string; commit: Commit[]; documenti: DocumentoBreve[] }) {
-  if (commit.length === 0) return <Vuoto>Nessun commit negli ultimi 14 giorni, o l'indice non li ha ancora ricevuti.</Vuoto>;
+  if (commit.length === 0) return <Vuoto>Nessun commit negli ultimi 30 giorni, o l'indice non li ha ancora ricevuti.</Vuoto>;
   const perPercorso = new Map(documenti.map((d) => [d.percorso, d]));
   const adesso = new Date();
   return (
