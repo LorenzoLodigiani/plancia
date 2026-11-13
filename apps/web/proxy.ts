@@ -6,6 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * L'API dell'indice resta fuori: si autentica con il token del workspace, non con la sessione.
  */
 export async function proxy(richiesta: NextRequest) {
+  // Anteprima locale (PLANCIA_ANTEPRIMA, solo in sviluppo): niente login.
+  if (process.env.PLANCIA_ANTEPRIMA && process.env.NODE_ENV !== "production" && !process.env.VERCEL) return NextResponse.next();
   let risposta = NextResponse.next({ request: richiesta });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookies: {

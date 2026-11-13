@@ -1,4 +1,4 @@
-import type { Indice } from "./modello.js";
+import type { Indice } from "./modello.ts";
 
 /** Un riepilogo compatto dell'indice: lo stampano la prova locale e l'Action. */
 export function riepilogo(ix: Indice, ms: number): string {

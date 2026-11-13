@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErroreSchema, leggiMarkdown, leggiSchema } from "../src/index.js";
+import { ErroreSchema, leggiMarkdown, leggiSchema } from "../src/index.ts";
 
 describe("leggiSchema", () => {
   it("applica i default", () => {

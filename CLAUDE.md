@@ -31,12 +31,23 @@ docs/               contesto, roadmap, log
 
 ## Convenzioni
 
-- **Interfaccia** con shadcn/ui (stile `base-nova`, su Base UI), Tailwind 4, icone lucide, font Geist dal pacchetto `geist`. I componenti stanno in `apps/web/components/ui/` e si aggiungono con `npx shadcn@latest add <nome>` da `apps/web`: sono codice nostro, si possono modificare. Il tema scuro segue il sistema (`prefers-color-scheme`), senza interruttore. Componenti Base UI: per rendere un link come bottone si usa `buttonVariants()`, non `asChild`.
+- **Schermate** in `apps/web/app/(app)/w/[id]/`: Oggi, Lavoro (kanban), Decisioni, Documenti (elenco e lettore), Grafo, Cerca, Indice, Oggetto (`?k=<chiave>`, con il raggio). I dati passano solo da `fonte()` (`lib/dati.ts`); i calcoli puri stanno in `lib/vista.ts`, `lib/lavoro.ts`, `lib/documenti.ts`, `lib/grafo.ts` (con test); i nomi dei tipi riconosciuti (`task`, `decisione`, `bloccante`) e gli stati in `lib/convenzioni.ts`; gli indirizzi in `lib/percorsi.ts`. I titoli degli oggetti arrivano già senza sintassi Markdown.
+- **Design:** solo tema chiaro, accento viola, card bianche `rounded-xl` su fondo grigio chiarissimo, icone su riquadri colorati per tipo (`components/plancia/tipo.tsx`), ID in Geist Mono. Liste e griglie con contenuto troncato vanno con `grid grid-cols-1`, mai `grid` da solo: altrimenti la colonna si allarga sul testo ed esce dalla card su mobile.
+- **Interfaccia** con shadcn/ui (stile `base-nova`, su Base UI), Tailwind 4, icone lucide, font Geist dal pacchetto `geist`. I componenti stanno in `apps/web/components/ui/` e si aggiungono con `npx shadcn@latest add <nome>` da `apps/web`: sono codice nostro, si possono modificare. Niente tema scuro. Componenti Base UI: per rendere un link come bottone si usa `buttonVariants()`, non `asChild`.
 
 - **Lingua.** Il vocabolario del dominio è in italiano, come lo schema e la CLI: `Documento`, `Oggetto`, `Legame`, `tipo`, `stato`, `campi`. Messaggi e diagnostica in italiano. Nomi tecnici generici possono restare in inglese.
-- **Import** con estensione `.js` (NodeNext); `core` si consuma come sorgente TypeScript, senza build, finché non serve per l'Action.
+- **Import** relativi con estensione `.ts` (`allowImportingTsExtensions`): Turbopack non traduce `.js` → `.ts` nei pacchetti del monorepo. `core` si consuma come sorgente TypeScript, senza build; l'Action lo impacchetta con esbuild.
 - **Test** con vitest accanto a ogni regola nuova di `core`. Un formato o un legame nuovo entra anche in `examples/demo/`.
 - **Prova su un repo vero** senza scriverci dentro: `npm run prova -- <cartella> --schema <file>`. Lo schema di prova di un progetto reale non si committa qui.
+
+## Anteprima locale (senza rete e senza login)
+
+```bash
+npm run prova -- examples/demo --json /tmp/indice.json        # oppure un repo vero con --schema
+cd apps/web && PLANCIA_ANTEPRIMA=/tmp/indice.json npx next dev  # poi /w/anteprima
+```
+
+Le pagine leggono l'indice dal file invece che da Supabase (`lib/dati.ts`, `Fonte`). Mai attiva in produzione né su Vercel.
 
 ## Comandi
 

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaSemplice } from "@/components/plancia/testata-semplice";
 import { richiediSessione } from "@/lib/supabase";
 import { ModuloPassword } from "./modulo";
 
@@ -8,7 +9,7 @@ export const metadata = { title: "Profilo · Plancia" };
 export default async function Profilo() {
   const { utente } = await richiediSessione();
   return (
-    <>
+    <PaginaSemplice>
       <h1 className="text-2xl font-semibold tracking-tight">Profilo</h1>
       <Card>
         <CardHeader>
@@ -28,6 +29,6 @@ export default async function Profilo() {
           <ModuloPassword />
         </CardContent>
       </Card>
-    </>
+    </PaginaSemplice>
   );
 }

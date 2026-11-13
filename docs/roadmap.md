@@ -27,14 +27,14 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] `actions/indicizza`: GitHub Action che fa checkout dei soli percorsi dello schema, chiama `core` e invia l'indice (provata in locale contro un server di prova)
 - [X] Prima indicizzazione vera da GitHub Actions: 15 s in tutto (indice 857 ms, 287 KB compressi), su una copia di prova
 - [X] Web app Next.js: login email e password, proxy che protegge le pagine, scelta del workspace, stato del workspace, cambio password
-- [ ] Schermata Oggi (scadenze, blocchi, decisioni aperte, cosa è cambiato da ieri)
-- [ ] Schermata Documenti (repo impaginato, indice, cosa cita, chi lo cita, peso)
-- [ ] Schermata Decisioni con il raggio e il legame "sostituisce"
-- [ ] Schermata Grafo, filtrabile per tipo e area
-- [ ] Kanban in sola lettura (viste dello schema)
-- [ ] Cerca, a testo su tutto l'indice
-- [ ] Impostazioni: workspace, utenti, token, stato dell'ultima indicizzazione
-- [ ] Layout responsive
+- [~] Schermata Oggi: scadenze, le tue task, blocchi, decisioni da prendere, avanzamento per file. Manca "cosa è cambiato da ieri" (serve la storia dei commit nell'indice)
+- [X] Schermata Documenti: elenco per area con peso e citazioni, lettore Markdown con indice, oggetti, cita e citato da
+- [X] Schermata Decisioni (aperte, prese, superate) e scheda Oggetto con il raggio e il legame "sostituisce"
+- [X] Schermata Grafo, filtrabile per tipo, area e tipo di legame
+- [~] Kanban in sola lettura (Lavoro), con filtri per tipo, owner e area. Le viste dichiarate nello schema non arrivano ancora all'app
+- [X] Cerca: ID, titoli degli oggetti, testo dei documenti con estratto; ID citati ma non risolti
+- [~] Indice: stato dell'ultima indicizzazione e avvisi da sistemare nel repo. Utenti e token restano nello script di amministrazione
+- [X] Layout responsive, provato a 390 px
 - [X] Deploy su Vercel Hobby: https://plancia-three.vercel.app, deploy a ogni push su main
 - [X] Interfaccia su shadcn/ui (Base UI, Tailwind 4): accesso, workspace, profilo
 - [~] Collegare Project A: collegata una copia di prova privata (`project-a-test`, commit df7096e) con workspace "Project A (test)". Il repo vero resta intatto; per collegarlo bastano schema, workflow e segreti, quando Lorenzo lo decide

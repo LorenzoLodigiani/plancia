@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { costruisciIndice, leggiSchema, potatura, risolviLink, type Indice } from "../src/index.js";
-import { sorgenteLocale } from "../src/sorgente-locale.js";
+import { costruisciIndice, leggiSchema, potatura, risolviLink, type Indice } from "../src/index.ts";
+import { sorgenteLocale } from "../src/sorgente-locale.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 

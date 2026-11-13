@@ -29,9 +29,20 @@ export interface Sessione {
   amministratore: boolean;
 }
 
+/**
+ * Anteprima locale: le pagine leggono l'indice da un file JSON (PLANCIA_ANTEPRIMA), senza login né rete.
+ * Mai in produzione né su Vercel.
+ */
+export function anteprimaAttiva(): boolean {
+  return Boolean(process.env.PLANCIA_ANTEPRIMA) && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
+}
+
+const UTENTE_ANTEPRIMA: Sessione = { id: "anteprima", email: "anteprima@esempio.it", nome: "Anteprima", amministratore: true };
+
 /** L'utente collegato, oppure redirect alla pagina di accesso. */
 export async function richiediSessione(): Promise<{ db: Awaited<ReturnType<typeof clientUtente>>; utente: Sessione }> {
   const db = await clientUtente();
+  if (anteprimaAttiva()) return { db, utente: UTENTE_ANTEPRIMA };
   const { data } = await db.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) redirect("/accedi");

@@ -1,10 +1,10 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
-import { leggiOggetti, type OggettoLetto } from "./formati.js";
-import { leggiMarkdown, type MarkdownLetto } from "./markdown.js";
-import type { Diagnosi, Documento, Indice, Legame, Oggetto } from "./modello.js";
-import { compila, type Schema } from "./schema.js";
-import type { Sorgente } from "./sorgente.js";
+import { leggiOggetti, type OggettoLetto } from "./formati.ts";
+import { leggiMarkdown, type MarkdownLetto } from "./markdown.ts";
+import type { Diagnosi, Documento, Indice, Legame, Oggetto } from "./modello.ts";
+import { compila, type Schema } from "./schema.ts";
+import type { Sorgente } from "./sorgente.ts";
 
 const MARKDOWN = /\.md$/i;
 

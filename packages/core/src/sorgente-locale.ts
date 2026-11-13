@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Sorgente } from "./sorgente.js";
+import type { Sorgente } from "./sorgente.ts";
 
 const SEMPRE_ESCLUSE = new Set([".git", "node_modules", ".next", ".vercel", ".venv"]);
 

@@ -1,6 +1,6 @@
-import type { MarkdownLetto } from "./markdown.js";
-import type { Oggetto } from "./modello.js";
-import { compila, type TipoConfig } from "./schema.js";
+import type { MarkdownLetto } from "./markdown.ts";
+import type { Oggetto } from "./modello.ts";
+import { compila, type TipoConfig } from "./schema.ts";
 
 /** Un oggetto letto da un file, prima che l'indice gli dia la chiave definitiva. */
 export type OggettoLetto = Omit<Oggetto, "chiave" | "area"> & {

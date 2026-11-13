@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { costruisciIndice, leggiSchema, riepilogo, type Diagnosi } from "@plancia/core";
-import { applicaSparse, modelliSparse, sorgenteGit } from "./git.js";
+import { applicaSparse, modelliSparse, sorgenteGit } from "./git.ts";
 
 const url = obbligatoria("PLANCIA_URL").replace(/\/$/, "");
 const token = obbligatoria("PLANCIA_TOKEN");

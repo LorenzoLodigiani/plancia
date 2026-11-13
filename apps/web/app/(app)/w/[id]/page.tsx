@@ -1,128 +1,234 @@
-import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Link from "next/link";
+import { CalendarClock, ListTodo, OctagonAlert, Scale } from "lucide-react";
+import type { Oggetto } from "@plancia/core";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
+import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
+import { IconaTipo } from "@/components/plancia/tipo";
+import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
+import { fonte } from "@/lib/dati";
+import { hrefDocumento, hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
 import { richiediSessione } from "@/lib/supabase";
+import { dataScadenza, giorniA, nomina } from "@/lib/vista";
 
-interface Diagnosi {
-  livello: string;
-  codice: string;
-  messaggio: string;
-  percorso?: string;
-  riga?: number;
+export const metadata = { title: "Oggi · Plancia" };
+
+interface ConScadenza {
+  oggetto: Oggetto;
+  data: Date | null;
+  giorni: number | null;
 }
 
-const numero = (n: number) => n.toLocaleString("it-IT");
+function etichettaGiorni(g: number): string {
+  if (g < -1) return `scaduta da ${-g} giorni`;
+  if (g === -1) return "scaduta ieri";
+  if (g === 0) return "oggi";
+  if (g === 1) return "domani";
+  return `tra ${g} giorni`;
+}
 
-/** Stato del workspace: l'ultima indicizzazione e cosa c'è nell'indice. Le schermate vere arrivano dopo. */
-export default async function Workspace({ params }: { params: Promise<{ id: string }> }) {
+function Scadenza({ giorni, testo }: { giorni: number | null; testo: unknown }) {
+  if (giorni === null) return typeof testo === "string" ? <span className="truncate text-xs text-muted-foreground">{testo}</span> : null;
+  const tono = giorni < 0 ? "text-rose-600" : giorni <= 7 ? "text-amber-700" : "text-muted-foreground";
+  return <span className={`shrink-0 text-xs font-medium tabular-nums ${tono}`}>{etichettaGiorni(giorni)}</span>;
+}
+
+function RigaTask({ ws, voce }: { ws: string; voce: ConScadenza }) {
+  const o = voce.oggetto;
+  return (
+    <li>
+      <Link href={hrefOggetto(ws, o.chiave)} className="-mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent/60">
+        <IdOggetto id={o.id} className="w-11 text-center" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm">{o.titolo}</span>
+          {typeof o.campi.owner === "string" && <span className="block truncate text-xs text-muted-foreground">{o.campi.owner}</span>}
+        </span>
+        <span className="hidden sm:block"><BadgeStato stato={o.stato} /></span>
+        <Scadenza giorni={voce.giorni} testo={o.campi.entro} />
+      </Link>
+    </li>
+  );
+}
+
+export default async function Oggi({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { db } = await richiediSessione();
+  const { utente } = await richiediSessione();
+  const f = await fonte();
+  const [ws, oggetti, documenti, ultima] = await Promise.all([f.workspace(id), f.oggetti(id), f.documenti(id), f.ultimaIndicizzazione(id)]);
 
-  const { data: ws } = await db.from("workspace").select("nome, repo, branch").eq("id", id).maybeSingle();
-  if (!ws) notFound();
+  const oggi = new Date();
+  const task = oggetti.filter((o) => o.tipo === TIPO.task && !statoChiuso(o.stato));
+  const conScadenza: ConScadenza[] = task.map((o) => {
+    const data = dataScadenza(o.campi.entro);
+    return { oggetto: o, data, giorni: data ? giorniA(data, oggi) : null };
+  });
+  const perScadenza = (a: ConScadenza, b: ConScadenza) =>
+    (a.giorni ?? Infinity) - (b.giorni ?? Infinity) || (statoInCorso(b.oggetto.stato) ? 1 : 0) - (statoInCorso(a.oggetto.stato) ? 1 : 0);
+  const imminenti = conScadenza.filter((t) => t.giorni !== null && t.giorni <= 14).sort(perScadenza);
+  const scadute = imminenti.filter((t) => t.giorni! < 0).length;
+  const mie = conScadenza.filter((t) => nomina(t.oggetto.campi.owner, utente.nome)).sort(perScadenza);
+  const inCorso = task.filter((o) => statoInCorso(o.stato)).length;
 
-  const [{ data: ultima }, { data: oggetti }] = await Promise.all([
-    db.from("indicizzazione").select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica").eq("workspace_id", id).order("ricevuta_il", { ascending: false }).limit(1).maybeSingle(),
-    db.from("oggetto").select("tipo, stato").eq("workspace_id", id),
-  ]);
+  const blocchi = oggetti.filter((o) => statoBloccato(o.stato) || (o.tipo === TIPO.bloccante && !statoChiuso(o.stato)));
+  const decisioniAperte = oggetti.filter((o) => o.tipo === TIPO.decisione && statoAperto(o.stato));
 
-  const perTipo = new Map<string, Map<string, number>>();
-  for (const o of oggetti ?? []) {
-    const stati = perTipo.get(o.tipo) ?? new Map<string, number>();
-    stati.set(o.stato ?? "—", (stati.get(o.stato ?? "—") ?? 0) + 1);
-    perTipo.set(o.tipo, stati);
-  }
-  const diagnostica = ((ultima?.diagnostica ?? []) as Diagnosi[]).filter((d) => d.livello !== "info");
+  // Avanzamento: gli oggetti con stato che non sono task, decisioni o bloccanti (es. le fasi), per file.
+  const tipiTrattati = new Set<string>([TIPO.task, TIPO.decisione, TIPO.bloccante]);
+  const perFile = new Map<string, Oggetto[]>();
+  for (const o of oggetti) if (o.stato && !tipiTrattati.has(o.tipo)) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
+  const titoli = new Map(documenti.map((d) => [d.percorso, d.titolo]));
+  const avanzamento = [...perFile]
+    .map(([percorso, lista]) => ({
+      percorso,
+      // "Fase 0 · Fondamenta — 🟡": lo stato è già nella barra.
+      titolo: (titoli.get(percorso) ?? percorso).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}\u2B1C\u2705\u26D4\uFE0F]+\s*$/u, ""),
+      tipo: lista[0]!.tipo,
+      fatte: lista.filter((o) => statoChiuso(o.stato)).length,
+      inCorso: lista.filter((o) => statoInCorso(o.stato)).length,
+      bloccate: lista.filter((o) => statoBloccato(o.stato)).length,
+      totale: lista.length,
+    }))
+    .sort((a, b) => a.percorso.localeCompare(b.percorso, "it", { numeric: true }));
+
+  // Senza task proprie, la seconda lista mostra le altre aperte: quelle in scadenza sono già sopra.
+  const giaSopra = new Set(imminenti.map((t) => t.oggetto.chiave));
+  const elencoTask = mie.length > 0 ? mie : conScadenza.filter((t) => !giaSopra.has(t.oggetto.chiave)).sort(perScadenza);
+  const dataOggi = oggi.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{ws.nome}</h1>
-        <p className="text-sm text-muted-foreground">{ws.repo}@{ws.branch}</p>
+      <Intestazione
+        sopra={`Ciao ${utente.nome.split(" ")[0]}, ${dataOggi}`}
+        titolo={`Ecco a che punto è ${ws?.nome.replace(/ \(.*\)$/, "") ?? "il progetto"}`}
+        descrizione={
+          ultima
+            ? `Indice aggiornato il ${new Date(ultima.ricevuta_il).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" })}`
+            : "Il workspace non è ancora stato indicizzato."
+        }
+      />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Cifra etichetta="Task aperte" valore={task.length} nota={`${inCorso} in corso`} icona={ListTodo} tono="blu" />
+        <Cifra etichetta="Scadenze a 14 giorni" valore={imminenti.length} nota={scadute ? `${scadute} già scadute` : "nessuna scaduta"} icona={CalendarClock} tono="ambra" />
+        <Cifra etichetta="Blocchi" valore={blocchi.length} nota="task bloccate e bloccanti" icona={OctagonAlert} tono="rosso" />
+        <Cifra etichetta="Decisioni da prendere" valore={decisioniAperte.length} nota="aperte" icona={Scale} evidenza />
       </div>
 
-      {ultima ? (
-        <div className="grid grid-cols-3 gap-4">
-          {[
-            ["Documenti", ultima.documenti],
-            ["Oggetti", ultima.oggetti],
-            ["Legami", ultima.legami],
-          ].map(([etichetta, valore]) => (
-            <Card key={etichetta as string} size="sm">
-              <CardHeader>
-                <CardDescription>{etichetta}</CardDescription>
-                <CardTitle className="text-2xl tabular-nums">{numero(valore as number)}</CardTitle>
-              </CardHeader>
-            </Card>
-          ))}
-          <p className="col-span-3 -mt-2 text-sm text-muted-foreground">
-            Indicizzato il {new Date(ultima.ricevuta_il).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" })}
-            {ultima.commit_sha && <> · commit <code className="font-mono text-xs">{ultima.commit_sha.slice(0, 7)}</code></>}
-            {ultima.durata_ms !== null && <> · {numero(ultima.durata_ms)} ms</>}
-          </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>In scadenza</CardTitle>
+              <CardDescription>Task aperte con una data nei prossimi 14 giorni, o già scadute.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {imminenti.length ? (
+                <ul className="grid grid-cols-1">{imminenti.map((t) => <RigaTask key={t.oggetto.chiave} ws={id} voce={t} />)}</ul>
+              ) : (
+                <Vuoto>Niente in scadenza nelle prossime due settimane.</Vuoto>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{mie.length > 0 ? "Le tue task" : "Altre task aperte"}</CardTitle>
+              <CardDescription>
+                {mie.length > 0
+                  ? `Dove l'owner nomina ${utente.nome.split(" ")[0]}, per scadenza.`
+                  : `${elencoTask.length} senza scadenza vicina: prima quelle in corso.`}
+              </CardDescription>
+              <CardAction>
+                <Link href={hrefWorkspace(id, "lavoro")} className="text-sm font-medium text-primary hover:underline">Lavoro →</Link>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              {elencoTask.length ? (
+                <ul className="grid grid-cols-1">{elencoTask.slice(0, 12).map((t) => <RigaTask key={t.oggetto.chiave} ws={id} voce={t} />)}</ul>
+              ) : (
+                <Vuoto>Nessuna task aperta.</Vuoto>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Mai indicizzato</CardTitle>
-            <CardDescription>Serve un push sul repo con il workflow di Plancia, oppure &quot;Run workflow&quot; su GitHub.</CardDescription>
-          </CardHeader>
-        </Card>
-      )}
 
-      {perTipo.size > 0 && (
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Decisioni da prendere</CardTitle>
+              <CardAction>
+                <Link href={hrefWorkspace(id, "decisioni")} className="text-sm font-medium text-primary hover:underline">Tutte →</Link>
+              </CardAction>
+            </CardHeader>
+            <CardContent>
+              {decisioniAperte.length ? (
+                <ul className="grid grid-cols-1">
+                  {decisioniAperte.map((d) => (
+                    <li key={d.chiave}>
+                      <Link href={hrefOggetto(id, d.chiave)} className="-mx-2 flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-accent/60">
+                        <IdOggetto id={d.id} className="mt-0.5" />
+                        <span className="line-clamp-2 text-sm">{d.titolo}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Vuoto>Nessuna decisione aperta.</Vuoto>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Cosa blocca</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {blocchi.length ? (
+                <ul className="grid grid-cols-1">
+                  {blocchi.map((b) => (
+                    <li key={b.chiave}>
+                      <Link href={hrefOggetto(id, b.chiave)} className="-mx-2 flex items-start gap-2.5 rounded-lg px-2 py-2 hover:bg-accent/60">
+                        <IconaTipo tipo={b.tipo} dimensione="sm" />
+                        <IdOggetto id={b.id} className="mt-0.5" />
+                        <span className="line-clamp-2 text-sm">{b.titolo}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Vuoto>Niente di bloccato.</Vuoto>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {avanzamento.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Oggetti</CardTitle>
-            <CardDescription>Per tipo e stato, come li legge lo schema del progetto.</CardDescription>
+            <CardTitle>Avanzamento</CardTitle>
+            <CardDescription>Le attività con uno stato, file per file: quante sono fatte.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead className="text-right">Quanti</TableHead>
-                  <TableHead className="hidden sm:table-cell">Per stato</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...perTipo].map(([tipo, stati]) => (
-                  <TableRow key={tipo}>
-                    <TableCell className="font-medium">{tipo}</TableCell>
-                    <TableCell className="text-right tabular-nums">{numero([...stati.values()].reduce((a, b) => a + b, 0))}</TableCell>
-                    <TableCell className="hidden sm:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {[...stati].sort((a, b) => b[1] - a[1]).map(([s, n]) => (
-                          <Badge key={s} variant="secondary">{s} {n}</Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
-      {diagnostica.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Da sistemare nel repo</CardTitle>
-            <CardDescription>{diagnostica.length} avvisi dall&apos;ultima indicizzazione.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="grid gap-3">
-              {diagnostica.slice(0, 30).map((d, i) => (
-                <li key={i} className="grid gap-1 text-sm sm:flex sm:items-baseline sm:gap-2">
-                  <Badge variant="outline" className="w-fit shrink-0">{d.codice}</Badge>
-                  <span>
-                    {d.messaggio}
-                    {d.percorso && <span className="text-muted-foreground"> · {d.percorso}{d.riga ? `:${d.riga}` : ""}</span>}
-                  </span>
-                </li>
-              ))}
+            <ul className="grid gap-x-10 gap-y-4 md:grid-cols-2">
+              {avanzamento.map((a) => {
+                const pct = Math.round((a.fatte / a.totale) * 100);
+                return (
+                  <li key={a.percorso}>
+                    <Link href={hrefDocumento(id, a.percorso)} className="group grid gap-1.5">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="truncate text-sm font-medium group-hover:text-primary">{a.titolo}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                          {a.fatte}/{a.totale}
+                          {a.bloccate > 0 && <span className="text-rose-600"> · {a.bloccate} bloccate</span>}
+                        </span>
+                      </span>
+                      <Progress value={pct} aria-label={`${pct}% fatto`} />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </CardContent>
         </Card>

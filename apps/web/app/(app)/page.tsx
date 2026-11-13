@@ -1,19 +1,20 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PaginaSemplice } from "@/components/plancia/testata-semplice";
+import { fonte } from "@/lib/dati";
 import { richiediSessione } from "@/lib/supabase";
 
 export const metadata = { title: "Workspace · Plancia" };
 
 /** Scelta del workspace. Con uno solo si entra direttamente. */
 export default async function SceltaWorkspace() {
-  const { db, utente } = await richiediSessione();
-  const { data: lista, error } = await db.from("workspace").select("id, nome, repo, branch").order("nome");
-  if (error) throw new Error(error.message);
+  const { utente } = await richiediSessione();
+  const lista = await (await fonte()).workspaces();
   if (lista.length === 1) redirect(`/w/${lista[0]!.id}`);
 
   return (
-    <>
+    <PaginaSemplice>
       <h1 className="text-2xl font-semibold tracking-tight">Workspace</h1>
       {lista.length === 0 ? (
         <Card>
@@ -46,6 +47,6 @@ export default async function SceltaWorkspace() {
           ))}
         </div>
       )}
-    </>
+    </PaginaSemplice>
   );
 }

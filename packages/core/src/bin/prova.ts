@@ -8,8 +8,8 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { costruisciIndice, leggiSchema, potatura, riepilogo } from "../index.js";
-import { sorgenteLocale } from "../sorgente-locale.js";
+import { costruisciIndice, leggiSchema, potatura, riepilogo } from "../index.ts";
+import { sorgenteLocale } from "../sorgente-locale.ts";
 
 const args = process.argv.slice(2);
 const opzione = (nome: string) => {

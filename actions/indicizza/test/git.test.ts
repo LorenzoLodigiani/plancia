@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { costruisciIndice, leggiSchema, potatura } from "@plancia/core";
 import { sorgenteLocale } from "@plancia/core/locale";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applicaSparse, modelliSparse, sorgenteGit } from "../src/git.js";
+import { applicaSparse, modelliSparse, sorgenteGit } from "../src/git.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const git = (cwd: string, ...args: string[]) =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { costruisciIndice, leggiSchema, sorgenteInMemoria } from "../src/index.js";
+import { costruisciIndice, leggiSchema, sorgenteInMemoria } from "../src/index.ts";
 
 const indice = (schema: string, file: Record<string, string>) => costruisciIndice(sorgenteInMemoria(file), leggiSchema(schema));
 
