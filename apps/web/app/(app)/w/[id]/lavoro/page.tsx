@@ -7,22 +7,30 @@ import { BadgeStato } from "@/components/plancia/stato";
 import { nomeTipo } from "@/components/plancia/tipo";
 import { TIPO } from "@/lib/convenzioni";
 import { fonte } from "@/lib/dati";
-import { colonne, distinti, filtra, oggettiDiLavoro } from "@/lib/lavoro";
+import { colonne, distinti, filtra, oggettiDiLavoro, soddisfa } from "@/lib/lavoro";
 import { persone } from "@/lib/vista";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Lavoro · Plancia" };
 
-type Parametri = { tipo?: string; owner?: string; area?: string; chiuse?: string };
+type Parametri = { vista?: string; tipo?: string; owner?: string; area?: string; chiuse?: string };
 
 export default async function Lavoro({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Parametri> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const tutti = oggettiDiLavoro(await (await fonte()).oggetti(id), [TIPO.decisione, TIPO.bloccante]);
+  const f = await fonte();
+  const [oggetti, ultima] = await Promise.all([f.oggetti(id), f.ultimaIndicizzazione(id)]);
+
+  // Le viste kanban dichiarate nello schema del progetto; ?vista=<n> ne sceglie una.
+  const viste = (ultima?.viste ?? []).filter((v) => v.tipo === "kanban");
+  const vista = sp.vista !== undefined ? (viste[Number(sp.vista)] ?? null) : null;
+  const tutti = vista
+    ? oggetti.filter((o) => vista.di.includes(o.tipo) && soddisfa(o, vista.dove))
+    : oggettiDiLavoro(oggetti, [TIPO.decisione, TIPO.bloccante]);
 
   const tipi = distinti(tutti.map((o) => o.tipo));
-  // Di default le task, se il progetto ne ha; "tutti" toglie il filtro.
-  const tipo = sp.tipo === "tutti" ? null : (sp.tipo ?? (tipi.includes(TIPO.task) ? TIPO.task : null));
+  // Di default le task, se il progetto ne ha; "tutti" toglie il filtro. Dentro una vista decide la vista.
+  const tipo = vista || sp.tipo === "tutti" ? null : (sp.tipo ?? (tipi.includes(TIPO.task) ? TIPO.task : null));
   const perTipo = filtra(tutti, { tipo, owner: null, area: null });
   const owners = distinti(perTipo.flatMap((o) => persone(o.campi["owner"])));
   const aree = distinti(perTipo.map((o) => o.area));
@@ -31,12 +39,13 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
   const mostraChiuse = sp.chiuse === "1";
 
   const visibili = filtra(perTipo, { tipo: null, owner, area });
-  const cols = colonne(visibili);
+  const cols = colonne(visibili, vista?.colonne ?? "stato");
   const oggi = new Date();
 
   const href = (cambia: Partial<Record<keyof Parametri, string | null>>) => {
     const p = new URLSearchParams();
     const stato: Record<keyof Parametri, string | null> = {
+      vista: vista ? String(viste.indexOf(vista)) : null,
       tipo: sp.tipo ?? null,
       owner,
       area,
@@ -53,12 +62,21 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
   return (
     <>
       <Intestazione
-        titolo="Lavoro"
-        descrizione={`${aperte} aperti su ${visibili.length}${tipo ? ` · ${nomeTipo(tipo, true).toLowerCase()}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. In sola lettura: si cambia nel repo.`}
+        titolo={vista ? vista.nome : "Lavoro"}
+        descrizione={vista ? `${visibili.length} elementi · colonne per ${vista.colonne}${vista.dove ? ` · ${vista.dove}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. Vista dichiarata nello schema del progetto.` : `${aperte} aperti su ${visibili.length}${tipo ? ` · ${nomeTipo(tipo, true).toLowerCase()}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. In sola lettura: si cambia nel repo.`}
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl bg-card p-3 ring-1 ring-foreground/8 sm:p-4">
-        {tipi.length > 1 && (
+        {viste.length > 0 && (
+          <Filtri
+            etichetta="Vista"
+            opzioni={[
+              { nome: "Tutto il lavoro", href: href({ vista: null, tipo: null, owner: null, area: null }), attivo: vista === null },
+              ...viste.map((v, i) => ({ nome: v.nome, href: href({ vista: String(i), tipo: null, owner: null, area: null }), attivo: vista === v })),
+            ]}
+          />
+        )}
+        {!vista && tipi.length > 1 && (
           <Filtri
             etichetta="Tipo"
             opzioni={[
@@ -90,7 +108,7 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
       {cols.length === 0 ? (
         <Vuoto>Nessun elemento con questi filtri.</Vuoto>
       ) : (
-        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:px-8">
+        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:scroll-px-8 md:px-8">
           {cols.map((c) => {
             const compressa = c.chiusa && !mostraChiuse;
             return (
@@ -117,9 +135,9 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
                     </span>
                   </Link>
                 ) : (
-                  <div className="grid grid-cols-1 gap-2.5 rounded-2xl bg-muted/70 p-2">
+                  <div className="grid grid-cols-1 gap-2.5 rounded-md border border-dashed bg-muted/40 p-2">
                     {c.oggetti.map((o) => (
-                      <CardLavoro key={o.chiave} ws={id} oggetto={o} oggi={oggi} mostraTipo={tipo === null} />
+                      <CardLavoro key={o.chiave} ws={id} oggetto={o} oggi={oggi} mostraTipo={tipo === null && tipi.length > 1} />
                     ))}
                   </div>
                 )}

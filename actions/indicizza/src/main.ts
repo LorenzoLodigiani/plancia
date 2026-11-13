@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { costruisciIndice, leggiSchema, riepilogo, type Diagnosi } from "@plancia/core";
+import { commitRecenti } from "@plancia/core/git";
 import { applicaSparse, modelliSparse, sorgenteGit } from "./git.ts";
 
 const url = obbligatoria("PLANCIA_URL").replace(/\/$/, "");
@@ -23,7 +24,10 @@ if (!modelli) console.log("Glob non traducibili in sparse-checkout: scarico tutt
 const t0 = performance.now();
 const indice = await costruisciIndice(sorgenteGit(radice), schema);
 const durataMs = Math.round(performance.now() - t0);
+// Gli ultimi 14 giorni di commit, per "cosa è cambiato" in Oggi.
+indice.commit = commitRecenti(radice);
 console.log(riepilogo(indice, durataMs));
+console.log(`${indice.commit.length} commit negli ultimi 14 giorni, ${indice.viste.length} viste`);
 annota(indice.diagnostica);
 
 const corpo = gzipSync(JSON.stringify({ indice, commit: process.env.GITHUB_SHA ?? null, durataMs }));

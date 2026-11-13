@@ -8,7 +8,7 @@ export function Intestazione({ titolo, descrizione, azioni, sopra }: { titolo: R
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {sopra && <div className="mb-1 text-sm text-muted-foreground">{sopra}</div>}
+        {sopra && <div className="mb-2 font-mono text-[0.7rem] tracking-wider text-muted-foreground uppercase">{sopra}</div>}
         <h1 className="text-2xl font-semibold tracking-tight text-balance">{titolo}</h1>
         {descrizione && <p className="mt-1 text-sm text-muted-foreground">{descrizione}</p>}
       </div>
@@ -18,12 +18,12 @@ export function Intestazione({ titolo, descrizione, azioni, sopra }: { titolo: R
 }
 
 const TONI = {
-  viola: "bg-violet-100 text-violet-700",
-  blu: "bg-sky-100 text-sky-700",
-  verde: "bg-emerald-100 text-emerald-700",
-  rosso: "bg-rose-100 text-rose-700",
-  ambra: "bg-amber-100 text-amber-700",
-  grigio: "bg-zinc-100 text-zinc-600",
+  viola: "text-violet-600",
+  blu: "text-sky-600",
+  verde: "text-emerald-600",
+  rosso: "text-rose-600",
+  ambra: "text-amber-600",
+  grigio: "text-zinc-500",
 };
 
 /** Una cifra in evidenza, con icona su riquadro colorato e una riga di contesto. */
@@ -43,15 +43,19 @@ export function Cifra({
   evidenza?: boolean;
 }) {
   return (
-    <Card className={cn("gap-0 py-0", evidenza && "border-transparent bg-primary text-primary-foreground")}>
-      <CardContent className="flex items-start gap-3 p-4">
-        <span className={cn("inline-flex size-9 shrink-0 items-center justify-center rounded-lg [&_svg]:size-4.5", evidenza ? "bg-white/15 text-white" : TONI[tono])}>
-          <Icona />
-        </span>
+    <Card className={cn("relative gap-0 py-0", evidenza && "ring-primary/30")}>
+      {/* L'evidenza è un filo d'accento in alto, non una card piena. */}
+      {evidenza && <span className="absolute inset-x-0 top-0 h-0.5 bg-primary" aria-hidden />}
+      <CardContent className="grid gap-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">{etichetta}</span>
+          <span className={cn("shrink-0 [&_svg]:size-4", evidenza ? "text-primary" : TONI[tono])}>
+            <Icona />
+          </span>
+        </div>
         <div className="min-w-0">
-          <div className={cn("text-xs font-medium", evidenza ? "text-white/80" : "text-muted-foreground")}>{etichetta}</div>
-          <div className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums">{valore}</div>
-          {nota && <div className={cn("mt-0.5 text-xs", evidenza ? "text-white/75" : "text-muted-foreground")}>{nota}</div>}
+          <div className={cn("truncate text-2xl font-semibold tracking-tight tabular-nums", evidenza && "text-primary")}>{valore}</div>
+          {nota && <div className="mt-0.5 truncate text-xs text-muted-foreground">{nota}</div>}
         </div>
       </CardContent>
     </Card>
@@ -60,5 +64,5 @@ export function Cifra({
 
 /** Stato vuoto: una riga di spiegazione, mai una pagina bianca. */
 export function Vuoto({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("rounded-xl border border-dashed bg-card/50 px-4 py-8 text-center text-sm text-muted-foreground", className)}>{children}</div>;
+  return <div className={cn("rounded-md border border-dashed px-4 py-8 text-center text-sm text-muted-foreground", className)}>{children}</div>;
 }

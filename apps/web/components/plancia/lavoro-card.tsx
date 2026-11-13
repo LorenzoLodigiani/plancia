@@ -23,13 +23,13 @@ export function Avatar({ owner }: { owner: unknown }) {
       {lista.slice(0, 3).map((p) => (
         <span
           key={p}
-          className="inline-flex size-7 items-center justify-center rounded-full bg-violet-100 text-[0.65rem] font-semibold text-violet-700 ring-2 ring-card"
+          className="inline-flex size-7 items-center justify-center rounded-sm border bg-background font-mono text-[0.6rem] text-foreground"
         >
           {iniziali(p)}
         </span>
       ))}
       {lista.length > 3 && (
-        <span className="inline-flex size-7 items-center justify-center rounded-full bg-zinc-100 text-[0.65rem] font-semibold text-zinc-600 ring-2 ring-card">
+        <span className="inline-flex size-7 items-center justify-center rounded-sm border bg-muted font-mono text-[0.6rem] text-muted-foreground">
           +{lista.length - 3}
         </span>
       )}
@@ -53,7 +53,7 @@ export function Scadenza({ entro, oggi }: { entro: unknown; oggi: Date }) {
   const etichetta = data.toLocaleDateString("it-IT", { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <span
-      className={cn("inline-flex h-5 items-center gap-1 rounded-full px-2 text-xs font-medium whitespace-nowrap ring-1 ring-inset", TONO_SCADENZA[tonoScadenza(g)])}
+      className={cn("inline-flex h-5 items-center gap-1 rounded-sm px-1.5 font-mono text-[0.68rem] whitespace-nowrap ring-1 ring-inset", TONO_SCADENZA[tonoScadenza(g)])}
       title={`${entro} · ${quando(g)}`}
     >
       <CalendarClock className="size-3" aria-hidden />
@@ -68,7 +68,7 @@ export function CardLavoro({ ws, oggetto, oggi, mostraTipo }: { ws: string; ogge
   return (
     <Link
       href={hrefOggetto(ws, oggetto.chiave)}
-      className="group grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-card p-3 text-sm ring-1 ring-foreground/8 transition hover:ring-primary/40 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="group grid min-w-0 grid-cols-1 gap-2 rounded-md bg-card p-3 text-sm ring-1 ring-foreground/10 transition hover:ring-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
       <div className="flex items-center gap-2">
         {mostraTipo && <IconaTipo tipo={oggetto.tipo} dimensione="sm" />}

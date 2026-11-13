@@ -8,7 +8,7 @@ export function PaginaSemplice({ children }: { children: ReactNode }) {
       <header className="border-b bg-card">
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-2.5 px-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">P</span>
+            <span className="inline-flex size-7 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-semibold text-background">P</span>
             <span className="text-sm font-semibold">Plancia</span>
           </Link>
         </div>

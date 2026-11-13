@@ -4,13 +4,14 @@ import type { Oggetto } from "@plancia/core";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
+import { ListaCambiamenti, perArea } from "@/components/plancia/cambiamenti";
 import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { IconaTipo } from "@/components/plancia/tipo";
 import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
 import { fonte } from "@/lib/dati";
 import { hrefDocumento, hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
 import { richiediSessione } from "@/lib/supabase";
-import { dataScadenza, giorniA, nomina } from "@/lib/vista";
+import { dataScadenza, giorniA, inizioDiIeri, nomina } from "@/lib/vista";
 
 export const metadata = { title: "Oggi · Plancia" };
 
@@ -55,9 +56,19 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const { utente } = await richiediSessione();
   const f = await fonte();
-  const [ws, oggetti, documenti, ultima] = await Promise.all([f.workspace(id), f.oggetti(id), f.documenti(id), f.ultimaIndicizzazione(id)]);
-
   const oggi = new Date();
+  const ieri = inizioDiIeri(oggi);
+  const [ws, oggetti, documenti, ultima, recenti] = await Promise.all([
+    f.workspace(id),
+    f.oggetti(id),
+    f.documenti(id),
+    f.ultimaIndicizzazione(id),
+    f.commit(id, new Date(oggi.getTime() - 14 * 86_400_000)),
+  ]);
+  // Da ieri a mezzanotte; se non è cambiato niente, gli ultimi cinque per non lasciare il vuoto.
+  const daIeri = recenti.filter((c) => new Date(c.data) >= ieri);
+  const cambiamenti = daIeri.length > 0 ? daIeri : recenti.slice(0, 5);
+  const aree = perArea(cambiamenti, documenti);
   const task = oggetti.filter((o) => o.tipo === TIPO.task && !statoChiuso(o.stato));
   const conScadenza: ConScadenza[] = task.map((o) => {
     const data = dataScadenza(o.campi.entro);
@@ -128,6 +139,22 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
               ) : (
                 <Vuoto>Niente in scadenza nelle prossime due settimane.</Vuoto>
               )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{daIeri.length > 0 || recenti.length === 0 ? "Cosa è cambiato da ieri" : "Ultimi cambiamenti"}</CardTitle>
+              <CardDescription>
+                {daIeri.length > 0
+                  ? `${daIeri.length} commit di ${new Set(daIeri.map((c) => c.autore)).size === 1 ? daIeri[0]!.autore : `${new Set(daIeri.map((c) => c.autore)).size} persone`}${aree.length ? ` · ${aree.map(([a, n]) => `${a} ${n}`).join(" · ")}` : ""}`
+                  : recenti.length > 0
+                    ? "Niente da ieri: ecco gli ultimi commit."
+                    : "Dalla storia del repo, a ogni indicizzazione."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ListaCambiamenti ws={id} commit={cambiamenti.slice(0, 12)} documenti={documenti} />
             </CardContent>
           </Card>
 

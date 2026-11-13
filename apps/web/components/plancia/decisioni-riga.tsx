@@ -38,13 +38,13 @@ export function RigaDecisione({
           {(superataDa || (sostituisce && sostituisce.length > 0)) && (
             <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
               {superataDa && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2 py-0.5 text-zinc-600">
+                <span className="inline-flex items-center gap-1 rounded-sm border px-1.5 py-px font-mono text-[0.68rem] text-muted-foreground">
                   superata da <ArrowRight className="size-3" aria-hidden /> {superataDa.id ?? "una decisione più recente"}
                   {dataLeggibile(superataDa.campi["data"]) ? ` · ${dataLeggibile(superataDa.campi["data"])}` : ""}
                 </span>
               )}
               {sostituisce?.map((s) => (
-                <span key={s.chiave} className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-violet-700">
+                <span key={s.chiave} className="inline-flex items-center gap-1 rounded-sm border border-primary/30 px-1.5 py-px font-mono text-[0.68rem] text-primary">
                   sostituisce {s.id ?? testoPiano(s.titolo).slice(0, 30)}
                   {dataLeggibile(s.campi["data"]) ? ` del ${dataLeggibile(s.campi["data"])}` : ""}
                 </span>

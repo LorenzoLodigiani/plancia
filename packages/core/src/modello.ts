@@ -71,10 +71,33 @@ export interface Diagnosi {
   riga?: number;
 }
 
+/** Un commit recente: serve a "cosa è cambiato" in Oggi. Solo il nome dell'autore, niente email. */
+export interface Commit {
+  sha: string;
+  autore: string;
+  /** ISO 8601 */
+  data: string;
+  messaggio: string;
+  /** I file toccati (al massimo 100). */
+  file: string[];
+}
+
+/** Una vista dichiarata nello schema (per esempio un kanban): l'app la riceve con l'indice. */
+export interface VistaIndice {
+  nome: string;
+  tipo: "kanban" | "tabella";
+  di: string[];
+  dove?: string;
+  colonne: string;
+}
+
 export interface Indice {
   progetto: string;
   documenti: Documento[];
   oggetti: Oggetto[];
   legami: Legame[];
   diagnostica: Diagnosi[];
+  viste: VistaIndice[];
+  /** Gli ultimi commit, quando chi indicizza ha accesso a git (Action, prova locale). */
+  commit?: Commit[];
 }

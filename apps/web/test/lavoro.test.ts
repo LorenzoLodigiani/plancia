@@ -80,3 +80,31 @@ it("toglie il prefisso uguale all'ID", () => {
   expect(senzaPrefissoId("D1 vale", "D1")).toBe("D1 vale");
   expect(senzaPrefissoId("Prezzo", null)).toBe("Prezzo");
 });
+
+import { colonne as colonneVista, soddisfa, valoreCampo } from "@/lib/lavoro";
+describe("viste dello schema", () => {
+  const o = (chiave: string, campi: Record<string, unknown>, stato: string | null = null) =>
+    ({ chiave, tipo: "persona", id: null, titolo: chiave, stato, campi, percorso: `${chiave}.md`, riga: 1, rigaFine: 1, area: null });
+  const persone = [
+    o("a", { ruoli: ["Investitore", "advisor"], stadio: "lista" }),
+    o("b", { ruoli: ["fornitore"], stadio: "primo incontro" }),
+    o("c", { ruoli: "investitore angel", stadio: "lista" }),
+    o("d", { ruoli: ["investitore"] }),
+  ];
+
+  it("filtra con ~ (contiene, anche nelle liste) e con =", () => {
+    expect(persone.filter((p) => soddisfa(p, "ruoli~investitore")).map((p) => p.chiave)).toEqual(["a", "c", "d"]);
+    expect(persone.filter((p) => soddisfa(p, "stadio=Lista")).map((p) => p.chiave)).toEqual(["a", "c"]);
+    expect(soddisfa(persone[0]!, undefined)).toBe(true);
+    expect(soddisfa(persone[0]!, "scritto male")).toBe(false);
+  });
+
+  it("fa le colonne su un campo qualsiasi, nell'ordine del repo, con i senza valore in fondo", () => {
+    expect(colonneVista(persone, "stadio").map((c) => [c.stato, c.oggetti.map((x) => x.chiave)])).toEqual([
+      ["lista", ["a", "c"]],
+      ["primo incontro", ["b"]],
+      ["—", ["d"]],
+    ]);
+    expect(valoreCampo(persone[0]!, "ruoli")).toBe("Investitore");
+  });
+});

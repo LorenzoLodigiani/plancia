@@ -81,7 +81,7 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
       {superata && (
         <Link
           href={hrefOggetto(id, superata.chiave)}
-          className="flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
+          className="flex items-center gap-3 rounded-md border-l-2 border-l-amber-500 bg-background px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
         >
           <History className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
@@ -96,7 +96,7 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
         <Link
           key={s.chiave}
           href={hrefOggetto(id, s.chiave)}
-          className="flex items-center gap-3 rounded-xl bg-violet-50 px-4 py-3 text-sm text-violet-900 ring-1 ring-violet-200 hover:bg-violet-100"
+          className="flex items-center gap-3 rounded-md border-l-2 border-l-primary bg-background px-4 py-3 text-sm text-violet-900 ring-1 ring-violet-200 hover:bg-violet-100"
         >
           <History className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">

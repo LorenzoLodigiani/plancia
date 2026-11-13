@@ -30,6 +30,19 @@ const TipoSchema = z
   })
   .strict();
 
+const VistaSchema = z.object({
+  nome: z.string().min(1),
+  /** Per ora le schermate sanno disegnare il kanban; `tabella` arriva dopo. */
+  tipo: z.enum(["kanban", "tabella"]).default("kanban"),
+  /** I tipi di oggetto che la vista mostra. */
+  di: globs,
+  /** Filtro: `campo~testo` (contiene, anche dentro una lista) o `campo=valore` (uguale). */
+  dove: z.string().optional(),
+  /** Il campo che fa le colonne; di default lo stato. */
+  colonne: z.string().default("stato"),
+});
+export type Vista = z.infer<typeof VistaSchema>;
+
 export const SchemaPlancia = z
   .object({
     progetto: z.string().min(1),
@@ -39,7 +52,7 @@ export const SchemaPlancia = z
     tipi: z.record(z.string(), TipoSchema).default({}),
     /** Espressione regolare degli ID citabili nel testo; il gruppo 1, se c'è, è l'ID. */
     id_citabili: z.string().optional(),
-    viste: z.array(z.record(z.string(), z.unknown())).default([]),
+    viste: z.array(VistaSchema).default([]),
   })
   .strict();
 

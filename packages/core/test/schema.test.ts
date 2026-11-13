@@ -53,3 +53,13 @@ describe("leggiMarkdown", () => {
     expect(m.titolo).toBe("T");
   });
 });
+
+describe("viste", () => {
+  it("legge le viste con i default e le passa all'indice", () => {
+    const s = leggiSchema("progetto: P\nviste:\n  - { nome: Pipeline, di: persona, dove: 'ruoli~investitore', colonne: stadio }\n  - { nome: Lavoro, di: [task] }\n");
+    expect(s.viste).toEqual([
+      { nome: "Pipeline", tipo: "kanban", di: ["persona"], dove: "ruoli~investitore", colonne: "stadio" },
+      { nome: "Lavoro", tipo: "kanban", di: ["task"], colonne: "stato" },
+    ]);
+  });
+});

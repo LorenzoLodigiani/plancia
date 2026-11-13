@@ -14,10 +14,13 @@ runs:
   using: composite
   steps:
     # Si scarica solo .plancia/; il resto lo decide lo schema (sparse-checkout), nel passo dopo.
+    # Tutta la storia ma senza contenuti (blob:none): bastano commit e alberi per "cosa è cambiato".
     - uses: actions/checkout@v7
       with:
         sparse-checkout: .plancia
         sparse-checkout-cone-mode: false
+        fetch-depth: 0
+        filter: blob:none
     - uses: actions/setup-node@v7
       with:
         node-version: 24

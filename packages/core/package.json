@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./locale": "./src/sorgente-locale.ts"
+    "./locale": "./src/sorgente-locale.ts",
+    "./git": "./src/git.ts"
   },
   "scripts": {
     "test": "vitest run",

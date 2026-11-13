@@ -248,7 +248,7 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     diagnostica.push({ livello: "avviso", codice: "id-ambiguo", messaggio: `${id} corrisponde a più oggetti (${dove}); citazioni non risolte: ${n}` });
   }
 
-  return { progetto: schema.progetto, documenti, oggetti, legami, diagnostica };
+  return { progetto: schema.progetto, documenti, oggetti, legami, diagnostica, viste: schema.viste };
 }
 
 /**

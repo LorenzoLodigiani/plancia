@@ -10,7 +10,7 @@ export function CampoCerca({ ws, valore }: { ws: string; valore?: string }) {
         defaultValue={valore}
         placeholder="Cerca documenti, task, decisioni, ID…"
         aria-label="Cerca"
-        className="h-9 w-full rounded-lg border bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
+        className="h-9 w-full rounded-md border bg-card pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
       />
     </form>
   );

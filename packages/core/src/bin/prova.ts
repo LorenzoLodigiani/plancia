@@ -9,6 +9,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { costruisciIndice, leggiSchema, potatura, riepilogo } from "../index.ts";
+import { commitRecenti } from "../git.ts";
 import { sorgenteLocale } from "../sorgente-locale.ts";
 
 const args = process.argv.slice(2);
@@ -36,5 +37,7 @@ const t0 = performance.now();
 const indice = await costruisciIndice(sorgenteLocale(radice, potatura(schema)), schema);
 const ms = Math.round(performance.now() - t0);
 
+// Come l'Action: se la cartella è un repo git, l'indice porta anche gli ultimi commit.
+indice.commit = commitRecenti(radice);
 if (fileJson) await writeFile(fileJson, JSON.stringify(indice, null, 2));
 console.log(riepilogo(indice, ms));

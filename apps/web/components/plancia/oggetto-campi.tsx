@@ -55,7 +55,7 @@ export function CampiOggetto({
             {Array.isArray(v) ? (
               <span className="flex flex-wrap gap-1.5">
                 {v.map((x, i) => (
-                  <span key={i} className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                  <span key={i} className="inline-flex items-center rounded-sm border px-1.5 py-px font-mono text-[0.7rem] text-foreground">
                     <TestoConId ws={ws} testo={String(x)} idChiave={idChiave} />
                   </span>
                 ))}

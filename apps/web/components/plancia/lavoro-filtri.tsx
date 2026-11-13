@@ -20,8 +20,8 @@ export function Filtri({
             scroll={false}
             aria-current={o.attivo ? "true" : undefined}
             className={cn(
-              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap ring-1 ring-inset transition",
-              o.attivo ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground ring-border hover:bg-accent hover:text-accent-foreground",
+              "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset transition",
+              o.attivo ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-accent hover:text-accent-foreground",
             )}
           >
             {o.nome}

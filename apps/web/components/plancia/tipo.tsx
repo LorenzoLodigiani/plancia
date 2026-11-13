@@ -32,18 +32,18 @@ const ICONE: Record<string, LucideIcon> = {
   id: CircleDashed,
 };
 
-// Tinte chiare per il riquadro e scure per l'icona: leggibili e coerenti con l'accento viola.
+// Riquadro neutro con un filo di bordo; il colore del tipo sta solo nel tratto dell'icona.
 const COLORI = {
-  viola: "bg-violet-100 text-violet-700",
-  blu: "bg-sky-100 text-sky-700",
-  verde: "bg-emerald-100 text-emerald-700",
-  rosso: "bg-rose-100 text-rose-700",
-  ambra: "bg-amber-100 text-amber-700",
-  grigio: "bg-zinc-100 text-zinc-600",
-  indaco: "bg-indigo-100 text-indigo-700",
-  rosa: "bg-fuchsia-100 text-fuchsia-700",
-  ciano: "bg-cyan-100 text-cyan-700",
-  ardesia: "bg-slate-200 text-slate-700",
+  viola: "text-violet-600",
+  blu: "text-sky-600",
+  verde: "text-emerald-600",
+  rosso: "text-rose-600",
+  ambra: "text-amber-600",
+  grigio: "text-zinc-500",
+  indaco: "text-indigo-600",
+  rosa: "text-fuchsia-600",
+  ciano: "text-cyan-600",
+  ardesia: "text-slate-700",
 } as const;
 type Colore = keyof typeof COLORI;
 
@@ -88,11 +88,11 @@ export function IconaTipo({ tipo, className, dimensione = "md" }: { tipo: string
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg",
+        "inline-flex shrink-0 items-center justify-center rounded-sm border bg-background",
         COLORI[coloreTipo(tipo)],
         dimensione === "sm" && "size-6 [&_svg]:size-3.5",
         dimensione === "md" && "size-8 [&_svg]:size-4",
-        dimensione === "lg" && "size-10 rounded-xl [&_svg]:size-5",
+        dimensione === "lg" && "size-10 rounded-md [&_svg]:size-5",
         className,
       )}
       aria-hidden

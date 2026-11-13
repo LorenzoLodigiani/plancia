@@ -58,10 +58,45 @@ export interface Colonna {
   oggetti: Oggetto[];
 }
 
-/** Le colonne del kanban, nell'ordine degli stati, con dentro gli oggetti nell'ordine del repo. */
-export function colonne(oggetti: Oggetto[]): Colonna[] {
-  const stati = ordinaStati(oggetti.map((o) => o.stato!).filter(Boolean));
-  return stati.map((stato) => ({ stato, chiusa: statoChiuso(stato), oggetti: oggetti.filter((o) => o.stato === stato) }));
+/** Il valore di un campo per le colonne di una vista: `stato` è lo stato; le liste danno il primo elemento. */
+export function valoreCampo(o: Oggetto, campo: string): string | null {
+  if (campo === "stato") return o.stato;
+  const v = o.campi[campo];
+  const primo = Array.isArray(v) ? v[0] : v;
+  return primo === undefined || primo === null || primo === "" ? null : String(primo);
+}
+
+export const SENZA_VALORE = "—";
+
+/**
+ * Le colonne del kanban: per lo stato nell'ordine degli stati, per un altro campo (per esempio lo
+ * stadio di una pipeline) nell'ordine in cui i valori compaiono nel repo. Gli oggetti senza valore
+ * vanno in una colonna "—" in fondo.
+ */
+export function colonne(oggetti: Oggetto[], campo = "stato"): Colonna[] {
+  const valori = oggetti.map((o) => valoreCampo(o, campo) ?? SENZA_VALORE);
+  const ordine = campo === "stato" ? ordinaStati(valori.filter((v) => v !== SENZA_VALORE)) : [...new Set(valori.filter((v) => v !== SENZA_VALORE))];
+  if (valori.includes(SENZA_VALORE)) ordine.push(SENZA_VALORE);
+  return ordine.map((stato) => ({
+    stato,
+    chiusa: campo === "stato" && statoChiuso(stato),
+    oggetti: oggetti.filter((o) => (valoreCampo(o, campo) ?? SENZA_VALORE) === stato),
+  }));
+}
+
+/**
+ * Il filtro `dove` di una vista: `campo~testo` (contiene, senza maiuscole, anche dentro una lista)
+ * o `campo=valore` (uguale). Senza filtro, tutto passa; un filtro scritto male non fa passare niente.
+ */
+export function soddisfa(o: Oggetto, dove: string | undefined): boolean {
+  if (!dove?.trim()) return true;
+  const m = /^\s*([\p{L}\p{N}_-]+)\s*(~|=)\s*(.+?)\s*$/u.exec(dove);
+  if (!m) return false;
+  const [, campo, op, atteso] = m as unknown as [string, string, string, string];
+  const v = campo === "stato" ? o.stato : campo === "tipo" ? o.tipo : o.campi[campo];
+  const valori = (Array.isArray(v) ? v : [v]).filter((x) => x !== undefined && x !== null).map((x) => String(x).toLowerCase());
+  const a = atteso.toLowerCase();
+  return op === "~" ? valori.some((x) => x.includes(a)) : valori.some((x) => x === a);
 }
 
 /** Valori distinti di un elenco, ordinati, senza vuoti. */

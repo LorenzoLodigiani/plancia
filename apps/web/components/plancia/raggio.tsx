@@ -8,7 +8,7 @@ import { Vuoto } from "./pagina";
 /** Un nodo dell'indice come riga cliccabile: icona del tipo, ID, titolo, stato. */
 export function RigaNodo({ ws, nodo, destra }: { ws: string; nodo: Nodo; destra?: React.ReactNode }) {
   return (
-    <Link href={hrefChiave(ws, nodo.chiave)} className="group flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 -mx-2 hover:bg-accent/60">
+    <Link href={hrefChiave(ws, nodo.chiave)} className="group flex min-w-0 items-center gap-2.5 rounded-sm px-2 py-1.5 -mx-2 hover:bg-accent">
       <IconaTipo tipo={nodo.tipo} dimensione="sm" />
       <IdOggetto id={nodo.tipo === "id" ? null : nodo.id} />
       <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent-foreground">{nodo.titolo}</span>
@@ -25,7 +25,7 @@ export function ListaGruppi({ ws, gruppi, vuoto }: { ws: string; gruppi: Gruppo[
     <div className="grid grid-cols-1 gap-5">
       {gruppi.map((g) => (
         <section key={g.tipo}>
-          <h3 className="mb-1.5 flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+          <h3 className="mb-1.5 flex items-center gap-2 font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">
             {nomeTipo(g.tipo, true)} <span className="tabular-nums">{g.voci.length}</span>
           </h3>
           <ul className="grid grid-cols-1">

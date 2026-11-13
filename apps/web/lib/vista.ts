@@ -127,3 +127,19 @@ export function testoSemplice(md: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/**
+ * La mezzanotte di ieri in un fuso orario (di default Roma), come istante assoluto.
+ * "Cosa è cambiato da ieri" parte da qui.
+ */
+export function inizioDiIeri(adesso = new Date(), fuso = "Europe/Rome"): Date {
+  const parti = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(adesso)
+      .map((p) => [p.type, p.value]),
+  );
+  // Scarto tra il fuso e UTC in questo istante, poi mezzanotte locale di ieri.
+  const localeComeUtc = Date.UTC(+parti.year!, +parti.month! - 1, +parti.day!, +parti.hour!, +parti.minute!);
+  const scarto = localeComeUtc - Math.floor(adesso.getTime() / 60_000) * 60_000;
+  return new Date(Date.UTC(+parti.year!, +parti.month! - 1, +parti.day! - 1) - scarto);
+}

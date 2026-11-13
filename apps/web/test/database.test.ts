@@ -141,6 +141,36 @@ describe("ricezione dell'indice", () => {
   });
 });
 
+describe("commit e viste", () => {
+  const recente = new Date(Date.now() - 3_600_000).toISOString();
+  const vecchio = new Date(Date.now() - 120 * 86_400_000).toISOString();
+  // Una funzione: l'indice si carica in beforeAll, dopo che il describe è stato letto.
+  const conCommit = (): Indice => ({
+    ...indice,
+    commit: [
+      { sha: "a".repeat(40), autore: "Marta Rossi", data: recente, messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] },
+      { sha: "b".repeat(40), autore: "Luca", data: vecchio, messaggio: "Vecchio", file: [] },
+    ],
+  });
+
+  it("tiene i commit degli ultimi 90 giorni, senza doppioni, e salva le viste", async () => {
+    await invia({ indice: conCommit() }, "plc_buono");
+    await invia({ indice: conCommit() }, "plc_buono");
+    const c = await db.query<{ messaggio: string; file: string[] }>("select messaggio, file from public.commit where workspace_id = $1", [ws1]);
+    expect(c.rows).toEqual([{ messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] }]);
+    const v = await db.query<{ viste: unknown[] }>("select viste from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
+    expect(v.rows[0]!.viste).toEqual(indice.viste);
+    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro"]);
+  });
+
+  it("i commit si leggono solo con l'accesso al workspace", async () => {
+    await invia({ indice: conCommit() }, "plc_buono");
+    const a = await come("authenticated", UTENTE_A, async () => (await db.query("select 1 from public.commit")).rows.length);
+    const b = await come("authenticated", UTENTE_B, async () => (await db.query("select 1 from public.commit")).rows.length);
+    expect([a, b]).toEqual([1, 0]);
+  });
+});
+
 describe("accesso per workspace (RLS)", () => {
   beforeEach(async () => {
     await invia({ indice }, "plc_buono");

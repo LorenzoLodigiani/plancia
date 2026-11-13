@@ -65,3 +65,11 @@ it("toglie la sintassi Markdown dai titoli", () => {
   expect(testoSemplice("**FNA ex gravissimi (B1)** (2/11): vedi `misure-fna.md` e [qui](a.md)")).toBe("FNA ex gravissimi (B1) (2/11): vedi misure-fna.md e qui");
   expect(testoSemplice("Costo 2*3 e *corsivo* _ok_")).toBe("Costo 2*3 e corsivo _ok_");
 });
+
+import { inizioDiIeri } from "@/lib/vista";
+it("la mezzanotte di ieri a Roma, con l'ora legale o senza", () => {
+  // 13 novembre 2026 ore 19:00 a Roma (UTC+1) → 12 novembre 00:00 Roma = 11 nov 23:00 UTC
+  expect(inizioDiIeri(new Date("2026-11-13T18:00:00Z")).toISOString()).toBe("2026-11-11T23:00:00.000Z");
+  // 2 luglio 2026 ore 01:30 a Roma (UTC+2) → 1 luglio 00:00 Roma = 30 giugno 22:00 UTC
+  expect(inizioDiIeri(new Date("2026-07-01T23:30:00Z")).toISOString()).toBe("2026-06-30T22:00:00.000Z");
+});

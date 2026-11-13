@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Diagnosi, Documento, Indice, Legame, Oggetto } from "@plancia/core";
+import type { Commit, Diagnosi, Documento, Indice, Legame, Oggetto, VistaIndice } from "@plancia/core";
 import { cache } from "react";
 import { anteprimaAttiva, clientUtente } from "./supabase";
 import { testoSemplice } from "./vista";
@@ -25,6 +25,8 @@ export interface Indicizzazione {
   oggetti: number;
   legami: number;
   diagnostica: Diagnosi[];
+  /** Le viste dichiarate nello schema del progetto (kanban…). */
+  viste: VistaIndice[];
 }
 
 /** Un documento senza il contenuto: per elenchi, grafo e titoli. */
@@ -40,6 +42,8 @@ export interface Fonte {
   legami(id: string): Promise<Legame[]>;
   /** I documenti che contengono il testo (senza distinguere maiuscole), con il contenuto per l'estratto. */
   cercaDocumenti(id: string, testo: string): Promise<Documento[]>;
+  /** I commit dal momento dato, dal più recente (al massimo 100). */
+  commit(id: string, dal: Date): Promise<Commit[]>;
 }
 
 export const fonte = cache(async (): Promise<Fonte> => (anteprimaAttiva() ? fonteAnteprima() : fonteSupabase()));
@@ -83,7 +87,7 @@ async function fonteSupabase(): Promise<Fonte> {
     async ultimaIndicizzazione(id) {
       const { data } = await db
         .from("indicizzazione")
-        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica")
+        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica, viste")
         .eq("workspace_id", id)
         .order("ricevuta_il", { ascending: false })
         .limit(1)
@@ -115,6 +119,17 @@ async function fonteSupabase(): Promise<Fonte> {
       if (error) throw new Error(error.message);
       return data as Documento[];
     },
+    async commit(id, dal) {
+      const { data, error } = await db
+        .from("commit")
+        .select("sha, autore, data, messaggio, file")
+        .eq("workspace_id", id)
+        .gte("data", dal.toISOString())
+        .order("data", { ascending: false })
+        .limit(100);
+      if (error) throw new Error(error.message);
+      return data as Commit[];
+    },
   };
 }
 
@@ -139,6 +154,7 @@ async function fonteAnteprima(): Promise<Fonte> {
             oggetti: indice.oggetti.length,
             legami: indice.legami.length,
             diagnostica: indice.diagnostica,
+            viste: indice.viste ?? [],
           }
         : null,
     documenti: async (id) => (qui(id) ? indice.documenti.map(({ contenuto: _c, ...d }) => d) : []),
@@ -150,5 +166,7 @@ async function fonteAnteprima(): Promise<Fonte> {
       const t = testo.toLowerCase();
       return indice.documenti.filter((d) => d.contenuto.toLowerCase().includes(t) || d.titolo.toLowerCase().includes(t)).slice(0, 50);
     },
+    commit: async (id, dal) =>
+      qui(id) ? (indice.commit ?? []).filter((c) => new Date(c.data) >= dal).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 100) : [],
   };
 }

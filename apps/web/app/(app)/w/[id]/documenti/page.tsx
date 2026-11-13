@@ -106,7 +106,7 @@ export default async function Documenti({ params, searchParams }: { params: Prom
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-medium group-hover:text-accent-foreground">{d.titolo}</span>
                           {caldo && (
-                            <span className="hidden shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[0.7rem] font-medium text-amber-800 ring-1 ring-amber-200 ring-inset sm:inline" title="Pesante e molto citato: conviene tenerlo aggiornato">
+                            <span className="hidden shrink-0 rounded-sm px-1.5 py-px font-mono text-[0.65rem] tracking-wide text-amber-700 uppercase ring-1 ring-amber-300 ring-inset sm:inline" title="Pesante e molto citato: conviene tenerlo aggiornato">
                               centrale
                             </span>
                           )}
@@ -120,8 +120,8 @@ export default async function Documenti({ params, searchParams }: { params: Prom
                       </div>
                       <div className="hidden w-32 shrink-0 sm:block" title={formattaToken(d.token)}>
                         <div className="text-right text-xs text-muted-foreground tabular-nums">{formattaToken(d.token)}</div>
-                        <div className="mt-1 h-1 rounded-full bg-muted">
-                          <div className="h-1 rounded-full bg-primary/60" style={{ width: `${Math.max(3, (d.token / pesoMassimo) * 100)}%` }} />
+                        <div className="mt-1 h-1 bg-muted">
+                          <div className="h-1 bg-primary/70" style={{ width: `${Math.max(3, (d.token / pesoMassimo) * 100)}%` }} />
                         </div>
                       </div>
                       <div className="hidden w-20 shrink-0 text-right sm:block">

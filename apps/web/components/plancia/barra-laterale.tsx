@@ -26,6 +26,9 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+/** Voce attiva: fondo neutro e un filo viola a sinistra. */
+const ATTIVA = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
+
 const SEZIONI = [
   {
     etichetta: "Panoramica",
@@ -59,7 +62,7 @@ export function BarraLaterale({ ws, nomeWorkspace, repo, utente }: { ws: string;
     <Sidebar>
       <SidebarHeader className="px-4 pt-5 pb-3">
         <Link href={base} className="flex items-center gap-2.5">
-          <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">P</span>
+          <span className="inline-flex size-7 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-semibold text-background">P</span>
           <span className="min-w-0 leading-tight">
             <span className="block text-sm font-semibold">Plancia</span>
             <span className="block truncate text-xs text-muted-foreground" title={repo}>{nomeWorkspace}</span>
@@ -69,11 +72,11 @@ export function BarraLaterale({ ws, nomeWorkspace, repo, utente }: { ws: string;
       <SidebarContent className="px-2">
         {SEZIONI.map((s) => (
           <SidebarGroup key={s.etichetta}>
-            <SidebarGroupLabel className="text-[0.7rem] tracking-wider uppercase">{s.etichetta}</SidebarGroupLabel>
+            <SidebarGroupLabel className="font-mono text-[0.65rem] tracking-wider uppercase">{s.etichetta}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {s.voci.map((v) => (
-                  <SidebarMenuButton key={v.nome} isActive={attiva(v.href)} render={<Link href={v.href ? `${base}/${v.href}` : base} />}>
+                  <SidebarMenuButton key={v.nome} className={ATTIVA} isActive={attiva(v.href)} render={<Link href={v.href ? `${base}/${v.href}` : base} />}>
                     <v.icona />
                     <span>{v.nome}</span>
                   </SidebarMenuButton>
@@ -86,7 +89,7 @@ export function BarraLaterale({ ws, nomeWorkspace, repo, utente }: { ws: string;
       <SidebarFooter className="px-4 pb-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton isActive={attiva("indice")} render={<Link href={`${base}/indice`} />}>
+            <SidebarMenuButton className={ATTIVA} isActive={attiva("indice")} render={<Link href={`${base}/indice`} />}>
               <RefreshCcw />
               <span>Indice</span>
             </SidebarMenuButton>
