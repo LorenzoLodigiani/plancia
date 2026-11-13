@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { clientUtente } from "../../lib/supabase";
+import { clientUtente } from "@/lib/supabase";
 
 export async function accedi(_prima: string | null, dati: FormData): Promise<string | null> {
   const email = String(dati.get("email") ?? "").trim();

@@ -1,6 +1,6 @@
 "use server";
 
-import { richiediSessione } from "../../../lib/supabase";
+import { richiediSessione } from "@/lib/supabase";
 
 export interface Esito {
   ok: boolean;

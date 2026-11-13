@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clientUtente } from "../../lib/supabase";
+import { clientUtente } from "@/lib/supabase";
 
 export async function POST(richiesta: Request) {
   const db = await clientUtente();

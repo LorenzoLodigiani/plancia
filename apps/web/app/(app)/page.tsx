@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { richiediSessione } from "../../lib/supabase";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { richiediSessione } from "@/lib/supabase";
 
 export const metadata = { title: "Workspace · Plancia" };
 
@@ -13,23 +14,37 @@ export default async function SceltaWorkspace() {
 
   return (
     <>
-      <h1>Workspace</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Workspace</h1>
       {lista.length === 0 ? (
-        <p className="vuoto">
-          Non hai ancora accesso a nessun workspace.
-          {utente.amministratore
-            ? " Crealo con lo script di amministrazione: npm run admin -w @plancia/web -- crea-workspace <nome> <owner/repo>, poi dai-accesso."
-            : " Chiedi all'amministratore di dartelo."}
-        </p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Nessun workspace, per ora</CardTitle>
+            <CardDescription>
+              {utente.amministratore ? (
+                <>
+                  Crealo con lo script di amministrazione:{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 text-xs">npm run admin -w @plancia/web -- crea-workspace &lt;nome&gt; &lt;owner/repo&gt;</code>
+                  , poi <code className="rounded bg-muted px-1 py-0.5 text-xs">dai-accesso</code>.
+                </>
+              ) : (
+                "Chiedi all'amministratore di darti accesso a un progetto."
+              )}
+            </CardDescription>
+          </CardHeader>
+        </Card>
       ) : (
-        <ul className="elenco">
+        <div className="grid gap-4 sm:grid-cols-2">
           {lista.map((w) => (
-            <li key={w.id}>
-              <Link href={`/w/${w.id}`}>{w.nome}</Link>
-              <span className="tenue"> {w.repo}@{w.branch}</span>
-            </li>
+            <Link key={w.id} href={`/w/${w.id}`} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Card className="h-full transition-colors hover:bg-accent/50">
+                <CardHeader>
+                  <CardTitle>{w.nome}</CardTitle>
+                  <CardDescription>{w.repo}@{w.branch}</CardDescription>
+                </CardHeader>
+              </Card>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
     </>
   );
