@@ -38,7 +38,7 @@ describe("raggio", () => {
   ];
   const nodi = nodiPerChiave(
     [{ chiave: "doc:a.md", percorso: "a.md", area: null, tipo: null, titolo: "A", intestazioni: [], token: 1, byte: 1 }],
-    [{ chiave: "task:T1", tipo: "task", id: "T1", titolo: "Uno", stato: "da fare", campi: {}, percorso: "t.md", riga: 2, rigaFine: 2, area: null }],
+    [{ chiave: "task:T1", tipo: "task", id: "T1", titolo: "Uno", stato: "da fare", campi: {}, percorso: "t.md", riga: 2, rigaFine: 2, area: null, sezione: null }],
   );
 
   it("raggruppa chi cita per tipo e conta le occorrenze", () => {

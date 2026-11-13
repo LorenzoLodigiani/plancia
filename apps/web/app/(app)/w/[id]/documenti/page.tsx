@@ -78,7 +78,7 @@ export default async function Documenti({ params, searchParams }: { params: Prom
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Cifra etichetta="Documenti" valore={righe.length.toLocaleString("it-IT")} nota={`in ${aree.length} aree`} icona={FileText} tono="grigio" />
-        <Cifra etichetta="Peso totale" valore={compatto(tokenTotali)} nota="token per leggere tutto" icona={Layers} tono="viola" />
+        <Cifra etichetta="Peso totale" valore={compatto(tokenTotali)} nota="token per leggere tutto" icona={Layers} tono="grigio" />
         <Cifra
           etichetta="Il più citato"
           valore={<span className="block truncate text-lg leading-8">{piuCitato.titolo}</span>}

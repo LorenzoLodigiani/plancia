@@ -248,7 +248,12 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     diagnostica.push({ livello: "avviso", codice: "id-ambiguo", messaggio: `${id} corrisponde a più oggetti (${dove}); citazioni non risolte: ${n}` });
   }
 
-  return { progetto: schema.progetto, documenti, oggetti, legami, diagnostica, viste: schema.viste };
+  const etichette = Object.fromEntries(
+    Object.entries(schema.tipi)
+      .filter(([, t]) => t.etichetta)
+      .map(([nome, t]) => [nome, { singolare: t.etichetta!, plurale: t.plurale ?? t.etichetta! }]),
+  );
+  return { progetto: schema.progetto, etichette, documenti, oggetti, legami, diagnostica, viste: schema.viste };
 }
 
 /**

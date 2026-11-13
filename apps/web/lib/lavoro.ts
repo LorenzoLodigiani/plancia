@@ -4,13 +4,14 @@ import { persone } from "./vista";
 
 /** Helper puri delle schermate Lavoro, Decisioni e Oggetto. */
 
-/** Toglie la sintassi Markdown più comune da un titolo: `codice`, **grassetto**, [testo](link). */
+/** Toglie la sintassi Markdown più comune da un titolo: `codice`, **grassetto**, ~~barrato~~, [testo](link). */
 export function testoPiano(s: string): string {
   return s
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/(^|[^*])\*([^*]+)\*/g, "$1$2")
     .replace(/`([^`]*)`/g, "$1")
+    .replace(/~~(.+?)~~/g, "$1")
     .trim();
 }
 

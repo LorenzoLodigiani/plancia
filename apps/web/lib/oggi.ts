@@ -7,6 +7,21 @@ import { persone } from "./vista";
 export type Categoria = "fatta" | "inCorso" | "daFare" | "bloccata";
 export const CATEGORIE: Categoria[] = ["fatta", "inCorso", "bloccata", "daFare"];
 
+/** Colori di stato, uguali in tutta l'app: verde fatto, giallo in corso, rosso bloccato, grigio da fare. */
+export const COLORE_CATEGORIA: Record<Categoria, string> = {
+  fatta: "bg-emerald-500",
+  inCorso: "bg-amber-400",
+  bloccata: "bg-rose-500",
+  daFare: "bg-zinc-200",
+};
+
+export const NOME_CATEGORIA: Record<Categoria, string> = {
+  fatta: "fatte",
+  inCorso: "in corso",
+  bloccata: "bloccate",
+  daFare: "da fare",
+};
+
 export function categoria(stato: string | null): Categoria {
   if (statoChiuso(stato)) return "fatta";
   if (statoBloccato(stato)) return "bloccata";

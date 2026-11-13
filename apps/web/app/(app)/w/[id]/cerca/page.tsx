@@ -17,7 +17,7 @@ function ConEvidenza({ testo, cercato }: { testo: string; cercato: string }) {
   return (
     <>
       {testo.slice(0, i)}
-      <mark className="rounded bg-violet-100 px-0.5 text-violet-900">{testo.slice(i, i + cercato.length)}</mark>
+      <mark className="rounded bg-amber-100 px-0.5 text-amber-950">{testo.slice(i, i + cercato.length)}</mark>
       {testo.slice(i + cercato.length)}
     </>
   );

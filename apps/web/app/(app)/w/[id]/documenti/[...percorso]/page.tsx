@@ -7,7 +7,7 @@ import { DocumentoMarkdown } from "@/components/plancia/documento-markdown";
 import { Intestazione } from "@/components/plancia/pagina";
 import { ListaGruppi, RigaNodo } from "@/components/plancia/raggio";
 import { IconaTipo, nomeTipo } from "@/components/plancia/tipo";
-import { fonte } from "@/lib/dati";
+import { etichetteDi, fonte } from "@/lib/dati";
 import { formattaToken, percorsoDaSegmenti, senzaIntestazioneYaml, valoreCampo, vociIndice } from "@/lib/documenti";
 import { hrefWorkspace } from "@/lib/percorsi";
 import { contaCitazioni, nodiPerChiave, nodoDi, raggio, uscenti } from "@/lib/vista";
@@ -21,7 +21,7 @@ export default async function LettoreDocumento({ params }: { params: Promise<{ i
   const { id, percorso: segmenti } = await params;
   const percorso = percorsoDaSegmenti(segmenti);
   const f = await fonte();
-  const [doc, documenti, oggetti, legami] = await Promise.all([f.documento(id, percorso), f.documenti(id), f.oggetti(id), f.legami(id)]);
+  const [doc, documenti, oggetti, legami, etichette] = await Promise.all([f.documento(id, percorso), f.documenti(id), f.oggetti(id), f.legami(id), etichetteDi(id)]);
   if (!doc) notFound();
 
   const nodi = nodiPerChiave(documenti, oggetti);
@@ -52,7 +52,7 @@ export default async function LettoreDocumento({ params }: { params: Promise<{ i
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-mono text-xs break-all">{doc.percorso}</span>
             {doc.area && <span className="capitalize">{doc.area}</span>}
-            {doc.tipo && <span>{nomeTipo(doc.tipo)}</span>}
+            {doc.tipo && <span>{nomeTipo(doc.tipo, false, etichette)}</span>}
             <span>{formattaToken(doc.token)}</span>
             <span>citato da {nCitato}</span>
           </span>

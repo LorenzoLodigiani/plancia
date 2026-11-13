@@ -153,14 +153,18 @@ describe("commit e viste", () => {
     ],
   });
 
-  it("tiene i commit degli ultimi 90 giorni, senza doppioni, e salva le viste", async () => {
+  it("tiene i commit degli ultimi 90 giorni, senza doppioni, e salva viste, etichette e sezioni", async () => {
     await invia({ indice: conCommit() }, "plc_buono");
     await invia({ indice: conCommit() }, "plc_buono");
     const c = await db.query<{ messaggio: string; file: string[] }>("select messaggio, file from public.commit where workspace_id = $1", [ws1]);
     expect(c.rows).toEqual([{ messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] }]);
     const v = await db.query<{ viste: unknown[] }>("select viste from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
     expect(v.rows[0]!.viste).toEqual(indice.viste);
-    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro"]);
+    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro", "Roadmap prodotto"]);
+    const e = await db.query<{ etichette: unknown }>("select etichette from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
+    expect(e.rows[0]!.etichette).toEqual(indice.etichette);
+    const s = await db.query<{ sezione: string | null }>("select sezione from public.oggetto where workspace_id = $1 and chiave = 'fase-prodotto:2.1'", [ws1]);
+    expect(s.rows[0]!.sezione).toBe("Furgone");
   });
 
   it("i commit si leggono solo con l'accesso al workspace", async () => {

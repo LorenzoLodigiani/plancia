@@ -45,7 +45,20 @@ describe("formato righe", () => {
 
   it("dà una chiave di posizione alle righe senza ID e lo segnala", () => {
     expect(oggetto("fase-prodotto:prodotto/fase-1.md#9")!.titolo).toBe("Pagina dei prezzi, dopo D1");
-    expect(diagnosi("oggetto-senza-id")[0]!.messaggio).toBe("fase-prodotto: 4 oggetti su 6 senza ID");
+    expect(diagnosi("oggetto-senza-id")[0]!.messaggio).toBe("fase-prodotto: 7 oggetti su 10 senza ID");
+  });
+
+  it("dà a ogni riga la sua sezione: intestazione o paragrafo in grassetto più vicino", () => {
+    expect(oggetto("fase-prodotto:1.1")!.sezione).toBe("Attività");
+    expect(oggetto("fase-prodotto:2.1")!.sezione).toBe("Furgone");
+    expect(oggetto("fase-prodotto:prodotto/fase-2.md#14")).toMatchObject({ titolo: "Calendario dei quartieri, dopo T1", sezione: "Percorsi" });
+    expect(oggetto("decisione:D2")!.sezione).toBe("Decisioni prese");
+  });
+
+  it("porta le etichette dei tipi e le viste dello schema", () => {
+    expect(ix.etichette["fase-prodotto"]).toEqual({ singolare: "Attività prodotto", plurale: "Attività prodotto" });
+    expect(ix.etichette["decisione"]).toBeUndefined();
+    expect(ix.viste.find((v) => v.tipo === "roadmap")).toMatchObject({ nome: "Roadmap prodotto", di: ["fase-prodotto"] });
   });
 
   it("annida le righe rientrate sotto la riga che le contiene", () => {

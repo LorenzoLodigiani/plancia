@@ -13,6 +13,7 @@ const o = (chiave: string, tipo: string, stato: string | null, campi: Record<str
   riga: 1,
   rigaFine: 1,
   area,
+  sezione: null,
 });
 
 describe("lavoro", () => {
@@ -84,7 +85,7 @@ it("toglie il prefisso uguale all'ID", () => {
 import { colonne as colonneVista, soddisfa, valoreCampo } from "@/lib/lavoro";
 describe("viste dello schema", () => {
   const o = (chiave: string, campi: Record<string, unknown>, stato: string | null = null) =>
-    ({ chiave, tipo: "persona", id: null, titolo: chiave, stato, campi, percorso: `${chiave}.md`, riga: 1, rigaFine: 1, area: null });
+    ({ chiave, tipo: "persona", id: null, titolo: chiave, stato, campi, percorso: `${chiave}.md`, riga: 1, rigaFine: 1, area: null, sezione: null });
   const persone = [
     o("a", { ruoli: ["Investitore", "advisor"], stadio: "lista" }),
     o("b", { ruoli: ["fornitore"], stadio: "primo incontro" }),

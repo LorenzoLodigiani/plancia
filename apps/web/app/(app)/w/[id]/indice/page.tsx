@@ -48,7 +48,7 @@ export default async function Indice({ params }: { params: Promise<{ id: string 
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Cifra etichetta="Documenti" valore={ultima.documenti.toLocaleString("it-IT")} icona={FileText} tono="grigio" />
             <Cifra etichetta="Oggetti" valore={ultima.oggetti.toLocaleString("it-IT")} icona={Shapes} tono="blu" />
-            <Cifra etichetta="Legami" valore={ultima.legami.toLocaleString("it-IT")} icona={Link2} tono="viola" />
+            <Cifra etichetta="Legami" valore={ultima.legami.toLocaleString("it-IT")} icona={Link2} tono="grigio" />
             <Cifra
               etichetta="Ultima indicizzazione"
               valore={new Date(ultima.ricevuta_il).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" })}

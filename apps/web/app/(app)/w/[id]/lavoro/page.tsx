@@ -63,7 +63,7 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
     <>
       <Intestazione
         titolo={vista ? vista.nome : "Lavoro"}
-        descrizione={vista ? `${visibili.length} elementi · colonne per ${vista.colonne}${vista.dove ? ` · ${vista.dove}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. Vista dichiarata nello schema del progetto.` : `${aperte} aperti su ${visibili.length}${tipo ? ` · ${nomeTipo(tipo, true).toLowerCase()}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. In sola lettura: si cambia nel repo.`}
+        descrizione={vista ? `${visibili.length} elementi · colonne per ${vista.colonne}${vista.dove ? ` · ${vista.dove}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. Vista dichiarata nello schema del progetto.` : `${aperte} aperti su ${visibili.length}${tipo ? ` · ${nomeTipo(tipo, true, ultima?.etichette).toLowerCase()}` : ""}${owner ? ` · ${owner}` : ""}${area ? ` · ${area}` : ""}. In sola lettura: si cambia nel repo.`}
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl bg-card p-3 ring-1 ring-foreground/8 sm:p-4">
@@ -81,7 +81,7 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
             etichetta="Tipo"
             opzioni={[
               { nome: "Tutti", href: href({ tipo: "tutti", owner: null, area: null }), attivo: tipo === null, conta: tutti.length },
-              ...tipi.map((t) => ({ nome: nomeTipo(t, true), href: href({ tipo: t, owner: null, area: null }), attivo: tipo === t, conta: tutti.filter((o) => o.tipo === t).length })),
+              ...tipi.map((t) => ({ nome: nomeTipo(t, true, ultima?.etichette), href: href({ tipo: t, owner: null, area: null }), attivo: tipo === t, conta: tutti.filter((o) => o.tipo === t).length })),
             ]}
           />
         )}

@@ -10,6 +10,17 @@ export interface Intestazione {
   riga: number;
 }
 
+/**
+ * Un gruppo del documento: un'intestazione oppure un paragrafo di primo livello che comincia in grassetto
+ * ("**Mappa ATS Milano** (…)"), che in molti file fa da titoletto sopra un elenco.
+ */
+export interface Gruppo {
+  testo: string;
+  riga: number;
+  /** 1-6 per le intestazioni, 7 per i paragrafi in grassetto. */
+  livello: number;
+}
+
 export interface Collegamento {
   url: string;
   testo: string;
@@ -30,6 +41,8 @@ export interface MarkdownLetto {
   erroreYaml: string | null;
   titolo: string | null;
   intestazioni: Intestazione[];
+  /** Intestazioni e paragrafi in grassetto, in ordine di riga: la sezione di ogni oggetto. */
+  gruppi: Gruppo[];
   collegamenti: Collegamento[];
   tabelle: Tabella[];
   /** Le righe del file, con i blocchi di codice e l'intestazione YAML svuotati: base per citazioni e righe. */
@@ -88,6 +101,14 @@ export function leggiMarkdown(testo: string): MarkdownLetto {
   };
   visita(albero);
 
+  const gruppi: Gruppo[] = [...intestazioni];
+  for (const n of albero.children) {
+    if (n.type !== "paragraph" || n.children[0]?.type !== "strong") continue;
+    const testo = testoDi(n.children[0]).replace(/[:.]$/, "").trim();
+    if (testo) gruppi.push({ testo, riga: n.position?.start.line ?? 0, livello: 7 });
+  }
+  gruppi.sort((a, b) => a.riga - b.riga);
+
   const righeTesto = corpo.split(/\r?\n/);
   for (const [da, a] of righeCodice) for (let i = da; i <= a; i++) righeTesto[i - 1] = "";
 
@@ -98,6 +119,7 @@ export function leggiMarkdown(testo: string): MarkdownLetto {
     erroreYaml,
     titolo: typeof titoloYaml === "string" ? titoloYaml : (h1?.testo ?? null),
     intestazioni,
+    gruppi,
     collegamenti,
     tabelle,
     righeTesto,
@@ -112,6 +134,16 @@ function leggiTabella(t: Table, sezione: string | null): Tabella {
     colonne: testa ? testa.children.map(testoDi) : [],
     righe: corpo.map((r) => ({ celle: r.children.map(testoDi), riga: r.position?.start.line ?? 0 })),
   };
+}
+
+/** Il gruppo più vicino sopra una riga, titolo del documento escluso. */
+export function sezioneDi(letto: Pick<MarkdownLetto, "gruppi">, riga: number): string | null {
+  let trovato: string | null = null;
+  for (const g of letto.gruppi) {
+    if (g.riga >= riga) break;
+    if (g.livello > 1) trovato = g.testo;
+  }
+  return trovato;
 }
 
 /** Il testo visibile di un nodo, senza la sintassi Markdown. */

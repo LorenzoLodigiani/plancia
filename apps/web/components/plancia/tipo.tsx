@@ -11,6 +11,7 @@ import {
   Target,
   User,
 } from "lucide-react";
+import type { Etichette } from "@/lib/dati";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,14 +35,11 @@ const ICONE: Record<string, LucideIcon> = {
 
 // Riquadro neutro con un filo di bordo; il colore del tipo sta solo nel tratto dell'icona.
 const COLORI = {
-  viola: "text-violet-600",
   blu: "text-sky-600",
   verde: "text-emerald-600",
   rosso: "text-rose-600",
   ambra: "text-amber-600",
   grigio: "text-zinc-500",
-  indaco: "text-indigo-600",
-  rosa: "text-fuchsia-600",
   ciano: "text-cyan-600",
   ardesia: "text-slate-700",
 } as const;
@@ -49,7 +47,7 @@ type Colore = keyof typeof COLORI;
 
 const COLORE_TIPO: Record<string, Colore> = {
   task: "blu",
-  decisione: "viola",
+  decisione: "ciano",
   bloccante: "rosso",
   "fase-prodotto": "verde",
   fase: "verde",
@@ -58,7 +56,7 @@ const COLORE_TIPO: Record<string, Colore> = {
   log: "ardesia",
   id: "grigio",
 };
-const GIRO: Colore[] = ["indaco", "rosa", "ciano", "ambra", "verde", "blu"];
+const GIRO: Colore[] = ["ciano", "ambra", "verde", "blu", "ardesia"];
 
 export function coloreTipo(tipo: string): Colore {
   if (COLORE_TIPO[tipo]) return COLORE_TIPO[tipo];
@@ -70,14 +68,11 @@ export function coloreTipo(tipo: string): Colore {
 /** Colore esadecimale del tipo, per il grafo (canvas). */
 export function esadecimaleTipo(tipo: string): string {
   return {
-    viola: "#7c3aed",
     blu: "#0284c7",
     verde: "#059669",
     rosso: "#e11d48",
     ambra: "#d97706",
     grigio: "#71717a",
-    indaco: "#4f46e5",
-    rosa: "#c026d3",
     ciano: "#0891b2",
     ardesia: "#334155",
   }[coloreTipo(tipo)];
@@ -102,8 +97,10 @@ export function IconaTipo({ tipo, className, dimensione = "md" }: { tipo: string
   );
 }
 
-/** "fase-prodotto" → "Fase prodotto". */
-export function nomeTipo(tipo: string, plurale = false): string {
+/** Il nome di un tipo a schermo: l'etichetta dello schema se c'è, altrimenti "fase-prodotto" → "Fase prodotto". */
+export function nomeTipo(tipo: string, plurale = false, etichette?: Etichette): string {
+  const e = etichette?.[tipo];
+  if (e) return plurale ? e.plurale : e.singolare;
   const speciali: Record<string, [string, string]> = {
     task: ["Task", "Task"],
     decisione: ["Decisione", "Decisioni"],

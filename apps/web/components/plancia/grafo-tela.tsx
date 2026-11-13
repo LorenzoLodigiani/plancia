@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
 import { hrefChiave } from "@/lib/percorsi";
 import { piuCollegati, type Grafo, type NodoGrafo } from "@/lib/grafo";
+import type { Etichette } from "@/lib/dati";
 import { esadecimaleTipo, nomeTipo } from "./tipo";
 
 /**
@@ -26,7 +27,7 @@ const raggio = (grado: number) => 3 + Math.sqrt(grado) * 1.7;
 const estremo = (x: string | number | Nodo | undefined) => (typeof x === "object" ? (x.chiave as string) : String(x));
 const etichetta = (n: Nodo) => (n.idOggetto && n.tipo !== "documento" ? n.idOggetto : n.titolo.length > 30 ? `${n.titolo.slice(0, 29)}…` : n.titolo);
 
-export default function GrafoTela({ ws, grafo }: { ws: string; grafo: Grafo }) {
+export default function GrafoTela({ ws, grafo, etichette }: { ws: string; grafo: Grafo; etichette: Etichette }) {
   const router = useRouter();
   const contenitore = useRef<HTMLDivElement>(null);
   const fg = useRef<ForceGraphMethods<Nodo, Arco> | undefined>(undefined);
@@ -182,7 +183,7 @@ export default function GrafoTela({ ws, grafo }: { ws: string; grafo: Grafo }) {
         >
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <span className="size-2 rounded-full" style={{ background: sopra.tipo === "id" ? "#a1a1aa" : esadecimaleTipo(sopra.tipo) }} />
-            {nomeTipo(sopra.tipo)}
+            {nomeTipo(sopra.tipo, false, etichette)}
             {sopra.idOggetto && sopra.tipo !== "id" && <span className="font-mono">{sopra.idOggetto}</span>}
             <span className="tabular-nums">· {sopra.grado} legami</span>
           </div>

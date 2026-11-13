@@ -124,6 +124,7 @@ export function testoSemplice(md: string): string {
     .replace(/(\*\*|__)(.+?)\1/g, "$2")
     .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1$2")
     .replace(/`([^`]*)`/g, "$1")
+    .replace(/~~(.+?)~~/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }

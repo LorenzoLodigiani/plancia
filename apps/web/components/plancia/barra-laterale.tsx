@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   FileText,
   KanbanSquare,
+  Milestone,
   LogOut,
   Network,
   RefreshCcw,
@@ -41,6 +42,7 @@ const SEZIONI = [
     etichetta: "Lavoro",
     voci: [
       { href: "lavoro", nome: "Lavoro", icona: KanbanSquare },
+      { href: "roadmap", nome: "Roadmap", icona: Milestone },
       { href: "decisioni", nome: "Decisioni", icona: Scale },
     ],
   },

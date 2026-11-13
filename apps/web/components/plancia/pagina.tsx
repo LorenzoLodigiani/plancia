@@ -18,7 +18,6 @@ export function Intestazione({ titolo, descrizione, azioni, sopra }: { titolo: R
 }
 
 const TONI = {
-  viola: "text-violet-600",
   blu: "text-sky-600",
   verde: "text-emerald-600",
   rosso: "text-rose-600",
@@ -32,7 +31,7 @@ export function Cifra({
   valore,
   nota,
   icona: Icona,
-  tono = "viola",
+  tono = "grigio",
   evidenza = false,
 }: {
   etichetta: string;

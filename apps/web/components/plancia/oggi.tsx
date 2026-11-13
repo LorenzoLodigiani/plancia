@@ -1,26 +1,48 @@
 import Link from "next/link";
-import type { Oggetto } from "@plancia/core";
+import type { Legame, Oggetto } from "@plancia/core";
+import type { Etichette } from "@/lib/dati";
 import { cn } from "@/lib/utils";
-import { categoria, CATEGORIE, FUORI_INDICE, type Categoria, type Conteggio, type GiornoAttivita } from "@/lib/oggi";
+import { categoria, CATEGORIE, COLORE_CATEGORIA, FUORI_INDICE, NOME_CATEGORIA, type Conteggio, type GiornoAttivita } from "@/lib/oggi";
 import { hrefDocumento, hrefOggetto } from "@/lib/percorsi";
+import { testoSemplice } from "@/lib/vista";
+import { GruppoQuadretti, Quadretto, type InfoQuadretto } from "./quadretti";
+import { nomeTipo } from "./tipo";
 
-/** Viste visuali di Oggi: barre di stato, quadretti, linea delle scadenze, attività, carico. Solo HTML e CSS. */
-
-export const COLORE_CATEGORIA: Record<Categoria, string> = {
-  fatta: "bg-zinc-700",
-  inCorso: "bg-primary",
-  bloccata: "bg-rose-500",
-  daFare: "bg-zinc-200",
-};
-
-export const NOME_CATEGORIA: Record<Categoria, string> = {
-  fatta: "fatte",
-  inCorso: "in corso",
-  bloccata: "bloccate",
-  daFare: "da fare",
-};
+/** Viste visuali di Oggi e della Roadmap: barre di stato, quadretti, linea delle scadenze, attività, carico. */
 
 const etichetta = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
+
+/** Il titolo di un file di fasi senza lo stato in coda: "Fase 0 · Fondamenta — 🟡" → "Fase 0 · Fondamenta". */
+export const senzaStatoInCoda = (titolo: string) => titolo.replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, "");
+
+/** Quello che la scheda di un quadretto mostra, calcolato sul server. */
+export function infoQuadretto(
+  ws: string,
+  o: Oggetto,
+  { etichette, titoliDoc, sottoVoci }: { etichette?: Etichette; titoliDoc: Map<string, string>; sottoVoci?: Map<string, number> },
+): InfoQuadretto {
+  return {
+    chiave: o.chiave,
+    href: hrefOggetto(ws, o.chiave),
+    id: o.id,
+    titolo: testoSemplice(o.titolo),
+    stato: o.stato,
+    categoria: categoria(o.stato),
+    tipo: nomeTipo(o.tipo, false, etichette),
+    sezione: o.sezione ?? null,
+    documento: senzaStatoInCoda(titoliDoc.get(o.percorso) ?? o.percorso),
+    owner: typeof o.campi.owner === "string" ? o.campi.owner : undefined,
+    entro: typeof o.campi.entro === "string" ? o.campi.entro : undefined,
+    sottoVoci: sottoVoci?.get(o.chiave),
+  };
+}
+
+/** Quante sotto-voci (legami `contiene` tra oggetti) ha ogni oggetto. */
+export function contaSottoVoci(legami: Legame[]): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const l of legami) if (l.tipo === "contiene" && !l.da.startsWith("doc:")) m.set(l.da, (m.get(l.da) ?? 0) + 1);
+  return m;
+}
 
 /** Una barra divisa per categoria, larga quanto il totale (o quanto `scala`, per confrontare più barre). */
 export function BarraSegmenti({ conteggio, scala, className }: { conteggio: Conteggio; scala?: number; className?: string }) {
@@ -39,7 +61,7 @@ export function BarraSegmenti({ conteggio, scala, className }: { conteggio: Cont
 
 export function Legenda({ className }: { className?: string }) {
   return (
-    <div className={cn("flex flex-wrap gap-x-4 gap-y-1", className)}>
+    <div className={cn("flex flex-wrap gap-x-3 gap-y-1", className)}>
       {CATEGORIE.map((c) => (
         <span key={c} className={cn(etichetta, "flex items-center gap-1.5")}>
           <span className={cn("size-2 rounded-[1px]", COLORE_CATEGORIA[c])} aria-hidden />
@@ -50,74 +72,88 @@ export function Legenda({ className }: { className?: string }) {
   );
 }
 
-/** Stato di un tipo: nome, percentuale fatta in grande, barra e numeri per categoria. */
+const TONO_CIFRA: Partial<Record<keyof Conteggio, string>> = {
+  fatta: "text-emerald-600",
+  inCorso: "text-amber-600",
+  bloccata: "text-rose-600",
+};
+
+/** Stato di un tipo: nome, percentuale fatta, barra e numeri per categoria. Compatto. */
 export function StatoTipo({ nome, conteggio, href }: { nome: string; conteggio: Conteggio; href?: string }) {
   const pct = conteggio.totale ? Math.round((conteggio.fatta / conteggio.totale) * 100) : 0;
   const titolo = <span className={etichetta}>{nome}</span>;
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-2.5">
+    <div className="grid min-w-0 grid-cols-1 gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        {href ? <Link href={href} className="hover:text-primary [&>span]:hover:text-primary">{titolo}</Link> : titolo}
-        <span className="text-xs text-muted-foreground tabular-nums">{conteggio.totale} in tutto</span>
-      </div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-semibold tracking-tight tabular-nums">{pct}%</span>
-        <span className="text-xs text-muted-foreground">fatto</span>
+        {href ? <Link href={href} className="hover:underline">{titolo}</Link> : titolo}
+        <span className="text-xs text-muted-foreground tabular-nums">
+          <span className="text-lg font-semibold tracking-tight text-foreground">{pct}%</span> di {conteggio.totale}
+        </span>
       </div>
       <BarraSegmenti conteggio={conteggio} className="h-2.5" />
-      <div className="grid grid-cols-4 gap-2">
+      <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
         {CATEGORIE.map((c) => (
-          <div key={c} className="min-w-0">
-            <div className={cn("text-sm font-medium tabular-nums", c === "bloccata" && conteggio[c] > 0 && "text-rose-600", c === "inCorso" && conteggio[c] > 0 && "text-primary")}>{conteggio[c]}</div>
-            <div className="truncate text-[0.7rem] text-muted-foreground">{NOME_CATEGORIA[c]}</div>
-          </div>
+          <span key={c}>
+            <span className={cn("font-medium text-foreground", conteggio[c] > 0 && TONO_CIFRA[c])}>{conteggio[c]}</span> {NOME_CATEGORIA[c]}
+          </span>
         ))}
       </div>
     </div>
   );
 }
 
-/** Un oggetto come quadretto colorato per stato, che porta alla sua scheda. */
-function Quadretto({ ws, oggetto, className }: { ws: string; oggetto: Oggetto; className?: string }) {
-  return (
-    <Link
-      href={hrefOggetto(ws, oggetto.chiave)}
-      title={`${oggetto.id ? `${oggetto.id} · ` : ""}${oggetto.titolo}${oggetto.stato ? ` — ${oggetto.stato}` : ""}`}
-      className={cn("block size-3 rounded-[2px] ring-offset-1 ring-offset-card hover:ring-2 hover:ring-primary/60", COLORE_CATEGORIA[categoria(oggetto.stato)], className)}
-    />
+/** Un numero in una riga compatta: etichetta, cifra, nota. Per la colonna destra della card Stato. */
+export function CifraRiga({ etichetta: nome, valore, nota, tono, href }: { etichetta: string; valore: number; nota?: string; tono?: "rosso" | "neutro"; href?: string }) {
+  const corpo = (
+    <>
+      <span className="min-w-0">
+        <span className={cn(etichetta, "block truncate")}>{nome}</span>
+        {nota && <span className="block truncate text-xs text-muted-foreground">{nota}</span>}
+      </span>
+      <span className={cn("text-2xl font-semibold tracking-tight tabular-nums", tono === "rosso" && valore > 0 && "text-rose-600")}>{valore}</span>
+    </>
+  );
+  const classi = "flex items-center justify-between gap-3 py-2.5";
+  return href ? (
+    <Link href={href} className={cn(classi, "-mx-2 rounded-sm px-2 hover:bg-accent")}>
+      {corpo}
+    </Link>
+  ) : (
+    <div className={classi}>{corpo}</div>
   );
 }
 
 /** Un file di fasi per riga: un quadretto per attività, nell'ordine del file. */
-export function GrigliaFasi({ ws, gruppi }: { ws: string; gruppi: { percorso: string; titolo: string; oggetti: Oggetto[]; conteggio: Conteggio }[] }) {
+export function GrigliaFasi({ ws, gruppi }: { ws: string; gruppi: { percorso: string; titolo: string; quadretti: InfoQuadretto[]; conteggio: Conteggio }[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-4">
-      {gruppi.map((g) => (
-        <li key={g.percorso} className="grid min-w-0 grid-cols-1 gap-1.5">
-          <div className="flex items-baseline justify-between gap-3">
-            <Link href={hrefDocumento(ws, g.percorso)} className="truncate text-sm font-medium hover:text-primary">{g.titolo}</Link>
-            <span className="shrink-0 font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-              {g.conteggio.bloccata > 0 && <span className="text-rose-600">{g.conteggio.bloccata} bloccate · </span>}
-              {g.conteggio.fatta}/{g.conteggio.totale}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-[3px]">
-            {g.oggetti.map((o) => <Quadretto key={o.chiave} ws={ws} oggetto={o} />)}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <GruppoQuadretti>
+      <ul className="grid grid-cols-1 gap-4">
+        {gruppi.map((g) => (
+          <li key={g.percorso} className="grid min-w-0 grid-cols-1 gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <Link href={hrefDocumento(ws, g.percorso)} className="truncate text-sm font-medium hover:underline">{g.titolo}</Link>
+              <span className="shrink-0 font-mono text-[0.7rem] text-muted-foreground tabular-nums">
+                {g.conteggio.bloccata > 0 && <span className="text-rose-600">{g.conteggio.bloccata} bloccate · </span>}
+                {g.conteggio.fatta}/{g.conteggio.totale}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-[3px]">
+              {g.quadretti.map((q) => <Quadretto key={q.chiave} info={q} />)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </GruppoQuadretti>
   );
 }
 
 const MASSIMO_PILA = 5;
 
-function Pila({ ws, voci, scadute }: { ws: string; voci: { oggetto: Oggetto }[]; scadute?: boolean }) {
-  const visibili = voci.slice(0, MASSIMO_PILA);
+function Pila({ voci, scadute }: { voci: InfoQuadretto[]; scadute?: boolean }) {
   return (
     <div className="flex flex-col-reverse items-center gap-[3px]">
-      {visibili.map((v) => (
-        <Quadretto key={v.oggetto.chiave} ws={ws} oggetto={v.oggetto} className={cn("size-3.5", scadute && "outline outline-1 outline-offset-1 outline-rose-500")} />
+      {voci.slice(0, MASSIMO_PILA).map((q) => (
+        <Quadretto key={q.chiave} info={q} className={cn("size-3.5", scadute && "ring-1 ring-rose-500 ring-offset-1 ring-offset-card")} />
       ))}
       {voci.length > MASSIMO_PILA && <span className="font-mono text-[0.6rem] leading-none text-muted-foreground">+{voci.length - MASSIMO_PILA}</span>}
     </div>
@@ -125,40 +161,41 @@ function Pila({ ws, voci, scadute }: { ws: string; voci: { oggetto: Oggetto }[];
 }
 
 /** Le prossime due settimane: una colonna per giorno, le task come quadretti, le scadute a sinistra. */
-export function LineaScadenze<T extends { oggetto: Oggetto }>({ ws, scadute, perGiorno, oggi }: { ws: string; scadute: T[]; perGiorno: T[][]; oggi: Date }) {
-  const giorno = (g: number) => new Date(oggi.getTime() + g * 86_400_000);
+export function LineaScadenze({ scadute, perGiorno, oggi }: { scadute: InfoQuadretto[]; perGiorno: InfoQuadretto[][]; oggi: Date }) {
   const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("it-IT", { timeZone: "Europe/Rome", ...o });
-  const altezza = MASSIMO_PILA;
+  const altezza = { minHeight: `${MASSIMO_PILA * 1.1}rem` };
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-      <div className="grid grid-rows-[1fr_auto] gap-1.5 border-r border-dashed pr-2">
-        <div className="flex items-end justify-center" style={{ minHeight: `${altezza * 1.1}rem` }}>
-          <Pila ws={ws} voci={scadute} scadute />
+    <GruppoQuadretti>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+        <div className="grid grid-rows-[1fr_auto] gap-1.5 border-r border-dashed pr-2">
+          <div className="flex items-end justify-center" style={altezza}>
+            <Pila voci={scadute} scadute />
+          </div>
+          <div className="text-center font-mono text-[0.6rem] text-rose-600 uppercase">scad.</div>
         </div>
-        <div className="text-center font-mono text-[0.6rem] text-rose-600 uppercase">scad.</div>
-      </div>
-      <div className="grid gap-x-px" style={{ gridTemplateColumns: `repeat(${perGiorno.length}, minmax(0, 1fr))` }}>
-        {perGiorno.map((voci, g) => {
-          const d = giorno(g);
-          const festivo = ["Sat", "Sun"].includes(d.toLocaleDateString("en-US", { timeZone: "Europe/Rome", weekday: "short" }));
-          return (
-            <div key={g} className={cn("grid grid-rows-[1fr_auto] gap-1.5", festivo && "bg-zinc-50")}>
-              <div className={cn("flex items-end justify-center border-b pb-1", g === 0 && "border-b-primary")} style={{ minHeight: `${altezza * 1.1}rem` }}>
-                <Pila ws={ws} voci={voci} />
+        <div className="grid gap-x-px" style={{ gridTemplateColumns: `repeat(${perGiorno.length}, minmax(0, 1fr))` }}>
+          {perGiorno.map((voci, g) => {
+            const d = new Date(oggi.getTime() + g * 86_400_000);
+            const festivo = ["Sat", "Sun"].includes(d.toLocaleDateString("en-US", { timeZone: "Europe/Rome", weekday: "short" }));
+            return (
+              <div key={g} className={cn("grid grid-rows-[1fr_auto] gap-1.5", festivo && "bg-zinc-50")}>
+                <div className={cn("flex items-end justify-center border-b pb-1", g === 0 && "border-b-2 border-b-zinc-900")} style={altezza}>
+                  <Pila voci={voci} />
+                </div>
+                <div className={cn("text-center font-mono text-[0.6rem] leading-tight text-muted-foreground tabular-nums", g === 0 && "font-semibold text-foreground")}>
+                  <div>{g === 0 ? "oggi" : fmt(d, { weekday: "narrow" })}</div>
+                  <div>{fmt(d, { day: "numeric" })}</div>
+                </div>
               </div>
-              <div className={cn("text-center font-mono text-[0.6rem] leading-tight text-muted-foreground tabular-nums", g === 0 && "font-semibold text-primary")}>
-                <div>{g === 0 ? "oggi" : fmt(d, { weekday: "narrow" })}</div>
-                <div>{fmt(d, { day: "numeric" })}</div>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
-    </div>
+    </GruppoQuadretti>
   );
 }
 
-const COLORI_AREA = ["bg-zinc-700", "bg-primary", "bg-zinc-400", "bg-violet-300", "bg-zinc-500", "bg-violet-500"];
+const COLORI_AREA = ["bg-zinc-800", "bg-sky-600", "bg-zinc-400", "bg-sky-300", "bg-zinc-600", "bg-teal-500"];
 export const coloreArea = (aree: string[], area: string) => (area === FUORI_INDICE ? "bg-zinc-200" : COLORI_AREA[aree.filter((a) => a !== FUORI_INDICE).indexOf(area) % COLORI_AREA.length]!);
 
 /** Commit per giorno, impilati per area. */

@@ -11,11 +11,13 @@ tipi:
   task:
     fonte: lavoro/todo.md
     formato: righe
+    etichetta: Task officina
     modello: '^- \[(?<stato>.)\] \*\*(?<id>T\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · entro: (?<entro>[^·]+?))?(?: · |$)'
     stati: { " ": da fare, "~": in corso, "!": bloccata, "x": fatta }
   fase-prodotto:
     fonte: "prodotto/fase-*.md"
     formato: righe
+    etichetta: Attività prodotto
     modello: '^\s*- (?<stato>⬜|🟡|✅|⛔) (?:(?<id>\d+\.\d+) )?(?<titolo>.+)'
     stati: { "⬜": da fare, "🟡": in corso, "✅": fatta, "⛔": bloccata }
   decisione:
@@ -34,3 +36,4 @@ id_citabili: '\b([TDP]\d{1,2})\b'
 viste:
   - { nome: Fornitori, tipo: kanban, di: persona, dove: "ruoli~fornitore", colonne: stadio }
   - { nome: Lavoro, tipo: kanban, di: [task, fase-prodotto], colonne: stato }
+  - { nome: Roadmap prodotto, tipo: roadmap, di: fase-prodotto }

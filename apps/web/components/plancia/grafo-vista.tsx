@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { conteggi, filtraGrafo, LEGAMI_PREDEFINITI, SENZA_AREA, TIPI_LEGAME_GRAFO, type Grafo } from "@/lib/grafo";
 import { cn } from "@/lib/utils";
+import type { Etichette } from "@/lib/dati";
 import { esadecimaleTipo, IconaTipo, nomeTipo } from "./tipo";
 
 // Il grafo usa canvas e window: solo nel browser.
@@ -51,7 +52,7 @@ function Gruppo({ etichetta, children }: { etichetta: string; children: React.Re
 }
 
 /** Filtri, legenda e tela del grafo. Riceve il grafo intero dal server e filtra nel browser. */
-export function GrafoVista({ ws, grafo }: { ws: string; grafo: Grafo }) {
+export function GrafoVista({ ws, grafo, etichette }: { ws: string; grafo: Grafo; etichette: Etichette }) {
   const tuttiTipi = useMemo(() => conteggi(grafo.nodi, (n) => n.tipo), [grafo]);
   const tutteAree = useMemo(() => conteggi(grafo.nodi.filter((n) => n.tipo !== "id"), (n) => n.area ?? SENZA_AREA), [grafo]);
 
@@ -76,7 +77,7 @@ export function GrafoVista({ ws, grafo }: { ws: string; grafo: Grafo }) {
           {tuttiTipi.map(([t, n]) => (
             <Chip key={t} attivo={tipi.has(t)} onClick={() => setTipi(alterna(tipi, t))}>
               <IconaTipo tipo={t} dimensione="sm" className="size-5 rounded-md [&_svg]:size-3" />
-              {nomeTipo(t, true)}
+              {nomeTipo(t, true, etichette)}
               <span className="tabular-nums opacity-60">{n}</span>
             </Chip>
           ))}
@@ -124,7 +125,7 @@ export function GrafoVista({ ws, grafo }: { ws: string; grafo: Grafo }) {
             Nessun nodo con questi filtri. Riattiva qualche tipo o legame.
           </div>
         ) : (
-          <GrafoTela ws={ws} grafo={visibile} />
+          <GrafoTela ws={ws} grafo={visibile} etichette={etichette} />
         )}
         <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border bg-card/90 px-2.5 py-1.5 text-[0.7rem] text-muted-foreground backdrop-blur">
           <span className="tabular-nums">
@@ -145,7 +146,7 @@ export function GrafoVista({ ws, grafo }: { ws: string; grafo: Grafo }) {
             .map(([t]) => (
               <span key={t} className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full" style={{ background: t === "id" ? "#e4e4e7" : esadecimaleTipo(t) }} />
-                {nomeTipo(t, true)}
+                {nomeTipo(t, true, etichette)}
               </span>
             ))}
         </div>

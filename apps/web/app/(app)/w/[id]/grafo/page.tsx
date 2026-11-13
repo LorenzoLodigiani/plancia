@@ -1,6 +1,6 @@
 import { GrafoVista } from "@/components/plancia/grafo-vista";
 import { Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { fonte } from "@/lib/dati";
+import { etichetteDi, fonte } from "@/lib/dati";
 import { costruisciGrafo } from "@/lib/grafo";
 
 export const metadata = { title: "Grafo · Plancia" };
@@ -9,7 +9,7 @@ export const metadata = { title: "Grafo · Plancia" };
 export default async function Grafo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await fonte();
-  const [documenti, oggetti, legami] = await Promise.all([f.documenti(id), f.oggetti(id), f.legami(id)]);
+  const [documenti, oggetti, legami, etichette] = await Promise.all([f.documenti(id), f.oggetti(id), f.legami(id), etichetteDi(id)]);
   const grafo = costruisciGrafo(documenti, oggetti, legami);
   const archi = grafo.archi.filter((a) => a.tipo !== "contiene").length;
 
@@ -22,7 +22,7 @@ export default async function Grafo({ params }: { params: Promise<{ id: string }
       {grafo.nodi.length === 0 ? (
         <Vuoto>L&apos;indice è vuoto: il grafo comparirà dopo la prima indicizzazione.</Vuoto>
       ) : (
-        <GrafoVista ws={id} grafo={grafo} />
+        <GrafoVista ws={id} grafo={grafo} etichette={etichette} />
       )}
     </>
   );

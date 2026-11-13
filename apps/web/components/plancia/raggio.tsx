@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { etichetteDi } from "@/lib/dati";
 import { hrefChiave } from "@/lib/percorsi";
 import type { Gruppo, Nodo } from "@/lib/vista";
 import { IdOggetto, BadgeStato } from "./stato";
@@ -19,14 +20,15 @@ export function RigaNodo({ ws, nodo, destra }: { ws: string; nodo: Nodo; destra?
 }
 
 /** Legami raggruppati per tipo di chi punta (o di chi è puntato), con il numero di occorrenze. */
-export function ListaGruppi({ ws, gruppi, vuoto }: { ws: string; gruppi: Gruppo[]; vuoto: string }) {
+export async function ListaGruppi({ ws, gruppi, vuoto }: { ws: string; gruppi: Gruppo[]; vuoto: string }) {
   if (gruppi.length === 0) return <Vuoto>{vuoto}</Vuoto>;
+  const etichette = await etichetteDi(ws);
   return (
     <div className="grid grid-cols-1 gap-5">
       {gruppi.map((g) => (
         <section key={g.tipo}>
           <h3 className="mb-1.5 flex items-center gap-2 font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">
-            {nomeTipo(g.tipo, true)} <span className="tabular-nums">{g.voci.length}</span>
+            {nomeTipo(g.tipo, true, etichette)} <span className="tabular-nums">{g.voci.length}</span>
           </h3>
           <ul className="grid grid-cols-1">
             {g.voci.map(({ nodo, legami }) => (

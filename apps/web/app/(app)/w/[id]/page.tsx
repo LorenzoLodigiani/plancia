@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { CalendarClock, OctagonAlert, Scale } from "lucide-react";
 import type { Oggetto } from "@plancia/core";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
+import { Intestazione, Vuoto } from "@/components/plancia/pagina";
 import { ListaCambiamenti, perArea } from "@/components/plancia/cambiamenti";
 import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { IconaTipo } from "@/components/plancia/tipo";
-import { Carico, GraficoAttivita, GrigliaFasi, Legenda, LineaScadenze, StatoTipo } from "@/components/plancia/oggi";
+import { Carico, CifraRiga, contaSottoVoci, GraficoAttivita, GrigliaFasi, infoQuadretto, Legenda, LineaScadenze, senzaStatoInCoda, StatoTipo } from "@/components/plancia/oggi";
+import { nomeTipo } from "@/components/plancia/tipo";
 import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
 import { fonte } from "@/lib/dati";
 import { attivitaPerGiorno, caricoPerOwner, colonneScadenze, contaStati } from "@/lib/oggi";
@@ -61,10 +61,11 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const f = await fonte();
   const oggi = new Date();
   const ieri = inizioDiIeri(oggi);
-  const [ws, oggetti, documenti, ultima, recenti] = await Promise.all([
+  const [ws, oggetti, documenti, legami, ultima, recenti] = await Promise.all([
     f.workspace(id),
     f.oggetti(id),
     f.documenti(id),
+    f.legami(id),
     f.ultimaIndicizzazione(id),
     f.commit(id, new Date(oggi.getTime() - GIORNI_ATTIVITA * 86_400_000)),
   ]);
@@ -91,12 +92,14 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const perFile = new Map<string, Oggetto[]>();
   for (const o of oggetti) if (o.stato && !tipiTrattati.has(o.tipo)) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
   const titoli = new Map(documenti.map((d) => [d.percorso, d.titolo]));
+  const etichette = ultima?.etichette ?? {};
+  const contesto = { etichette, titoliDoc: titoli, sottoVoci: contaSottoVoci(legami) };
   const avanzamento = [...perFile]
     .map(([percorso, lista]) => ({
       percorso,
       // "Fase 0 · Fondamenta — 🟡": lo stato è già nei quadretti.
-      titolo: (titoli.get(percorso) ?? percorso).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}\u2B1C\u2705\u26D4\uFE0F]+\s*$/u, ""),
-      oggetti: lista,
+      titolo: senzaStatoInCoda(titoli.get(percorso) ?? percorso),
+      quadretti: lista.map((o) => infoQuadretto(id, o, contesto)),
       conteggio: contaStati(lista),
     }))
     .sort((a, b) => a.percorso.localeCompare(b.percorso, "it", { numeric: true }));
@@ -128,34 +131,26 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Stato</CardTitle>
-            <CardDescription>Tutto ciò che ha uno stato, per tipo: quanto è fatto, cosa si muove, cosa è fermo.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-6">
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-              {statoPerTipo.map((t) => (
-                <StatoTipo key={t.tipo} nome={t.tipo} conteggio={t.conteggio} href={t.tipo === TIPO.task ? hrefWorkspace(id, "lavoro") : undefined} />
-              ))}
-            </div>
-            <Legenda />
-          </CardContent>
-        </Card>
-
-        <div className="grid grid-cols-1 content-start gap-4 sm:grid-cols-3 lg:grid-cols-1">
-          <Cifra
-            etichetta="Scadenze a 14 giorni"
-            valore={imminenti.length}
-            nota={scadute ? `${scadute} già scadute` : "nessuna scaduta"}
-            icona={CalendarClock}
-            tono={scadute ? "rosso" : "grigio"}
-          />
-          <Cifra etichetta="Blocchi" valore={blocchi.length} nota="task bloccate e bloccanti" icona={OctagonAlert} tono={blocchi.length ? "rosso" : "grigio"} />
-          <Cifra etichetta="Decisioni da prendere" valore={decisioniAperte.length} nota="aperte" icona={Scale} evidenza />
-        </div>
-      </div>
+      <Card className="gap-4 py-5">
+        <CardHeader className="px-5">
+          <CardTitle>Stato</CardTitle>
+          <CardAction>
+            <Legenda className="justify-end" />
+          </CardAction>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-x-8 gap-y-5 px-5 lg:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="grid grid-cols-1 content-start gap-x-8 gap-y-5 sm:grid-cols-2">
+            {statoPerTipo.map((t) => (
+              <StatoTipo key={t.tipo} nome={nomeTipo(t.tipo, true, etichette)} conteggio={t.conteggio} href={t.tipo === TIPO.task ? hrefWorkspace(id, "lavoro") : undefined} />
+            ))}
+          </div>
+          <div className="grid grid-cols-1 divide-y border-t lg:border-t-0 lg:border-l lg:pl-6">
+            <CifraRiga etichetta="Scadenze a 14 giorni" valore={imminenti.length} nota={scadute ? `${scadute} già scadute` : "nessuna scaduta"} tono={scadute ? "rosso" : "neutro"} />
+            <CifraRiga etichetta="Blocchi" valore={blocchi.length} nota="task bloccate e bloccanti" tono="rosso" />
+            <CifraRiga etichetta="Decisioni da prendere" valore={decisioniAperte.length} nota="aperte" href={hrefWorkspace(id, "decisioni")} />
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
@@ -166,7 +161,7 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-5">
-            <LineaScadenze ws={id} scadute={linea.scadute} perGiorno={linea.perGiorno} oggi={oggi} />
+            <LineaScadenze scadute={linea.scadute.map((t) => infoQuadretto(id, t.oggetto, contesto))} perGiorno={linea.perGiorno.map((g) => g.map((t) => infoQuadretto(id, t.oggetto, contesto)))} oggi={oggi} />
             {imminenti.length ? (
               <ul className="grid grid-cols-1 border-t pt-2">{imminenti.slice(0, 6).map((t) => <RigaTask key={t.oggetto.chiave} ws={id} voce={t} />)}</ul>
             ) : (

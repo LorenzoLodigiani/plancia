@@ -7,7 +7,7 @@ import { Vuoto } from "@/components/plancia/pagina";
 import { ListaGruppi, RigaNodo } from "@/components/plancia/raggio";
 import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { IconaTipo, nomeTipo } from "@/components/plancia/tipo";
-import { fonte } from "@/lib/dati";
+import { etichetteDi, fonte } from "@/lib/dati";
 import { dataLeggibile, senzaPrefissoId, sostituzioni, testoPiano } from "@/lib/lavoro";
 import { hrefDocumento, hrefOggetto } from "@/lib/percorsi";
 import { nodiPerChiave, nodoDi, raggio, uscenti } from "@/lib/vista";
@@ -23,7 +23,7 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
   if (!k) notFound();
 
   const f = await fonte();
-  const [oggetti, documenti, legami] = await Promise.all([f.oggetti(id), f.documenti(id), f.legami(id)]);
+  const [oggetti, documenti, legami, etichette] = await Promise.all([f.oggetti(id), f.documenti(id), f.legami(id), etichetteDi(id)]);
   const oggetto = oggetti.find((o) => o.chiave === k);
   if (!oggetto) notFound();
 
@@ -56,7 +56,8 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
     <>
       <div className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{nomeTipo(oggetto.tipo)}</span>
+          <span>{nomeTipo(oggetto.tipo, false, etichette)}</span>
+          {oggetto.sezione && <span>· {oggetto.sezione}</span>}
           {oggetto.area && <span>· {oggetto.area}</span>}
         </div>
         <div className="flex min-w-0 items-start gap-4">
@@ -96,7 +97,7 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
         <Link
           key={s.chiave}
           href={hrefOggetto(id, s.chiave)}
-          className="flex items-center gap-3 rounded-md border-l-2 border-l-primary bg-background px-4 py-3 text-sm text-violet-900 ring-1 ring-violet-200 hover:bg-violet-100"
+          className="flex items-center gap-3 rounded-md border-l-2 border-l-zinc-700 bg-background px-4 py-3 text-sm text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50"
         >
           <History className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">

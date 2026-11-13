@@ -24,6 +24,7 @@ const ogg = (chiave: string, tipo: string, id: string, percorso: string, area: s
   riga: 1,
   rigaFine: 1,
   area,
+  sezione: null,
 });
 const leg = (da: string, a: string, tipo: Legame["tipo"], riga = 1): Legame => ({ da, a, tipo, percorso: "x.md", riga, risolto: !a.startsWith("id:") });
 

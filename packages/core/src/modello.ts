@@ -35,6 +35,8 @@ export interface Oggetto {
   /** Ultima riga che appartiene all'oggetto (sotto-voci comprese). */
   rigaFine: number;
   area: string | null;
+  /** L'intestazione o il paragrafo in grassetto più vicino sopra l'oggetto (null per i file-per-record). */
+  sezione: string | null;
 }
 
 export const TIPI_LEGAME = ["link", "cita", "campo", "contiene", "sostituisce"] as const;
@@ -85,14 +87,22 @@ export interface Commit {
 /** Una vista dichiarata nello schema (per esempio un kanban): l'app la riceve con l'indice. */
 export interface VistaIndice {
   nome: string;
-  tipo: "kanban" | "tabella";
+  tipo: "kanban" | "tabella" | "roadmap";
   di: string[];
   dove?: string;
   colonne: string;
 }
 
+/** Come mostrare il nome di un tipo, se lo schema lo dice. */
+export interface Etichetta {
+  singolare: string;
+  plurale: string;
+}
+
 export interface Indice {
   progetto: string;
+  /** Le etichette dei tipi dichiarate nello schema, per nome del tipo. */
+  etichette: Record<string, Etichetta>;
   documenti: Documento[];
   oggetti: Oggetto[];
   legami: Legame[];

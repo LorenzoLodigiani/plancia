@@ -15,7 +15,7 @@ export function TestoConId({ ws, testo, idChiave }: { ws: string; testo: string;
     <>
       {segmentaId(testo, new Set(idChiave.keys())).map((p, i) =>
         "id" in p ? (
-          <Link key={i} href={hrefOggetto(ws, idChiave.get(p.id)!)} className="rounded bg-violet-50 px-1 font-mono text-[0.8em] font-medium text-violet-700 hover:bg-violet-100">
+          <Link key={i} href={hrefOggetto(ws, idChiave.get(p.id)!)} className="rounded bg-zinc-100 px-1 font-mono text-[0.8em] font-medium text-foreground underline decoration-zinc-300 underline-offset-2 hover:bg-zinc-200">
             {p.id}
           </Link>
         ) : (

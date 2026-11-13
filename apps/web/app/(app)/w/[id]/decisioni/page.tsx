@@ -64,7 +64,7 @@ export default async function Decisioni({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <Cifra etichetta="Da decidere" valore={aperte.length} icona={CircleDot} tono="ambra" nota={aperte.length === 1 ? "decisione aperta" : "decisioni aperte"} />
-        <Cifra etichetta="Prese" valore={prese.length} icona={Scale} tono="viola" nota={superate.length ? `${superate.length} superate da decisioni più recenti` : "nessuna superata"} />
+        <Cifra etichetta="Prese" valore={prese.length} icona={Scale} tono="verde" nota={superate.length ? `${superate.length} superate da decisioni più recenti` : "nessuna superata"} />
         {piuCitata && (
           <Link href={hrefOggetto(id, piuCitata.chiave)} className="col-span-2 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:col-span-1">
             <Cifra

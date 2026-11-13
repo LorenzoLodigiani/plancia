@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Commit, Diagnosi, Documento, Indice, Legame, Oggetto, VistaIndice } from "@plancia/core";
+import type { Commit, Diagnosi, Documento, Etichetta, Indice, Legame, Oggetto, VistaIndice } from "@plancia/core";
 import { cache } from "react";
 import { anteprimaAttiva, clientUtente } from "./supabase";
 import { testoSemplice } from "./vista";
@@ -25,9 +25,14 @@ export interface Indicizzazione {
   oggetti: number;
   legami: number;
   diagnostica: Diagnosi[];
-  /** Le viste dichiarate nello schema del progetto (kanban…). */
+  /** Le viste dichiarate nello schema del progetto (kanban, roadmap…). */
   viste: VistaIndice[];
+  /** Le etichette dei tipi dichiarate nello schema ("Task business"). */
+  etichette: Etichette;
 }
+
+/** Le etichette dei tipi per nome del tipo; i tipi senza etichetta non ci sono. */
+export type Etichette = Record<string, Etichetta>;
 
 /** Un documento senza il contenuto: per elenchi, grafo e titoli. */
 export type DocumentoBreve = Omit<Documento, "contenuto">;
@@ -47,6 +52,9 @@ export interface Fonte {
 }
 
 export const fonte = cache(async (): Promise<Fonte> => (anteprimaAttiva() ? fonteAnteprima() : fonteSupabase()));
+
+/** Le etichette dei tipi del workspace, una volta per richiesta: i componenti server le chiedono da soli. */
+export const etichetteDi = cache(async (ws: string): Promise<Etichette> => (await (await fonte()).ultimaIndicizzazione(ws))?.etichette ?? {});
 
 // ---------------------------------------------------------------- Supabase
 
@@ -87,7 +95,7 @@ async function fonteSupabase(): Promise<Fonte> {
     async ultimaIndicizzazione(id) {
       const { data } = await db
         .from("indicizzazione")
-        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica, viste")
+        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica, viste, etichette")
         .eq("workspace_id", id)
         .order("ricevuta_il", { ascending: false })
         .limit(1)
@@ -102,7 +110,7 @@ async function fonteSupabase(): Promise<Fonte> {
     },
     async oggetti(id) {
       const righe = await tutte<RigaOggetto>((da, a) =>
-        db.from("oggetto").select("chiave, tipo, id, titolo, stato, campi, percorso, riga, riga_fine, area").eq("workspace_id", id).order("percorso").order("riga").range(da, a),
+        db.from("oggetto").select("chiave, tipo, id, titolo, stato, campi, percorso, riga, riga_fine, area, sezione").eq("workspace_id", id).order("percorso").order("riga").range(da, a),
       );
       return righe.map(daRigaOggetto);
     },
@@ -155,6 +163,7 @@ async function fonteAnteprima(): Promise<Fonte> {
             legami: indice.legami.length,
             diagnostica: indice.diagnostica,
             viste: indice.viste ?? [],
+            etichette: indice.etichette ?? {},
           }
         : null,
     documenti: async (id) => (qui(id) ? indice.documenti.map(({ contenuto: _c, ...d }) => d) : []),

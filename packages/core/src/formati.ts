@@ -1,4 +1,4 @@
-import type { MarkdownLetto } from "./markdown.ts";
+import { sezioneDi, type MarkdownLetto } from "./markdown.ts";
 import type { Oggetto } from "./modello.ts";
 import { compila, type TipoConfig } from "./schema.ts";
 
@@ -49,6 +49,7 @@ function leggiRighe(tipo: string, cfg: TipoConfig, percorso: string, letto: Mark
       percorso,
       riga: i + 1,
       rigaFine: i + 1,
+      sezione: sezioneDi(letto, i + 1),
       rientro: rientroDi(linea),
     });
   });
@@ -112,6 +113,7 @@ function leggiTabelle(tipo: string, cfg: TipoConfig, percorso: string, letto: Ma
         percorso,
         riga: r.riga,
         rigaFine: r.riga,
+        sezione: t.sezione,
         rientro: 0,
       });
     }
@@ -154,6 +156,7 @@ function leggiRecord(tipo: string, cfg: TipoConfig, percorso: string, letto: Mar
     percorso,
     riga: 1,
     rigaFine: Math.max(1, letto.righeTesto.length),
+    sezione: null,
     rientro: 0,
   };
 }

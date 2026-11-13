@@ -15,6 +15,10 @@ const TipoSchema = z
     /** Glob dei file che contengono gli oggetti di questo tipo. */
     fonte: globs,
     formato: z.enum(FORMATI),
+    /** Come chiamarlo a schermo ("Task business"); di default il nome del tipo. */
+    etichetta: z.string().min(1).optional(),
+    /** Il plurale dell'etichetta, se diverso. */
+    plurale: z.string().min(1).optional(),
     /** `righe`: espressione regolare con gruppi nominati (id, stato, titolo e qualunque altro campo). */
     modello: z.string().optional(),
     /** Mappa dal valore grezzo dello stato (per esempio "~") al nome dello stato ("in corso"). */
@@ -32,8 +36,11 @@ const TipoSchema = z
 
 const VistaSchema = z.object({
   nome: z.string().min(1),
-  /** Per ora le schermate sanno disegnare il kanban; `tabella` arriva dopo. */
-  tipo: z.enum(["kanban", "tabella"]).default("kanban"),
+  /**
+   * `kanban`: colonne per campo. `roadmap`: un file per fase, le attività raggruppate per sezione.
+   * `tabella` arriva dopo.
+   */
+  tipo: z.enum(["kanban", "tabella", "roadmap"]).default("kanban"),
   /** I tipi di oggetto che la vista mostra. */
   di: globs,
   /** Filtro: `campo~testo` (contiene, anche dentro una lista) o `campo=valore` (uguale). */
