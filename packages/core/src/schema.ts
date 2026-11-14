@@ -31,6 +31,15 @@ const TipoSchema = z
     sezioni: z.record(z.string(), z.string()).optional(),
     /** `tabella`: la colonna da usare come titolo. Di default la prima colonna che non è ID né data. */
     titolo: z.string().optional(),
+    /** `tabella`: solo le tabelle sotto queste intestazioni (inizio del testo, senza maiuscole né accenti). */
+    tabelle: globs.optional(),
+    /** `tabella` e `file-per-record`: la colonna o il campo da cui leggere lo stato, se non si chiama "stato". */
+    stato_da: z.string().optional(),
+    /**
+     * Un registro (persone, aziende…): l'ID, se manca, viene dal titolo ("Ana Ferri" → `ana-ferri`);
+     * le righe con lo stesso titolo in file diversi sono lo stesso oggetto; il titolo si cita per nome nel testo.
+     */
+    registro: z.boolean().optional(),
   })
   .strict();
 
@@ -38,15 +47,19 @@ const VistaSchema = z.object({
   nome: z.string().min(1),
   /**
    * `kanban`: colonne per campo. `roadmap`: un file per fase, le attività raggruppate per sezione.
-   * `tabella` arriva dopo.
+   * `registro`: una pagina a sé (persone, aziende…), con ricerca, filtri e tabella. `tabella` arriva dopo.
    */
-  tipo: z.enum(["kanban", "tabella", "roadmap"]).default("kanban"),
+  tipo: z.enum(["kanban", "tabella", "roadmap", "registro"]).default("kanban"),
   /** I tipi di oggetto che la vista mostra. */
   di: globs,
   /** Filtro: `campo~testo` (contiene, anche dentro una lista) o `campo=valore` (uguale). */
   dove: z.string().optional(),
   /** Il campo che fa le colonne; di default lo stato. */
   colonne: z.string().default("stato"),
+  /** `registro`: i campi da mostrare come colonne, nell'ordine. Di default i primi del registro. */
+  campi: z.array(z.string()).optional(),
+  /** `registro`: i campi per cui filtrare. Di default quelli con pochi valori diversi. */
+  filtri: z.array(z.string()).optional(),
 });
 export type Vista = z.infer<typeof VistaSchema>;
 

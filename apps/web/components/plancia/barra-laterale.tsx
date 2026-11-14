@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CalendarCheck,
+  Contact,
   FileText,
   KanbanSquare,
   Milestone,
@@ -27,7 +28,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
-/** Voce attiva: fondo neutro e un filo viola a sinistra. */
+/** Voce attiva: fondo neutro e un filo nero a sinistra. */
 const ATTIVA = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
 
 const SEZIONI = [
@@ -55,9 +56,25 @@ const SEZIONI = [
   },
 ];
 
-export function BarraLaterale({ ws, nomeWorkspace, repo, utente }: { ws: string; nomeWorkspace: string; repo: string; utente: string }) {
+export function BarraLaterale({
+  ws,
+  nomeWorkspace,
+  repo,
+  utente,
+  registri,
+}: {
+  ws: string;
+  nomeWorkspace: string;
+  repo: string;
+  utente: string;
+  /** Le viste `registro` dello schema (Persone, Aziende…): una voce ciascuna. */
+  registri: { nome: string; slug: string }[];
+}) {
   const percorso = usePathname();
   const base = `/w/${ws}`;
+  const sezioni = registri.length
+    ? [...SEZIONI.slice(0, 2), { etichetta: "Registri", voci: registri.map((r) => ({ href: `registri/${r.slug}`, nome: r.nome, icona: Contact })) }, ...SEZIONI.slice(2)]
+    : SEZIONI;
   const attiva = (href: string) => (href === "" ? percorso === base : percorso === `${base}/${href}` || percorso.startsWith(`${base}/${href}/`));
 
   return (
@@ -72,7 +89,7 @@ export function BarraLaterale({ ws, nomeWorkspace, repo, utente }: { ws: string;
         </Link>
       </SidebarHeader>
       <SidebarContent className="px-2">
-        {SEZIONI.map((s) => (
+        {sezioni.map((s) => (
           <SidebarGroup key={s.etichetta}>
             <SidebarGroupLabel className="font-mono text-[0.65rem] tracking-wider uppercase">{s.etichetta}</SidebarGroupLabel>
             <SidebarGroupContent>

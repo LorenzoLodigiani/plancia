@@ -160,11 +160,13 @@ describe("commit e viste", () => {
     expect(c.rows).toEqual([{ messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] }]);
     const v = await db.query<{ viste: unknown[] }>("select viste from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
     expect(v.rows[0]!.viste).toEqual(indice.viste);
-    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro", "Roadmap prodotto"]);
+    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro", "Roadmap prodotto", "Contatti", "Clienti"]);
     const e = await db.query<{ etichette: unknown }>("select etichette from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
     expect(e.rows[0]!.etichette).toEqual(indice.etichette);
     const s = await db.query<{ sezione: string | null }>("select sezione from public.oggetto where workspace_id = $1 and chiave = 'fase-prodotto:2.1'", [ws1]);
     expect(s.rows[0]!.sezione).toBe("Furgone");
+    const a = await db.query<{ altrove: { percorso: string }[] }>("select altrove from public.oggetto where workspace_id = $1 and chiave = 'contatto:giulia-bianchi-pedali-veloci'", [ws1]);
+    expect(a.rows[0]!.altrove.map((x) => x.percorso)).toEqual(["contatti/sponsor.md"]);
   });
 
   it("i commit si leggono solo con l'accesso al workspace", async () => {

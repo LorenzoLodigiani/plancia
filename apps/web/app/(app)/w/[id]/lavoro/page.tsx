@@ -6,7 +6,7 @@ import { Intestazione, Vuoto } from "@/components/plancia/pagina";
 import { BadgeStato } from "@/components/plancia/stato";
 import { nomeTipo } from "@/components/plancia/tipo";
 import { TIPO } from "@/lib/convenzioni";
-import { fonte } from "@/lib/dati";
+import { fonte, ultimaDi } from "@/lib/dati";
 import { colonne, distinti, filtra, oggettiDiLavoro, soddisfa } from "@/lib/lavoro";
 import { persone } from "@/lib/vista";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
   const { id } = await params;
   const sp = await searchParams;
   const f = await fonte();
-  const [oggetti, ultima] = await Promise.all([f.oggetti(id), f.ultimaIndicizzazione(id)]);
+  const [oggetti, ultima] = await Promise.all([f.oggetti(id), ultimaDi(id)]);
 
   // Le viste kanban dichiarate nello schema del progetto; ?vista=<n> ne sceglie una.
   const viste = (ultima?.viste ?? []).filter((v) => v.tipo === "kanban");

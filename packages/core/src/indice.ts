@@ -1,9 +1,9 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
-import { leggiOggetti, type OggettoLetto } from "./formati.ts";
+import { idDalTitolo, leggiOggetti, testoNudo, type OggettoLetto } from "./formati.ts";
 import { leggiMarkdown, type MarkdownLetto } from "./markdown.ts";
-import type { Diagnosi, Documento, Indice, Legame, Oggetto } from "./modello.ts";
-import { compila, type Schema } from "./schema.ts";
+import type { Diagnosi, Documento, Indice, Legame, Oggetto, Posizione } from "./modello.ts";
+import { compila, type Schema, type TipoConfig } from "./schema.ts";
 import type { Sorgente } from "./sorgente.ts";
 
 const MARKDOWN = /\.md$/i;
@@ -71,6 +71,8 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     for (const t of tipi) if (t.fonte(p)) grezzi.push(...leggiOggetti(t.nome, t.cfg, p, letto));
   }
 
+  const unite = unisciRegistri(grezzi, schema, tipi, diagnostica);
+
   // Lo stesso ID ripetuto nello stesso tipo e nello stesso file (una decisione presa e poi riaperta):
   // una riga è quella corrente, le altre sono superate da lei. Tra file diversi invece resta ambiguo.
   const correnteDi = new Map<OggettoLetto, OggettoLetto>();
@@ -99,6 +101,7 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
   const chiaviUsate = new Set<string>();
   const rientri = new Map<string, number>();
   for (const g of grezzi) {
+    if (unite.secondarie.has(g)) continue;
     const { rientro, ...resto } = g;
     const conPosizione = `${g.tipo}:${g.id}@${g.percorso}#${g.riga}`;
     // Un record senza ID è il suo file: il percorso è già una chiave stabile.
@@ -124,7 +127,8 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     chiaviUsate.add(chiave);
     chiaveDi.set(g, chiave);
     rientri.set(chiave, rientro);
-    oggetti.push({ chiave, ...resto, area: areaDi(g.percorso) });
+    const altrove = unite.altrove.get(g);
+    oggetti.push({ chiave, ...resto, area: areaDi(g.percorso), ...(altrove ? { altrove } : {}) });
   }
   for (const t of tipi) {
     const senza = oggetti.filter((o) => o.tipo === t.nome && !o.id).length;
@@ -140,11 +144,19 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
   for (const o of oggetti) if (o.id && !superate.has(o.chiave)) perId.set(o.id, [...(perId.get(o.id) ?? []), o]);
   const perFile = new Map<string, Oggetto[]>();
   for (const o of oggetti) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
+  // Le righe che occupa ogni oggetto, file per file: per un registro unito anche le righe negli altri file.
+  type Spazio = { chiave: string; id: string | null; riga: number; rigaFine: number };
+  const spazi = new Map<string, Spazio[]>();
+  const occupa = (p: string, x: Spazio) => spazi.set(p, [...(spazi.get(p) ?? []), x]);
+  for (const o of oggetti) {
+    occupa(o.percorso, o);
+    for (const a of o.altrove ?? []) occupa(a.percorso, { chiave: o.chiave, id: o.id, riga: a.riga, rigaFine: a.rigaFine });
+  }
 
   /** L'oggetto più interno che contiene la riga, altrimenti il documento. */
   const titolareDi = (p: string, riga: number): { chiave: string; id: string | null } => {
-    let migliore: Oggetto | undefined;
-    for (const o of perFile.get(p) ?? []) {
+    let migliore: Spazio | undefined;
+    for (const o of spazi.get(p) ?? []) {
       if (o.riga <= riga && riga <= o.rigaFine && (!migliore || o.riga >= migliore.riga)) migliore = o;
     }
     return migliore ? { chiave: migliore.chiave, id: migliore.id } : { chiave: `doc:${p}`, id: null };
@@ -180,6 +192,11 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
     }
   }
 
+  // Un registro unito sta anche negli altri file: anche quei documenti lo contengono.
+  for (const o of oggetti) {
+    for (const a of o.altrove ?? []) aggiungi({ da: `doc:${a.percorso}`, a: o.chiave, tipo: "contiene", percorso: a.percorso, riga: a.riga, risolto: true });
+  }
+
   // sostituisce, derivato: la riga corrente sostituisce quelle superate con lo stesso ID
   for (const [vecchia, corrente] of correnteDi) {
     aggiungi({ da: chiaveDi.get(corrente)!, a: chiaveDi.get(vecchia)!, tipo: "sostituisce", percorso: corrente.percorso, riga: corrente.riga, risolto: true });
@@ -211,6 +228,20 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
           const titolare = titolareDi(p, i + 1);
           if (titolare.id === id) continue;
           aggiungi({ da: titolare.chiave, ...risolvi(id), tipo: "cita", percorso: p, riga: i + 1 });
+        }
+      });
+    }
+  }
+
+  // cita, per nome: i titoli degli oggetti dei registri ("Ana Ferri", "Acme SpA") scritti nel testo
+  const nomi = nomiCitabili(oggetti.filter((o) => schema.tipi[o.tipo]?.registro && o.id && !superate.has(o.chiave)));
+  if (nomi.re) {
+    for (const [p, letto] of letti) {
+      letto.righeTesto.forEach((linea, i) => {
+        for (const m of linea.matchAll(nomi.re!)) {
+          const a = nomi.chiavi.get(m[0].replace(/\s+/g, " ").toLocaleLowerCase("it"));
+          if (!a) continue;
+          aggiungi({ da: titolareDi(p, i + 1).chiave, a, tipo: "cita", percorso: p, riga: i + 1, risolto: true });
         }
       });
     }
@@ -254,6 +285,89 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
       .map(([nome, t]) => [nome, { singolare: t.etichetta!, plurale: t.plurale ?? t.etichetta! }]),
   );
   return { progetto: schema.progetto, etichette, documenti, oggetti, legami, diagnostica, viste: schema.viste };
+}
+
+/**
+ * Registri: dà l'ID dal titolo alle righe che non ne hanno uno (se il titolo è unico nel file) e unisce
+ * le righe dello stesso oggetto in file diversi. Vale la prima secondo l'ordine di `fonte`; le altre
+ * finiscono in `altrove`, ognuna con i suoi campi. Lo stato, se manca, viene dalle altre.
+ */
+function unisciRegistri(
+  grezzi: OggettoLetto[],
+  schema: Schema,
+  tipi: { nome: string; cfg: TipoConfig; fonte: (p: string) => boolean }[],
+  diagnostica: Diagnosi[],
+): { secondarie: Set<OggettoLetto>; altrove: Map<OggettoLetto, Posizione[]> } {
+  const secondarie = new Set<OggettoLetto>();
+  const altrove = new Map<OggettoLetto, Posizione[]>();
+  const registro = (g: OggettoLetto) => schema.tipi[g.tipo]?.registro === true;
+
+  const perFile = new Map<string, OggettoLetto[]>();
+  for (const g of grezzi) {
+    if (!registro(g) || g.id) continue;
+    const id = idDalTitolo(g.titolo);
+    if (!id) continue;
+    const k = `${g.tipo}|${g.percorso}|${id}`;
+    perFile.set(k, [...(perFile.get(k) ?? []), g]);
+  }
+  // Due righe "Da trovare" nello stesso file non sono la stessa persona: restano senza ID.
+  for (const [k, lista] of perFile) if (lista.length === 1) lista[0]!.id = k.split("|")[2]!;
+
+  const ordine = (g: OggettoLetto) => {
+    const fonti = tipi.find((t) => t.nome === g.tipo)?.cfg.fonte ?? [];
+    const i = fonti.findIndex((f) => picomatch(f, { dot: true })(g.percorso));
+    return i < 0 ? fonti.length : i;
+  };
+  const gruppi = new Map<string, OggettoLetto[]>();
+  for (const g of grezzi) if (registro(g) && g.id) gruppi.set(`${g.tipo}|${g.id}`, [...(gruppi.get(`${g.tipo}|${g.id}`) ?? []), g]);
+  for (const gruppo of gruppi.values()) {
+    const file = new Set(gruppo.map((g) => g.percorso));
+    // Solo una riga per file: le ripetizioni nello stesso file sono storia (vedi "id-superato").
+    if (file.size < 2 || file.size !== gruppo.length) continue;
+    gruppo.sort((a, b) => ordine(a) - ordine(b) || a.percorso.localeCompare(b.percorso));
+    const [prima, ...altre] = gruppo as [OggettoLetto, ...OggettoLetto[]];
+    for (const g of altre) {
+      secondarie.add(g);
+      if (!prima.stato && g.stato) prima.stato = g.stato;
+    }
+    altrove.set(
+      prima,
+      altre.map((g) => ({ percorso: g.percorso, riga: g.riga, rigaFine: g.rigaFine, sezione: g.sezione, campi: g.campi })),
+    );
+    diagnostica.push({
+      livello: "info",
+      codice: "registro-unito",
+      messaggio: `${testoNudo(prima.titolo)}: una scheda per ${gruppo.length} righe (${gruppo.map((g) => `${g.percorso}:${g.riga}`).join(", ")})`,
+      percorso: prima.percorso,
+      riga: prima.riga,
+    });
+  }
+  return { secondarie, altrove };
+}
+
+/**
+ * I nomi con cui un oggetto di registro si riconosce nel testo: il titolo e, se ha una parentesi,
+ * il titolo senza ("Lisa di Sevo (Prana)" → anche "Lisa di Sevo"). Un nome di due oggetti non vale.
+ */
+function nomiCitabili(oggetti: Oggetto[]): { re: RegExp | null; chiavi: Map<string, string> } {
+  const chiavi = new Map<string, string>();
+  const doppi = new Set<string>();
+  for (const o of oggetti) {
+    const titolo = testoNudo(o.titolo);
+    const varianti = new Set([titolo, titolo.replace(/\s*\([^)]*\)\s*/g, " ").trim()]);
+    for (const v of varianti) {
+      if ((v.match(/\p{L}/gu)?.length ?? 0) < 4) continue;
+      const k = v.replace(/\s+/g, " ").toLocaleLowerCase("it");
+      if (chiavi.has(k) && chiavi.get(k) !== o.chiave) doppi.add(k);
+      chiavi.set(k, o.chiave);
+    }
+  }
+  for (const d of doppi) chiavi.delete(d);
+  if (chiavi.size === 0) return { re: null, chiavi };
+  const alternative = [...chiavi.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"));
+  return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternative.join("|")})(?![\\p{L}\\p{N}])`, "giu"), chiavi };
 }
 
 /**

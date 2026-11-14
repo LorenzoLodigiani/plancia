@@ -3,7 +3,7 @@ import { Clock, FileText, GitCommitHorizontal, Link2, Shapes } from "lucide-reac
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { fonte } from "@/lib/dati";
+import { fonte, ultimaDi } from "@/lib/dati";
 import { hrefDocumento } from "@/lib/percorsi";
 
 export const metadata = { title: "Indice · Plancia" };
@@ -22,7 +22,7 @@ const SPIEGAZIONI: Record<string, string> = {
 export default async function Indice({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await fonte();
-  const [ws, ultima, documenti] = await Promise.all([f.workspace(id), f.ultimaIndicizzazione(id), f.documenti(id)]);
+  const [ws, ultima, documenti] = await Promise.all([f.workspace(id), ultimaDi(id), f.documenti(id)]);
   const github = ws && !ws.repo.startsWith("anteprima/") ? `https://github.com/${ws.repo}` : null;
   const indicizzati = new Set(documenti.map((d) => d.percorso));
 

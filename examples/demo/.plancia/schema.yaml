@@ -6,7 +6,7 @@ escludi: ["archivio/**", "**/*.pdf"]
 aree:
   lavoro: "lavoro/**"
   prodotto: "prodotto/**"
-  persone: "persone/**"
+  persone: ["persone/**", "contatti/**"]
 tipi:
   task:
     fonte: lavoro/todo.md
@@ -29,6 +29,23 @@ tipi:
     fonte: "persone/*.md"
     formato: file-per-record
     campi: [ruoli, organizzazione, stadio, prossimo_passo, task]
+  contatto:
+    fonte: [contatti/persone.md, contatti/sponsor.md]
+    formato: tabella
+    registro: true
+    titolo: Nome
+    stato_da: Stadio
+    etichetta: Contatto
+    plurale: Contatti
+  cliente:
+    fonte: contatti/clienti.md
+    formato: tabella
+    registro: true
+    titolo: Cliente
+    tabelle: [Clienti]
+    stato_da: Stadio
+    etichetta: Cliente
+    plurale: Clienti
   log:
     fonte: "log/*.md"
     formato: documento
@@ -37,3 +54,5 @@ viste:
   - { nome: Fornitori, tipo: kanban, di: persona, dove: "ruoli~fornitore", colonne: stadio }
   - { nome: Lavoro, tipo: kanban, di: [task, fase-prodotto], colonne: stato }
   - { nome: Roadmap prodotto, tipo: roadmap, di: fase-prodotto }
+  - { nome: Contatti, tipo: registro, di: contatto, filtri: [categoria, stadio] }
+  - { nome: Clienti, tipo: registro, di: cliente, campi: [settore, referente, via, prossimo_passo] }

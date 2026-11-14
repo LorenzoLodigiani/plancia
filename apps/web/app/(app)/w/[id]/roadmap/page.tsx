@@ -8,7 +8,7 @@ import { GruppoQuadretti, Quadretto } from "@/components/plancia/quadretti";
 import { ListaGruppi } from "@/components/plancia/raggio";
 import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { nomeTipo } from "@/components/plancia/tipo";
-import { fonte } from "@/lib/dati";
+import { fonte, ultimaDi } from "@/lib/dati";
 import { senzaPrefissoId, testoPiano } from "@/lib/lavoro";
 import { categoria as categoriaDi, COLORE_CATEGORIA, contaStati, NOME_CATEGORIA } from "@/lib/oggi";
 import { hrefDocumento, hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
@@ -32,7 +32,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   const { id } = await params;
   const cerca = await searchParams;
   const f = await fonte();
-  const [ultima, oggetti, documenti, legami] = await Promise.all([f.ultimaIndicizzazione(id), f.oggetti(id), f.documenti(id), f.legami(id)]);
+  const [ultima, oggetti, documenti, legami] = await Promise.all([ultimaDi(id), f.oggetti(id), f.documenti(id), f.legami(id)]);
   const viste = (ultima?.viste ?? []).filter((v) => v.tipo === "roadmap");
 
   if (viste.length === 0) {

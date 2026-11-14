@@ -80,18 +80,23 @@ function leggiTabelle(tipo: string, cfg: TipoConfig, percorso: string, letto: Ma
   const reId = cfg.id ? compila(cfg.id) : null;
   const sezioni = cfg.sezioni ? Object.entries(cfg.sezioni).map(([k, v]) => [normalizza(k), v] as const) : null;
   const colonnaTitolo = cfg.titolo ? chiaveCampo(cfg.titolo) : null;
+  const colonnaStato = chiaveCampo(cfg.stato_da ?? "stato");
+  const solo = cfg.tabelle?.map(normalizza);
   const trovati: OggettoLetto[] = [];
 
   for (const t of letto.tabelle) {
+    if (solo && !solo.some((k) => senzaSimboli(normalizza(t.sezione ?? "")).startsWith(k))) continue;
+    const colonne = t.colonne.map(chiaveCampo);
+    // Una tabella senza la colonna del titolo non è di questo tipo (per esempio un riepilogo nello stesso file).
+    if (colonnaTitolo && !colonne.includes(colonnaTitolo)) continue;
     let statoSezione: string | null = null;
     if (sezioni) {
       // Le intestazioni possono cominciare con un'emoji ("⛔ Serve da te"): la salto.
-      const s = normalizza(t.sezione ?? "").replace(/^[^\p{L}\p{N}]+/u, "");
+      const s = senzaSimboli(normalizza(t.sezione ?? ""));
       const hit = sezioni.find(([k]) => s.startsWith(k));
       if (!hit) continue;
       statoSezione = hit[1];
     }
-    const colonne = t.colonne.map(chiaveCampo);
     for (const r of t.righe) {
       const campi: Record<string, unknown> = {};
       colonne.forEach((c, i) => {
@@ -108,7 +113,7 @@ function leggiTabelle(tipo: string, cfg: TipoConfig, percorso: string, letto: Ma
         tipo,
         id,
         titolo: titolo as string,
-        stato: statoDa(campi["stato"], cfg) ?? statoSezione,
+        stato: statoDa(campi[colonnaStato], cfg) ?? statoSezione,
         campi,
         percorso,
         riga: r.riga,
@@ -151,7 +156,7 @@ function leggiRecord(tipo: string, cfg: TipoConfig, percorso: string, letto: Mar
     tipo,
     id: campi["id"] !== undefined && campi["id"] !== null ? String(campi["id"]) : null,
     titolo: (titolo as string | undefined) ?? nomeFile,
-    stato: statoDa(campi["stato"], cfg),
+    stato: statoDa(campi[cfg.stato_da ?? "stato"], cfg),
     campi,
     percorso,
     riga: 1,
@@ -174,6 +179,25 @@ export function chiaveCampo(s: string): string {
   return normalizza(s).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 }
 
-function normalizza(s: string): string {
+/** Le intestazioni possono cominciare con un'emoji ("⛔ Serve da te"): la salto. */
+const senzaSimboli = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, "");
+
+/** Il testo di una cella senza sintassi Markdown: `[Nome](url)` → "Nome", niente asterischi né backtick. */
+export function testoNudo(s: string): string {
+  return s
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`~]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "Ana Ferri" → "ana-ferri": l'ID di un registro quando la riga non ne ha uno. */
+export function idDalTitolo(titolo: string): string {
+  return normalizza(testoNudo(titolo))
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function normalizza(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }

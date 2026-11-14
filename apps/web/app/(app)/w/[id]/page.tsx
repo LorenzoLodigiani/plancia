@@ -8,7 +8,7 @@ import { IconaTipo } from "@/components/plancia/tipo";
 import { Carico, CifraRiga, contaSottoVoci, GraficoAttivita, GrigliaFasi, infoQuadretto, Legenda, LineaScadenze, senzaStatoInCoda, StatoTipo } from "@/components/plancia/oggi";
 import { nomeTipo } from "@/components/plancia/tipo";
 import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
-import { fonte } from "@/lib/dati";
+import { fonte, ultimaDi } from "@/lib/dati";
 import { attivitaPerGiorno, caricoPerOwner, colonneScadenze, contaStati } from "@/lib/oggi";
 import { hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
 import { richiediSessione } from "@/lib/supabase";
@@ -66,7 +66,7 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
     f.oggetti(id),
     f.documenti(id),
     f.legami(id),
-    f.ultimaIndicizzazione(id),
+    ultimaDi(id),
     f.commit(id, new Date(oggi.getTime() - GIORNI_ATTIVITA * 86_400_000)),
   ]);
   // Da ieri a mezzanotte; se non è cambiato niente, gli ultimi cinque per non lasciare il vuoto.

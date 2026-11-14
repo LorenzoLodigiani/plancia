@@ -53,8 +53,11 @@ export interface Fonte {
 
 export const fonte = cache(async (): Promise<Fonte> => (anteprimaAttiva() ? fonteAnteprima() : fonteSupabase()));
 
+/** L'ultima indicizzazione, una volta per richiesta: la chiedono il layout, le pagine e i componenti. */
+export const ultimaDi = cache(async (ws: string) => (await fonte()).ultimaIndicizzazione(ws));
+
 /** Le etichette dei tipi del workspace, una volta per richiesta: i componenti server le chiedono da soli. */
-export const etichetteDi = cache(async (ws: string): Promise<Etichette> => (await (await fonte()).ultimaIndicizzazione(ws))?.etichette ?? {});
+export const etichetteDi = cache(async (ws: string): Promise<Etichette> => (await ultimaDi(ws))?.etichette ?? {});
 
 // ---------------------------------------------------------------- Supabase
 
@@ -110,7 +113,7 @@ async function fonteSupabase(): Promise<Fonte> {
     },
     async oggetti(id) {
       const righe = await tutte<RigaOggetto>((da, a) =>
-        db.from("oggetto").select("chiave, tipo, id, titolo, stato, campi, percorso, riga, riga_fine, area, sezione").eq("workspace_id", id).order("percorso").order("riga").range(da, a),
+        db.from("oggetto").select("chiave, tipo, id, titolo, stato, campi, percorso, riga, riga_fine, area, sezione, altrove").eq("workspace_id", id).order("percorso").order("riga").range(da, a),
       );
       return righe.map(daRigaOggetto);
     },

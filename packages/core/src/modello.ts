@@ -37,6 +37,17 @@ export interface Oggetto {
   area: string | null;
   /** L'intestazione o il paragrafo in grassetto più vicino sopra l'oggetto (null per i file-per-record). */
   sezione: string | null;
+  /** Registri: le altre righe, in altri file, che descrivono lo stesso oggetto (la persona anche tra gli investitori). */
+  altrove?: Posizione[];
+}
+
+/** Un'altra riga dello stesso oggetto, con i suoi campi. */
+export interface Posizione {
+  percorso: string;
+  riga: number;
+  rigaFine: number;
+  sezione: string | null;
+  campi: Record<string, unknown>;
 }
 
 export const TIPI_LEGAME = ["link", "cita", "campo", "contiene", "sostituisce"] as const;
@@ -63,7 +74,8 @@ export type CodiceDiagnosi =
   | "fonte-vuota"
   | "fonte-non-indicizzata"
   | "yaml-non-valido"
-  | "oggetto-senza-id";
+  | "oggetto-senza-id"
+  | "registro-unito";
 
 export interface Diagnosi {
   livello: "errore" | "avviso" | "info";
@@ -87,10 +99,12 @@ export interface Commit {
 /** Una vista dichiarata nello schema (per esempio un kanban): l'app la riceve con l'indice. */
 export interface VistaIndice {
   nome: string;
-  tipo: "kanban" | "tabella" | "roadmap";
+  tipo: "kanban" | "tabella" | "roadmap" | "registro";
   di: string[];
   dove?: string;
   colonne: string;
+  campi?: string[];
+  filtri?: string[];
 }
 
 /** Come mostrare il nome di un tipo, se lo schema lo dice. */

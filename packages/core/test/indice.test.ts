@@ -148,3 +148,49 @@ describe("link", () => {
     expect(risolviLink("b.md", "../fuori.md")).toBeNull();
   });
 });
+
+describe("registri", () => {
+  it("dà l'ID dal titolo, ma non a due righe con lo stesso titolo nello stesso file", () => {
+    expect(oggetto("contatto:paolo-neri")).toMatchObject({ id: "paolo-neri", titolo: "Paolo Neri", campi: { categoria: "cliente" } });
+    const daTrovare = ix.oggetti.filter((o) => o.tipo === "contatto" && o.titolo === "Da trovare");
+    expect(daTrovare.map((o) => [o.id, o.chiave])).toEqual([
+      [null, "contatto:contatti/persone.md#8"],
+      [null, "contatto:contatti/persone.md#9"],
+    ]);
+  });
+
+  it("legge solo le tabelle dichiarate e lo stato dalla colonna indicata", () => {
+    expect(ix.oggetti.filter((o) => o.tipo === "cliente").map((o) => [o.chiave, o.stato])).toEqual([
+      ["cliente:bar-centrale", "preventivo"],
+      ["cliente:scuola-media-verdi", "contatto"],
+    ]);
+  });
+
+  it("unisce le righe dello stesso oggetto in file diversi: la prima fonte vale, ogni riga tiene i suoi campi", () => {
+    const g = oggetto("contatto:giulia-bianchi-pedali-veloci")!;
+    expect(g).toMatchObject({ percorso: "contatti/persone.md", stato: "contatto", campi: { categoria: "partner", prossimo_passo: "Presentata da Paolo Neri" } });
+    expect(g.campi["tipo"]).toBeUndefined();
+    expect(g.altrove).toEqual([expect.objectContaining({ percorso: "contatti/sponsor.md", riga: 5, campi: expect.objectContaining({ tipo: "sponsor" }) })]);
+    expect(ix.oggetti.filter((o) => o.titolo.startsWith("Giulia"))).toHaveLength(1);
+    expect(diagnosi("registro-unito")).toHaveLength(1);
+    expect(legami("contiene").some((l) => l.da === "doc:contatti/sponsor.md" && l.a === g.chiave)).toBe(true);
+    // Le citazioni nella riga dell'altro file partono dall'oggetto unito.
+    expect(legami("cita", g.chiave).map((l) => l.a)).toContain("task:T3");
+  });
+
+  it("riconosce i nomi nel testo, anche senza la parentesi, e collega i registri tra loro", () => {
+    const da = (a: string) => legami("cita").filter((l) => l.a === a).map((l) => l.da);
+    expect(da("contatto:paolo-neri")).toEqual(expect.arrayContaining(["cliente:bar-centrale", "contatto:giulia-bianchi-pedali-veloci", "doc:log/2026-11-10.md"]));
+    expect(da("cliente:bar-centrale")).toEqual(expect.arrayContaining(["contatto:paolo-neri", "doc:log/2026-11-10.md"]));
+    // La tabella "Note dalle visite" non è un registro, ma il nome citato lì porta al cliente.
+    expect(legami("cita").some((l) => l.a === "cliente:bar-centrale" && l.riga === 23)).toBe(true);
+    expect(legami("cita").every((l) => l.da !== l.a)).toBe(true);
+  });
+
+  it("porta le viste registro con campi e filtri", () => {
+    expect(ix.viste.filter((v) => v.tipo === "registro")).toEqual([
+      expect.objectContaining({ nome: "Contatti", di: ["contatto"], filtri: ["categoria", "stadio"] }),
+      expect.objectContaining({ nome: "Clienti", di: ["cliente"], campi: ["settore", "referente", "via", "prossimo_passo"] }),
+    ]);
+  });
+});

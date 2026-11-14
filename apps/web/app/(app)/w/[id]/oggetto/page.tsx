@@ -141,6 +141,25 @@ export default async function SchedaOggetto({ params, searchParams }: { params: 
             </CardContent>
           </Card>
 
+          {(oggetto.altrove ?? []).map((a) => (
+            <Card key={`${a.percorso}#${a.riga}`}>
+              <CardHeader>
+                <CardTitle>Anche in</CardTitle>
+                <CardDescription>
+                  <Link href={hrefDocumento(id, a.percorso)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-foreground">
+                    <FileText className="size-3.5 shrink-0" aria-hidden />
+                    <span className="truncate font-mono text-xs">{a.percorso}</span>
+                  </Link>{" "}
+                  · riga {a.riga}
+                  {a.sezione ? ` · ${a.sezione}` : ""}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CampiOggetto ws={id} campi={a.campi} titolo={oggetto.titolo} idChiave={idChiave} />
+              </CardContent>
+            </Card>
+          ))}
+
           <Card>
             <CardHeader>
               <CardTitle>Cita</CardTitle>

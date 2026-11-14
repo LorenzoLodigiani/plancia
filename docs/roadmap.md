@@ -40,15 +40,24 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [~] Collegare Project A: collegata una copia di prova privata (`project-a-test`, commit df7096e) con workspace "Project A (test)". Il repo vero resta intatto; per collegarlo bastano schema, workflow e segreti, quando Lorenzo lo decide
 - [ ] 2 settimane di uso reale
 
+## Registri e storico
+
+Deciso il 14/11: persone e aziende in pagine proprie, interconnesse con tutto; lo storico come il calendario dei contributi di GitHub.
+
+- [X] Registri in sola lettura: tipo `registro` (ID dal nome, righe unite tra file, citazioni per nome), viste `registro` con ricerca, filtri e collegati
+- [ ] Calendario dei contributi: un quadretto per giorno, attività chiuse ricostruite da git
+
 ## V1, si modifica
 
-- [ ] Decidere l'identità stabile degli oggetti senza ID (Domande aperte 4)
+- [ ] Tutto ha un ID (deciso il 14/11): ID scritti nel repo per gli oggetti che non ce l'hanno, con un commit mostrato prima, e la regola nel CLAUDE.md del progetto
 - [ ] Registri di Project A a un file per record
 - [ ] GitHub App con solo i contenuti in lettura e scrittura, installata repo per repo
 - [ ] Modifica di un campo (`core`) e commit con l'autore di chi modifica
 - [ ] Conflitti a livello di campo
 - [ ] Note per l'agente in `.plancia/inbox/`
 - [ ] Delega delle task, stato "da approvare", coda Da approvare con le proposte in `.plancia/proposte/`
+
+- [ ] Integrazioni nella web app (deciso il 14/11): mail e registrazioni delle call (Gmail, Granola…) riconciliate con persone, aziende e documenti; ogni cosa che ne esce è un commit nel repo. La Plancia può diventare anche CRM e pipeline
 
 ## V2, cruscotto e agente
 
