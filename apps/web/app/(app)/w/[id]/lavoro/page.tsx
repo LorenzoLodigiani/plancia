@@ -5,7 +5,7 @@ import { Filtri } from "@/components/plancia/lavoro-filtri";
 import { Intestazione, Vuoto } from "@/components/plancia/pagina";
 import { BadgeStato } from "@/components/plancia/stato";
 import { nomeTipo } from "@/components/plancia/tipo";
-import { TIPO } from "@/lib/convenzioni";
+import { ruoloDi } from "@/lib/convenzioni";
 import { fonte, ultimaDi } from "@/lib/dati";
 import { colonne, distinti, filtra, oggettiDiLavoro, soddisfa } from "@/lib/lavoro";
 import { persone } from "@/lib/vista";
@@ -20,17 +20,18 @@ export default async function Lavoro({ params, searchParams }: { params: Promise
   const sp = await searchParams;
   const f = await fonte();
   const [oggetti, ultima] = await Promise.all([f.oggetti(id), ultimaDi(id)]);
+  const ruolo = (tipo: string) => ruoloDi(tipo, ultima?.ruoli);
 
   // Le viste kanban dichiarate nello schema del progetto; ?vista=<n> ne sceglie una.
   const viste = (ultima?.viste ?? []).filter((v) => v.tipo === "kanban");
   const vista = sp.vista !== undefined ? (viste[Number(sp.vista)] ?? null) : null;
   const tutti = vista
     ? oggetti.filter((o) => vista.di.includes(o.tipo) && soddisfa(o, vista.dove))
-    : oggettiDiLavoro(oggetti, [TIPO.decisione, TIPO.bloccante]);
+    : oggettiDiLavoro(oggetti, (t) => ruolo(t) === "decisione" || ruolo(t) === "bloccante");
 
   const tipi = distinti(tutti.map((o) => o.tipo));
-  // Di default le task, se il progetto ne ha; "tutti" toglie il filtro. Dentro una vista decide la vista.
-  const tipo = vista || sp.tipo === "tutti" ? null : (sp.tipo ?? (tipi.includes(TIPO.task) ? TIPO.task : null));
+  // Di default il primo tipo con ruolo task, se il progetto ne ha; "tutti" toglie il filtro. Dentro una vista decide la vista.
+  const tipo = vista || sp.tipo === "tutti" ? null : (sp.tipo ?? tipi.find((t) => ruolo(t) === "task") ?? null);
   const perTipo = filtra(tutti, { tipo, owner: null, area: null });
   const owners = distinti(perTipo.flatMap((o) => persone(o.campi["owner"])));
   const aree = distinti(perTipo.map((o) => o.area));

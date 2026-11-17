@@ -47,6 +47,16 @@ Deciso il 14/11: persone e aziende in pagine proprie, interconnesse con tutto; l
 - [X] Registri in sola lettura: tipo `registro` (ID dal nome, righe unite tra file, citazioni per nome), viste `registro` con ricerca, filtri e collegati
 - [ ] Calendario dei contributi: un quadretto per giorno, attività chiuse ricostruite da git
 
+## Più progetti
+
+- [x] Panoramica di tutti i progetti in `/`: stato delle task, blocchi, scadenze, decisioni, progetti fermi, "da guardare" tutti insieme
+- [x] Categoria del progetto nello schema (`categoria:`) e filtro per categoria
+- [x] Ruolo dei tipi nello schema (`ruolo: task | decisione | bloccante`), usato da Oggi, Lavoro, Decisioni e panoramica
+- [x] Sintesi calcolata con l'indice (`indicizzazione.sintesi`): la panoramica non legge gli oggetti
+- [x] Selettore del progetto nella barra laterale, che resta nella stessa sezione
+- [ ] Script `collega` che crea workspace, accesso e token in un colpo e stampa i segreti
+- [ ] "Le tue task" di tutti i progetti nella panoramica
+
 ## V1, si modifica
 
 - [ ] Tutto ha un ID (deciso il 14/11): ID scritti nel repo per gli oggetti che non ce l'hanno, con un commit mostrato prima, e la regola nel CLAUDE.md del progetto

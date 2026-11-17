@@ -27,17 +27,17 @@ describe("lavoro", () => {
   ];
 
   it("tiene solo gli oggetti con stato, esclusi i tipi indicati", () => {
-    expect(oggettiDiLavoro(lista, ["decisione"]).map((x) => x.chiave)).toEqual(["task:T1", "task:T2", "task:T3", "fase:1"]);
+    expect(oggettiDiLavoro(lista, (t) => t === "decisione").map((x) => x.chiave)).toEqual(["task:T1", "task:T2", "task:T3", "fase:1"]);
   });
 
   it("filtra per tipo, owner e area", () => {
-    const l = oggettiDiLavoro(lista, ["decisione"]);
+    const l = oggettiDiLavoro(lista, (t) => t === "decisione");
     expect(filtra(l, { tipo: "task", owner: "lorenzo", area: null }).map((x) => x.chiave)).toEqual(["task:T1", "task:T3"]);
     expect(filtra(l, { tipo: null, owner: null, area: "prodotto" }).map((x) => x.chiave)).toEqual(["fase:1"]);
   });
 
   it("ordina le colonne per stato e segna quelle chiuse", () => {
-    const c = colonne(oggettiDiLavoro(lista, ["decisione"]));
+    const c = colonne(oggettiDiLavoro(lista, (t) => t === "decisione"));
     expect(c.map((x) => [x.stato, x.chiusa, x.oggetti.length])).toEqual([
       ["da fare", false, 1],
       ["in corso", false, 1],

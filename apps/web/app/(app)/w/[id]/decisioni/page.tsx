@@ -4,8 +4,8 @@ import { CircleDot, History, Quote, Scale } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RigaDecisione } from "@/components/plancia/decisioni-riga";
 import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { statoAperto, TIPO } from "@/lib/convenzioni";
-import { fonte } from "@/lib/dati";
+import { ruoloDi, statoAperto } from "@/lib/convenzioni";
+import { fonte, ruoliDi } from "@/lib/dati";
 import { senzaPrefissoId, sostituzioni, testoPiano } from "@/lib/lavoro";
 import { hrefOggetto } from "@/lib/percorsi";
 import { contaCitazioni } from "@/lib/vista";
@@ -22,9 +22,9 @@ function recentiPrima(a: Oggetto, b: Oggetto): number {
 export default async function Decisioni({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const f = await fonte();
-  const [oggetti, legami] = await Promise.all([f.oggetti(id), f.legami(id)]);
+  const [oggetti, legami, ruoli] = await Promise.all([f.oggetti(id), f.legami(id), ruoliDi(id)]);
 
-  const decisioni = oggetti.filter((o) => o.tipo === TIPO.decisione);
+  const decisioni = oggetti.filter((o) => ruoloDi(o.tipo, ruoli) === "decisione");
   const perChiave = new Map(oggetti.map((o) => [o.chiave, o]));
   const citazioni = contaCitazioni(legami);
   const { superataDa, sostituisce } = sostituzioni(legami);
@@ -53,7 +53,7 @@ export default async function Decisioni({ params }: { params: Promise<{ id: stri
     return (
       <>
         <Intestazione titolo="Decisioni" />
-        <Vuoto>Lo schema di questo progetto non ha un tipo &quot;{TIPO.decisione}&quot;, oppure il registro è vuoto.</Vuoto>
+        <Vuoto>Lo schema di questo progetto non ha un tipo &quot;decisione&quot; (o con <code>ruolo: decisione</code>), oppure il registro è vuoto.</Vuoto>
       </>
     );
   }

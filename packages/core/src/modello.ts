@@ -1,3 +1,6 @@
+import type { Ruolo } from "./convenzioni.ts";
+import type { Sintesi } from "./sintesi.ts";
+
 /**
  * Il modello dell'indice: quello che l'indicizzatore produce e la web app legge.
  * Si ricostruisce sempre da capo dal repo, che resta la verità.
@@ -115,6 +118,12 @@ export interface Etichetta {
 
 export interface Indice {
   progetto: string;
+  /** La categoria del progetto dallo schema ("business"), per la panoramica. */
+  categoria?: string | null;
+  /** Il ruolo di ogni tipo che ne ha uno (dichiarato o dal nome). */
+  ruoli?: Record<string, Ruolo>;
+  /** Numeri e voci da guardare per la panoramica di tutti i progetti. */
+  sintesi?: Sintesi;
   /** Le etichette dei tipi dichiarate nello schema, per nome del tipo. */
   etichette: Record<string, Etichetta>;
   documenti: Documento[];

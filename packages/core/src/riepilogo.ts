@@ -4,7 +4,7 @@ import type { Indice } from "./modello.ts";
 export function riepilogo(ix: Indice, ms: number): string {
   const out: string[] = [];
   const token = ix.documenti.reduce((s, d) => s + d.token, 0);
-  out.push(`${ix.progetto}: ${ix.documenti.length} documenti (~${token.toLocaleString("it-IT")} token), ${ix.oggetti.length} oggetti, ${ix.legami.length} legami, in ${ms} ms`);
+  out.push(`${ix.progetto}${ix.categoria ? ` [${ix.categoria}]` : ""}: ${ix.documenti.length} documenti (~${token.toLocaleString("it-IT")} token), ${ix.oggetti.length} oggetti, ${ix.legami.length} legami, in ${ms} ms`);
 
   out.push("", "Oggetti per tipo");
   for (const tipo of [...new Set(ix.oggetti.map((o) => o.tipo))]) {
@@ -13,6 +13,9 @@ export function riepilogo(ix: Indice, ms: number): string {
     const stati = conta(lista.map((o) => o.stato ?? "—"));
     out.push(`  ${tipo.padEnd(16)} ${String(lista.length).padStart(4)}  con ID ${conId}  · ${stati}`);
   }
+
+  const ruoli = Object.entries(ix.ruoli ?? {});
+  if (ruoli.length) out.push("", "Ruoli", `  ${ruoli.map(([t, r]) => (t === r ? t : `${t} → ${r}`)).join(" · ")}`);
 
   out.push("", "Legami per tipo");
   out.push(`  ${conta(ix.legami.map((l) => l.tipo))}`);

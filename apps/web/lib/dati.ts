@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { Commit, Diagnosi, Documento, Etichetta, Indice, Legame, Oggetto, VistaIndice } from "@plancia/core";
+import { sintesi as calcolaSintesi, type Commit, type Diagnosi, type Documento, type Etichetta, type Indice, type Legame, type Oggetto, type Ruolo, type Sintesi, type VistaIndice } from "@plancia/core";
 import { cache } from "react";
 import { anteprimaAttiva, clientUtente } from "./supabase";
 import { testoSemplice } from "./vista";
@@ -29,6 +29,12 @@ export interface Indicizzazione {
   viste: VistaIndice[];
   /** Le etichette dei tipi dichiarate nello schema ("Task business"). */
   etichette: Etichette;
+  /** La categoria del progetto dallo schema ("business"); null se non c'è. */
+  categoria: string | null;
+  /** Il ruolo dei tipi (task, decisione, bloccante); vuoto negli indici vecchi, e allora vale il nome. */
+  ruoli: Record<string, Ruolo>;
+  /** Per la panoramica; null negli indici mandati prima che esistesse. */
+  sintesi: Sintesi | null;
 }
 
 /** Le etichette dei tipi per nome del tipo; i tipi senza etichetta non ci sono. */
@@ -59,6 +65,9 @@ export const ultimaDi = cache(async (ws: string) => (await fonte()).ultimaIndici
 /** Le etichette dei tipi del workspace, una volta per richiesta: i componenti server le chiedono da soli. */
 export const etichetteDi = cache(async (ws: string): Promise<Etichette> => (await ultimaDi(ws))?.etichette ?? {});
 
+/** I ruoli dei tipi del workspace; con `ruoloDi()` un indice vecchio, senza ruoli, ricade sul nome del tipo. */
+export const ruoliDi = cache(async (ws: string): Promise<Record<string, Ruolo>> => (await ultimaDi(ws))?.ruoli ?? {});
+
 // ---------------------------------------------------------------- Supabase
 
 type Client = Awaited<ReturnType<typeof clientUtente>>;
@@ -81,7 +90,13 @@ interface RigaOggetto extends Omit<Oggetto, "rigaFine"> {
 const daRigaOggetto = ({ riga_fine, ...o }: RigaOggetto): Oggetto => perSchermo({ ...o, rigaFine: riga_fine });
 
 /** I titoli degli oggetti vengono da righe Markdown: a schermo vanno senza asterischi e backtick. */
-const perSchermo = (o: Oggetto): Oggetto => ({ ...o, titolo: testoSemplice(o.titolo) });
+const perSchermo = <T extends { titolo: string }>(o: T): T => ({ ...o, titolo: testoSemplice(o.titolo) });
+
+/** Anche le voci della sintesi hanno titoli Markdown. */
+function perSchermoIndicizzazione(i: Indicizzazione): Indicizzazione {
+  const s = i.sintesi;
+  return { ...i, sintesi: s ? { ...s, blocchi: s.blocchi.map(perSchermo), scadenze: s.scadenze.map(perSchermo) } : null };
+}
 
 async function fonteSupabase(): Promise<Fonte> {
   const db: Client = await clientUtente();
@@ -98,12 +113,12 @@ async function fonteSupabase(): Promise<Fonte> {
     async ultimaIndicizzazione(id) {
       const { data } = await db
         .from("indicizzazione")
-        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica, viste, etichette")
+        .select("ricevuta_il, commit_sha, durata_ms, documenti, oggetti, legami, diagnostica, viste, etichette, categoria, ruoli, sintesi")
         .eq("workspace_id", id)
         .order("ricevuta_il", { ascending: false })
         .limit(1)
         .maybeSingle();
-      return data as Indicizzazione | null;
+      return data ? perSchermoIndicizzazione(data as Indicizzazione) : null;
     },
     documenti: (id) =>
       tutte<DocumentoBreve>((da, a) => db.from("documento").select(COLONNE_DOC).eq("workspace_id", id).order("percorso").range(da, a)),
@@ -148,37 +163,50 @@ async function fonteSupabase(): Promise<Fonte> {
 
 export const ID_ANTEPRIMA = "anteprima";
 
+/**
+ * Uno o più indici, separati da virgola (`PLANCIA_ANTEPRIMA=/tmp/a.json,/tmp/b.json`): il primo è
+ * `/w/anteprima`, gli altri `/w/anteprima-2`, `/w/anteprima-3`… Così si prova anche la panoramica.
+ */
 async function fonteAnteprima(): Promise<Fonte> {
-  const indice = JSON.parse(await readFile(process.env.PLANCIA_ANTEPRIMA!, "utf8")) as Indice;
-  const ws: Workspace = { id: ID_ANTEPRIMA, nome: `${indice.progetto} (anteprima)`, repo: "anteprima/locale", branch: "main" };
-  const qui = (id: string) => id === ID_ANTEPRIMA;
+  const file = process.env.PLANCIA_ANTEPRIMA!.split(",").map((f) => f.trim()).filter(Boolean);
+  const indici = new Map<string, { ws: Workspace; indice: Indice }>();
+  for (const [i, f] of file.entries()) {
+    const indice = JSON.parse(await readFile(f, "utf8")) as Indice;
+    const id = i === 0 ? ID_ANTEPRIMA : `${ID_ANTEPRIMA}-${i + 1}`;
+    indici.set(id, { ws: { id, nome: `${indice.progetto} (anteprima)`, repo: "anteprima/locale", branch: "main" }, indice });
+  }
+  const di = (id: string) => indici.get(id)?.indice;
   return {
-    workspaces: async () => [ws],
-    workspace: async (id) => (qui(id) ? ws : null),
-    ultimaIndicizzazione: async (id) =>
-      qui(id)
-        ? {
-            ricevuta_il: new Date().toISOString(),
-            commit_sha: null,
-            durata_ms: null,
-            documenti: indice.documenti.length,
-            oggetti: indice.oggetti.length,
-            legami: indice.legami.length,
-            diagnostica: indice.diagnostica,
-            viste: indice.viste ?? [],
-            etichette: indice.etichette ?? {},
-          }
-        : null,
-    documenti: async (id) => (qui(id) ? indice.documenti.map(({ contenuto: _c, ...d }) => d) : []),
-    documento: async (id, percorso) => (qui(id) ? (indice.documenti.find((d) => d.percorso === percorso) ?? null) : null),
-    oggetti: async (id) => (qui(id) ? indice.oggetti.map(perSchermo) : []),
-    legami: async (id) => (qui(id) ? indice.legami : []),
+    workspaces: async () => [...indici.values()].map((x) => x.ws).sort((a, b) => a.nome.localeCompare(b.nome, "it")),
+    workspace: async (id) => indici.get(id)?.ws ?? null,
+    ultimaIndicizzazione: async (id) => {
+      const indice = di(id);
+      if (!indice) return null;
+      return perSchermoIndicizzazione({
+        ricevuta_il: new Date().toISOString(),
+        commit_sha: null,
+        durata_ms: null,
+        documenti: indice.documenti.length,
+        oggetti: indice.oggetti.length,
+        legami: indice.legami.length,
+        diagnostica: indice.diagnostica,
+        viste: indice.viste ?? [],
+        etichette: indice.etichette ?? {},
+        categoria: indice.categoria ?? null,
+        ruoli: indice.ruoli ?? {},
+        // Un JSON prodotto prima della sintesi: la si calcola qui, con la stessa funzione.
+        sintesi: indice.sintesi ?? calcolaSintesi(indice.oggetti, indice.ruoli ?? {}),
+      });
+    },
+    documenti: async (id) => (di(id)?.documenti ?? []).map(({ contenuto: _c, ...d }) => d),
+    documento: async (id, percorso) => di(id)?.documenti.find((d) => d.percorso === percorso) ?? null,
+    oggetti: async (id) => (di(id)?.oggetti ?? []).map(perSchermo),
+    legami: async (id) => di(id)?.legami ?? [],
     cercaDocumenti: async (id, testo) => {
-      if (!qui(id)) return [];
       const t = testo.toLowerCase();
-      return indice.documenti.filter((d) => d.contenuto.toLowerCase().includes(t) || d.titolo.toLowerCase().includes(t)).slice(0, 50);
+      return (di(id)?.documenti ?? []).filter((d) => d.contenuto.toLowerCase().includes(t) || d.titolo.toLowerCase().includes(t)).slice(0, 50);
     },
     commit: async (id, dal) =>
-      qui(id) ? (indice.commit ?? []).filter((c) => new Date(c.data) >= dal).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 1000) : [],
+      (di(id)?.commit ?? []).filter((c) => new Date(c.data) >= dal).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 1000),
   };
 }

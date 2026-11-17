@@ -27,6 +27,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { SceltaProgetto } from "./scelta-progetto";
 
 /** Voce attiva: fondo neutro e un filo nero a sinistra. */
 const ATTIVA = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
@@ -62,6 +63,7 @@ export function BarraLaterale({
   repo,
   utente,
   registri,
+  progetti,
 }: {
   ws: string;
   nomeWorkspace: string;
@@ -69,6 +71,8 @@ export function BarraLaterale({
   utente: string;
   /** Le viste `registro` dello schema (Persone, Aziende…): una voce ciascuna. */
   registri: { nome: string; slug: string }[];
+  /** Tutti i progetti a cui l'utente ha accesso, per il menu in testa. */
+  progetti: { id: string; nome: string }[];
 }) {
   const percorso = usePathname();
   const base = `/w/${ws}`;
@@ -80,13 +84,7 @@ export function BarraLaterale({
   return (
     <Sidebar>
       <SidebarHeader className="px-4 pt-5 pb-3">
-        <Link href={base} className="flex items-center gap-2.5">
-          <span className="inline-flex size-7 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-semibold text-background">P</span>
-          <span className="min-w-0 leading-tight">
-            <span className="block text-sm font-semibold">Plancia</span>
-            <span className="block truncate text-xs text-muted-foreground" title={repo}>{nomeWorkspace}</span>
-          </span>
-        </Link>
+        <SceltaProgetto ws={ws} nome={nomeWorkspace} repo={repo} progetti={progetti} />
       </SidebarHeader>
       <SidebarContent className="px-2">
         {sezioni.map((s) => (

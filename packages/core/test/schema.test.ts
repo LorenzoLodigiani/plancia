@@ -63,3 +63,15 @@ describe("viste", () => {
     ]);
   });
 });
+
+describe("categoria e ruolo", () => {
+  it("accetta una categoria libera e un ruolo per tipo", () => {
+    const s = leggiSchema("progetto: P\ncategoria: personale\ntipi:\n  cosa:\n    fonte: a.md\n    formato: documento\n    ruolo: task\n");
+    expect(s.categoria).toBe("personale");
+    expect(s.tipi.cosa!.ruolo).toBe("task");
+  });
+
+  it("rifiuta un ruolo che non esiste", () => {
+    expect(() => leggiSchema("progetto: P\ntipi:\n  cosa:\n    fonte: a.md\n    formato: documento\n    ruolo: fase\n")).toThrow(/ruolo/);
+  });
+});

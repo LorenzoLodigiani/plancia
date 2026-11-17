@@ -169,6 +169,25 @@ describe("commit e viste", () => {
     expect(a.rows[0]!.altrove.map((x) => x.percorso)).toEqual(["contatti/sponsor.md"]);
   });
 
+  it("salva categoria, ruoli e sintesi per la panoramica", async () => {
+    await invia({ indice }, "plc_buono");
+    const r = await db.query<{ categoria: string | null; ruoli: unknown; sintesi: { blocchi: unknown[] } | null }>(
+      "select categoria, ruoli, sintesi from public.indicizzazione where workspace_id = $1 order by id desc limit 1",
+      [ws1],
+    );
+    expect(r.rows[0]).toEqual({ categoria: "business", ruoli: indice.ruoli, sintesi: indice.sintesi });
+  });
+
+  it("un indice senza sintesi (Action vecchia) si salva lo stesso", async () => {
+    const { sintesi: _s, categoria: _c, ruoli: _r, ...vecchio } = indice;
+    await invia({ indice: vecchio }, "plc_buono");
+    const r = await db.query<{ categoria: string | null; ruoli: unknown; sintesi: unknown }>(
+      "select categoria, ruoli, sintesi from public.indicizzazione where workspace_id = $1 order by id desc limit 1",
+      [ws1],
+    );
+    expect(r.rows[0]).toEqual({ categoria: null, ruoli: {}, sintesi: null });
+  });
+
   it("i commit si leggono solo con l'accesso al workspace", async () => {
     await invia({ indice: conCommit() }, "plc_buono");
     const a = await come("authenticated", UTENTE_A, async () => (await db.query("select 1 from public.commit")).rows.length);

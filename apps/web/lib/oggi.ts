@@ -1,11 +1,11 @@
 import type { Commit, Oggetto } from "@plancia/core";
+import { contaStati, type Categoria, type Conteggio } from "@plancia/core/convenzioni";
 import type { DocumentoBreve } from "./dati";
-import { statoBloccato, statoChiuso, statoInCorso } from "./convenzioni";
+import { statoInCorso } from "./convenzioni";
 import { persone } from "./vista";
 
-/** Le quattro categorie con cui Oggi colora gli stati, qualunque nome abbiano nello schema. */
-export type Categoria = "fatta" | "inCorso" | "daFare" | "bloccata";
-export const CATEGORIE: Categoria[] = ["fatta", "inCorso", "bloccata", "daFare"];
+/** Le quattro categorie con cui Oggi colora gli stati, qualunque nome abbiano nello schema: stanno in core. */
+export { categoria, CATEGORIE, contaStati, type Categoria, type Conteggio } from "@plancia/core/convenzioni";
 
 /** Colori di stato, uguali in tutta l'app: verde fatto, giallo in corso, rosso bloccato, grigio da fare. */
 export const COLORE_CATEGORIA: Record<Categoria, string> = {
@@ -21,24 +21,6 @@ export const NOME_CATEGORIA: Record<Categoria, string> = {
   bloccata: "bloccate",
   daFare: "da fare",
 };
-
-export function categoria(stato: string | null): Categoria {
-  if (statoChiuso(stato)) return "fatta";
-  if (statoBloccato(stato)) return "bloccata";
-  if (statoInCorso(stato)) return "inCorso";
-  return "daFare";
-}
-
-export type Conteggio = Record<Categoria, number> & { totale: number };
-
-export function contaStati(oggetti: Oggetto[]): Conteggio {
-  const c: Conteggio = { fatta: 0, inCorso: 0, daFare: 0, bloccata: 0, totale: 0 };
-  for (const o of oggetti) {
-    c[categoria(o.stato)]++;
-    c.totale++;
-  }
-  return c;
-}
 
 /** Il giorno di calendario ("2026-11-13") di un istante, in un fuso orario. */
 export function giornoLocale(data: Date, fuso = "Europe/Rome"): string {

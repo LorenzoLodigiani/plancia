@@ -72,27 +72,28 @@ export function contaCitazioni(legami: Legame[]): Map<string, number> {
   return new Map([...fonti].map(([k, s]) => [k, s.size]));
 }
 
-const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
-
-/**
- * La data di una scadenza scritta a mano: "2026-11-26 (proposta)", "26/11/2026", "gennaio 2027"
- * (fine del mese). Null se il testo non contiene una data ("prima della prima conversazione HR").
- */
-export function dataScadenza(testo: unknown): Date | null {
-  if (typeof testo !== "string") return null;
-  const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(testo);
-  if (iso) return new Date(Date.UTC(+iso[1]!, +iso[2]! - 1, +iso[3]!));
-  const it = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(testo);
-  if (it) return new Date(Date.UTC(+it[3]!, +it[2]! - 1, +it[1]!));
-  const mese = new RegExp(`\\b(${MESI.join("|")})\\s+(\\d{4})\\b`, "i").exec(testo);
-  if (mese) return new Date(Date.UTC(+mese[2]!, MESI.indexOf(mese[1]!.toLowerCase()) + 1, 0));
-  return null;
-}
+/** Le scadenze scritte a mano ("26/11/2026", "gennaio 2027"): la regola sta in core, la usa anche la sintesi. */
+export { dataScadenza } from "@plancia/core/convenzioni";
 
 /** Giorni da oggi alla data (negativi se passata), a mezzanotte UTC. */
 export function giorniA(data: Date, oggi = new Date()): number {
   const a = Date.UTC(oggi.getUTCFullYear(), oggi.getUTCMonth(), oggi.getUTCDate());
   return Math.round((data.getTime() - a) / 86_400_000);
+}
+
+/** I giorni a una scadenza a parole: "scaduta da 3 giorni", "oggi", "domani", "tra 5 giorni". */
+export function etichettaGiorni(g: number): string {
+  if (g < -1) return `scaduta da ${-g} giorni`;
+  if (g === -1) return "scaduta ieri";
+  if (g === 0) return "oggi";
+  if (g === 1) return "domani";
+  return `tra ${g} giorni`;
+}
+
+/** Quanto tempo fa, a giorni di calendario: "oggi", "ieri", "5 giorni fa". */
+export function giorniFa(data: Date, oggi = new Date()): string {
+  const g = -giorniA(new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate())), oggi);
+  return g <= 0 ? "oggi" : g === 1 ? "ieri" : `${g} giorni fa`;
 }
 
 /** Se un campo owner ("Lorenzo + Bruno", "CEO + Claude") nomina la persona, per nome di battesimo. */

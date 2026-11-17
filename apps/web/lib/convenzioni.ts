@@ -1,21 +1,13 @@
 /**
  * Convenzioni sui nomi dei tipi e degli stati, in un posto solo. Lo schema di un progetto può chiamare
- * i tipi come vuole; queste sono le parole che le schermate riconoscono (vedi METODO.md, V3).
+ * i tipi come vuole e dichiararne il ruolo; queste sono le parole che le schermate riconoscono (vedi METODO.md, V3).
  */
 
-export const TIPO = {
-  task: "task",
-  decisione: "decisione",
-  bloccante: "bloccante",
-} as const;
+/** Il ruolo di un tipo (`task`, `decisione`, `bloccante`) e gli stati: stanno in core, li usa anche la sintesi. */
+export { blocca, ruoloDi, statoAperto, statoBloccato, statoChiuso, statoInCorso, type Ruolo } from "@plancia/core/convenzioni";
 
 /** Ordine delle colonne nel kanban; gli stati sconosciuti vanno in fondo. */
 export const ORDINE_STATI = ["da fare", "in corso", "bloccata", "bloccato", "da approvare", "aperta", "aperto", "fatta", "fatto", "presa", "chiusa"];
-
-export const statoChiuso = (stato: string | null) => /^(fatt[oa]|chius[oa]|pres[oa]|archiviat[oa])$/i.test(stato ?? "");
-export const statoBloccato = (stato: string | null) => /^bloccat[oa]$/i.test(stato ?? "");
-export const statoInCorso = (stato: string | null) => /^in corso$/i.test(stato ?? "");
-export const statoAperto = (stato: string | null) => /^apert[oa]$/i.test(stato ?? "");
 
 export function ordinaStati(stati: string[]): string[] {
   const pos = (s: string) => {

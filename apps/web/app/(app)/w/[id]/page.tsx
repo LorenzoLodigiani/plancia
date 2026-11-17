@@ -7,12 +7,12 @@ import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
 import { IconaTipo } from "@/components/plancia/tipo";
 import { Carico, CifraRiga, contaSottoVoci, GraficoAttivita, GrigliaFasi, infoQuadretto, Legenda, LineaScadenze, senzaStatoInCoda, StatoTipo } from "@/components/plancia/oggi";
 import { nomeTipo } from "@/components/plancia/tipo";
-import { statoAperto, statoBloccato, statoChiuso, statoInCorso, TIPO } from "@/lib/convenzioni";
+import { blocca, ruoloDi, statoAperto, statoChiuso, statoInCorso } from "@/lib/convenzioni";
 import { fonte, ultimaDi } from "@/lib/dati";
 import { attivitaPerGiorno, caricoPerOwner, colonneScadenze, contaStati } from "@/lib/oggi";
 import { hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
 import { richiediSessione } from "@/lib/supabase";
-import { dataScadenza, giorniA, inizioDiIeri, nomina } from "@/lib/vista";
+import { dataScadenza, etichettaGiorni, giorniA, inizioDiIeri, nomina } from "@/lib/vista";
 
 export const metadata = { title: "Oggi · Plancia" };
 
@@ -22,14 +22,6 @@ interface ConScadenza {
   oggetto: Oggetto;
   data: Date | null;
   giorni: number | null;
-}
-
-function etichettaGiorni(g: number): string {
-  if (g < -1) return `scaduta da ${-g} giorni`;
-  if (g === -1) return "scaduta ieri";
-  if (g === 0) return "oggi";
-  if (g === 1) return "domani";
-  return `tra ${g} giorni`;
 }
 
 function Scadenza({ giorni, testo }: { giorni: number | null; testo: unknown }) {
@@ -73,7 +65,9 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const daIeri = recenti.filter((c) => new Date(c.data) >= ieri);
   const cambiamenti = daIeri.length > 0 ? daIeri : recenti.slice(0, 5);
   const aree = perArea(cambiamenti, documenti);
-  const task = oggetti.filter((o) => o.tipo === TIPO.task && !statoChiuso(o.stato));
+  const ruoli = ultima?.ruoli ?? {};
+  const ruolo = (tipo: string) => ruoloDi(tipo, ruoli);
+  const task = oggetti.filter((o) => ruolo(o.tipo) === "task" && !statoChiuso(o.stato));
   const conScadenza: ConScadenza[] = task.map((o) => {
     const data = dataScadenza(o.campi.entro);
     return { oggetto: o, data, giorni: data ? giorniA(data, oggi) : null };
@@ -84,13 +78,12 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
   const scadute = imminenti.filter((t) => t.giorni! < 0).length;
   const mie = conScadenza.filter((t) => nomina(t.oggetto.campi.owner, utente.nome)).sort(perScadenza);
 
-  const blocchi = oggetti.filter((o) => statoBloccato(o.stato) || (o.tipo === TIPO.bloccante && !statoChiuso(o.stato)));
-  const decisioniAperte = oggetti.filter((o) => o.tipo === TIPO.decisione && statoAperto(o.stato));
+  const blocchi = oggetti.filter((o) => blocca(o, ruoli));
+  const decisioniAperte = oggetti.filter((o) => ruolo(o.tipo) === "decisione" && statoAperto(o.stato));
 
   // Avanzamento: gli oggetti con stato che non sono task, decisioni o bloccanti (es. le fasi), per file.
-  const tipiTrattati = new Set<string>([TIPO.task, TIPO.decisione, TIPO.bloccante]);
   const perFile = new Map<string, Oggetto[]>();
-  for (const o of oggetti) if (o.stato && !tipiTrattati.has(o.tipo)) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
+  for (const o of oggetti) if (o.stato && !ruolo(o.tipo)) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
   const titoli = new Map(documenti.map((d) => [d.percorso, d.titolo]));
   const etichette = ultima?.etichette ?? {};
   const contesto = { etichette, titoliDoc: titoli, sottoVoci: contaSottoVoci(legami) };
@@ -105,7 +98,8 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
     .sort((a, b) => a.percorso.localeCompare(b.percorso, "it", { numeric: true }));
 
   // Stato in testa: le task (anche chiuse) e ogni altro tipo con uno stato, nell'ordine dello schema.
-  const tipiConStato = [TIPO.task as string, ...new Set(oggetti.filter((o) => o.stato && !tipiTrattati.has(o.tipo)).map((o) => o.tipo))];
+  const tipiTask = [...new Set(oggetti.filter((o) => ruolo(o.tipo) === "task").map((o) => o.tipo))];
+  const tipiConStato = [...tipiTask, ...new Set(oggetti.filter((o) => o.stato && !ruolo(o.tipo)).map((o) => o.tipo))];
   const statoPerTipo = tipiConStato
     .map((t) => ({ tipo: t, conteggio: contaStati(oggetti.filter((o) => o.tipo === t)) }))
     .filter((t) => t.conteggio.totale > 0);
@@ -141,7 +135,7 @@ export default async function Oggi({ params }: { params: Promise<{ id: string }>
         <CardContent className="grid grid-cols-1 gap-x-8 gap-y-5 px-5 lg:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="grid grid-cols-1 content-start gap-x-8 gap-y-5 sm:grid-cols-2">
             {statoPerTipo.map((t) => (
-              <StatoTipo key={t.tipo} nome={nomeTipo(t.tipo, true, etichette)} conteggio={t.conteggio} href={t.tipo === TIPO.task ? hrefWorkspace(id, "lavoro") : undefined} />
+              <StatoTipo key={t.tipo} nome={nomeTipo(t.tipo, true, etichette)} conteggio={t.conteggio} href={ruolo(t.tipo) === "task" ? hrefWorkspace(id, "lavoro") : undefined} />
             ))}
           </div>
           <div className="grid grid-cols-1 divide-y border-t lg:border-t-0 lg:border-l lg:pl-6">

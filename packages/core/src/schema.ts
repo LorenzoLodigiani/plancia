@@ -1,5 +1,6 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { RUOLI } from "./convenzioni.ts";
 
 /**
  * `.plancia/schema.yaml`: tutto ciò che è specifico di un progetto sta qui, niente nel codice.
@@ -40,6 +41,11 @@ const TipoSchema = z
      * le righe con lo stesso titolo in file diversi sono lo stesso oggetto; il titolo si cita per nome nel testo.
      */
     registro: z.boolean().optional(),
+    /**
+     * Cosa conta questo tipo per le schermate e la panoramica: `task`, `decisione` o `bloccante`.
+     * Di default il nome del tipo, se è uno di questi ("task-casa" con `ruolo: task` conta come le task).
+     */
+    ruolo: z.enum(RUOLI).optional(),
   })
   .strict();
 
@@ -66,6 +72,8 @@ export type Vista = z.infer<typeof VistaSchema>;
 export const SchemaPlancia = z
   .object({
     progetto: z.string().min(1),
+    /** Per raggruppare i progetti nella panoramica ("business", "personale"…): testo libero. */
+    categoria: z.string().min(1).optional(),
     indicizza: globs.default(["**/*.md"]),
     escludi: globs.default([]),
     aree: z.record(z.string(), globs).default({}),

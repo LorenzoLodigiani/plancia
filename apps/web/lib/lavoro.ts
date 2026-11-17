@@ -40,8 +40,8 @@ export interface FiltriLavoro {
 }
 
 /** Gli oggetti di lavoro: con uno stato, esclusi i tipi che hanno una schermata propria. */
-export function oggettiDiLavoro(oggetti: Oggetto[], esclusi: string[]): Oggetto[] {
-  return oggetti.filter((o) => o.stato && !esclusi.includes(o.tipo));
+export function oggettiDiLavoro(oggetti: Oggetto[], escluso: (tipo: string) => boolean): Oggetto[] {
+  return oggetti.filter((o) => o.stato && !escluso(o.tipo));
 }
 
 export function filtra(oggetti: Oggetto[], f: FiltriLavoro): Oggetto[] {

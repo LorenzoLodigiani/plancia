@@ -10,13 +10,14 @@ import { richiediSessione } from "@/lib/supabase";
 export default async function LayoutWorkspace({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { utente } = await richiediSessione();
-  const [ws, ultima] = await Promise.all([(await fonte()).workspace(id), ultimaDi(id)]);
+  const f = await fonte();
+  const [ws, ultima, progetti] = await Promise.all([f.workspace(id), ultimaDi(id), f.workspaces()]);
   if (!ws) notFound();
   const registri = registriDi(ultima?.viste ?? []).map((r) => ({ nome: r.vista.nome, slug: r.slug }));
 
   return (
     <SidebarProvider>
-      <BarraLaterale ws={id} nomeWorkspace={ws.nome} repo={`${ws.repo}@${ws.branch}`} utente={utente.nome} registri={registri} />
+      <BarraLaterale ws={id} nomeWorkspace={ws.nome} repo={`${ws.repo}@${ws.branch}`} utente={utente.nome} registri={registri} progetti={progetti.map((p) => ({ id: p.id, nome: p.nome }))} />
       <SidebarInset className="min-w-0 bg-background">
         <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-8">
           <SidebarTrigger className="md:hidden" />

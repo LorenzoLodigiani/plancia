@@ -1,6 +1,8 @@
 # Workspace di esempio: una ciclofficina inventata. Serve da fixture per i test di @plancia/core
 # e da esempio di configurazione. Niente di reale.
 progetto: Ciclofficina Aurora
+# Per raggruppare i progetti nella panoramica: testo libero.
+categoria: business
 indicizza: ["**/*.md"]
 escludi: ["archivio/**", "**/*.pdf"]
 aree:
@@ -14,6 +16,15 @@ tipi:
     etichetta: Task officina
     modello: '^- \[(?<stato>.)\] \*\*(?<id>T\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · entro: (?<entro>[^·]+?))?(?: · |$)'
     stati: { " ": da fare, "~": in corso, "!": bloccata, "x": fatta }
+  imprevisto:
+    # Non si chiama "bloccante", ma conta come tale in Oggi e nella panoramica.
+    fonte: lavoro/imprevisti.md
+    formato: righe
+    ruolo: bloccante
+    etichetta: Imprevisto
+    plurale: Imprevisti
+    modello: '^- \[(?<stato>.)\] \*\*(?<id>I\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>.+)$'
+    stati: { " ": aperto, "x": chiuso }
   fase-prodotto:
     fonte: "prodotto/fase-*.md"
     formato: righe

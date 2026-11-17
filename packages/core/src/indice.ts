@@ -3,7 +3,9 @@ import picomatch from "picomatch";
 import { idDalTitolo, leggiOggetti, testoNudo, type OggettoLetto } from "./formati.ts";
 import { leggiMarkdown, type MarkdownLetto } from "./markdown.ts";
 import type { Diagnosi, Documento, Indice, Legame, Oggetto, Posizione } from "./modello.ts";
+import { RUOLI, type Ruolo } from "./convenzioni.ts";
 import { compila, type Schema, type TipoConfig } from "./schema.ts";
+import { sintesi } from "./sintesi.ts";
 import type { Sorgente } from "./sorgente.ts";
 
 const MARKDOWN = /\.md$/i;
@@ -284,7 +286,30 @@ export async function costruisciIndice(sorgente: Sorgente, schema: Schema): Prom
       .filter(([, t]) => t.etichetta)
       .map(([nome, t]) => [nome, { singolare: t.etichetta!, plurale: t.plurale ?? t.etichetta! }]),
   );
-  return { progetto: schema.progetto, etichette, documenti, oggetti, legami, diagnostica, viste: schema.viste };
+  const ruoli = ruoliDelloSchema(schema);
+  const tipiConStato = Object.entries(schema.tipi).filter(([, t]) => !t.registro).map(([nome]) => nome);
+  return {
+    progetto: schema.progetto,
+    categoria: schema.categoria ?? null,
+    ruoli,
+    etichette,
+    documenti,
+    oggetti,
+    legami,
+    diagnostica,
+    viste: schema.viste,
+    sintesi: sintesi(oggetti, ruoli, tipiConStato),
+  };
+}
+
+/** Il ruolo di ogni tipo: quello dichiarato, altrimenti il nome se è un ruolo. */
+export function ruoliDelloSchema(schema: Schema): Record<string, Ruolo> {
+  const ruoli: Record<string, Ruolo> = {};
+  for (const [nome, t] of Object.entries(schema.tipi)) {
+    const r = t.ruolo ?? ((RUOLI as readonly string[]).includes(nome) ? (nome as Ruolo) : undefined);
+    if (r) ruoli[nome] = r;
+  }
+  return ruoli;
 }
 
 /**
