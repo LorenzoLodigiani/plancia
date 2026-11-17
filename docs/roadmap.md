@@ -37,7 +37,7 @@ Finita quando Project A si indicizza da sola a ogni push in meno di 2 minuti, e 
 - [X] Layout responsive, provato a 390 px
 - [X] Deploy su Vercel Hobby: https://plancia-three.vercel.app, deploy a ogni push su main
 - [X] Interfaccia su shadcn/ui (Base UI, Tailwind 4): accesso, workspace, profilo
-- [~] Collegare Project A: collegata una copia di prova privata (`project-a-test`, commit df7096e) con workspace "Project A (test)". Il repo vero resta intatto; per collegarlo bastano schema, workflow e segreti, quando Lorenzo lo decide
+- [x] Collegare Project A: il repo vero è collegato dal 17/11 (solo `.plancia/schema.yaml` e il workflow, nessun altro file toccato); il workspace di prova "Project A (test)" è stato eliminato
 - [ ] 2 settimane di uso reale
 
 ## Registri e storico
@@ -82,7 +82,7 @@ Deciso il 14/11: persone e aziende in pagine proprie, interconnesse con tutto; l
 - [ ] `METODO.md`, il manuale per l'agente
 - [ ] `plancia init` e `/collega-plancia`
 - [ ] Kit del metodo (CLAUDE.md di base, skill di apertura, log e chiusura generiche)
-- [ ] Un secondo progetto collegato con la sola configurazione, in meno di 15 minuti
+- [x] Un secondo progetto collegato con la sola configurazione, in meno di 15 minuti (17/11: Project B, Project C, Project D)
 
 ---
 
