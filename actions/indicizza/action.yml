@@ -13,18 +13,39 @@ inputs:
 runs:
   using: composite
   steps:
+    # Un repo template (os-starter) o un repo senza segreti non ha un workspace: si salta con un
+    # avviso, senza far fallire il workflow (una X rossa a ogni push insegna a ignorare gli errori).
+    - id: controlla
+      shell: bash
+      env:
+        PLANCIA_URL: ${{ inputs.url }}
+        PLANCIA_TOKEN: ${{ inputs.token }}
+        TEMPLATE: ${{ github.event.repository.is_template }}
+      run: |
+        if [ "$TEMPLATE" = "true" ]; then
+          echo "::notice title=Plancia::Repo template: l'indicizzazione si salta."
+          echo "pronto=false" >> "$GITHUB_OUTPUT"
+        elif [ -z "$PLANCIA_URL" ] || [ -z "$PLANCIA_TOKEN" ]; then
+          echo "::warning title=Plancia::Mancano i segreti PLANCIA_URL o PLANCIA_TOKEN: repo non collegato, l'indicizzazione si salta."
+          echo "pronto=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "pronto=true" >> "$GITHUB_OUTPUT"
+        fi
     # Si scarica solo .plancia/; il resto lo decide lo schema (sparse-checkout), nel passo dopo.
     # Tutta la storia ma senza contenuti (blob:none): bastano commit e alberi per "cosa è cambiato".
-    - uses: actions/checkout@v7
+    - if: steps.controlla.outputs.pronto == 'true'
+      uses: actions/checkout@v7
       with:
         sparse-checkout: .plancia
         sparse-checkout-cone-mode: false
         fetch-depth: 0
         filter: blob:none
-    - uses: actions/setup-node@v7
+    - if: steps.controlla.outputs.pronto == 'true'
+      uses: actions/setup-node@v7
       with:
         node-version: 24
-    - shell: bash
+    - if: steps.controlla.outputs.pronto == 'true'
+      shell: bash
       run: node "${{ github.action_path }}/dist/indicizza.mjs"
       env:
         PLANCIA_URL: ${{ inputs.url }}
