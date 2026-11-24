@@ -1,47 +1,39 @@
 import Link from "next/link";
-import { etichetteDi } from "@/lib/dati";
-import { hrefChiave } from "@/lib/percorsi";
-import type { Gruppo, Nodo } from "@/lib/vista";
-import { IdOggetto, BadgeStato } from "./stato";
-import { IconaTipo, nomeTipo } from "./tipo";
-import { Vuoto } from "./pagina";
+import { labelsOf } from "@/lib/data";
+import { hrefKey } from "@/lib/paths";
+import type { Group, Node } from "@/lib/view";
+import { ItemId, StatusBadge } from "./status";
+import { TypeIcon, typeName } from "./type-icon";
+import { Empty } from "./page-shell";
 
-/** Un nodo dell'indice come riga cliccabile: icona del tipo, ID, titolo, stato. */
-export function RigaNodo({ ws, nodo, destra }: { ws: string; nodo: Nodo; destra?: React.ReactNode }) {
+/** A node of the index as a clickable row: type icon, ID, title, status. */
+export function NodeRow({ ws, node, right }: { ws: string; node: Node; right?: React.ReactNode }) {
   return (
-    <Link href={hrefChiave(ws, nodo.chiave)} className="group flex min-w-0 items-center gap-2.5 rounded-sm px-2 py-1.5 -mx-2 hover:bg-accent">
-      <IconaTipo tipo={nodo.tipo} dimensione="sm" />
-      <IdOggetto id={nodo.tipo === "id" ? null : nodo.id} />
-      <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent-foreground">{nodo.titolo}</span>
-      {nodo.stato && <BadgeStato stato={nodo.stato} className="hidden sm:inline-flex" />}
-      {destra}
+    <Link href={hrefKey(ws, node.key)} className="group flex min-w-0 items-center gap-2.5 rounded-sm px-2 py-1.5 -mx-2 hover:bg-accent">
+      <TypeIcon type={node.type} size="sm" />
+      <ItemId id={node.type === "id" ? null : node.id} />
+      <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent-foreground">{node.title}</span>
+      {node.status && <StatusBadge status={node.status} className="hidden sm:inline-flex" />}
+      {right}
     </Link>
   );
 }
 
-/** Legami raggruppati per tipo di chi punta (o di chi è puntato), con il numero di occorrenze. */
-export async function ListaGruppi({ ws, gruppi, vuoto }: { ws: string; gruppi: Gruppo[]; vuoto: string }) {
-  if (gruppi.length === 0) return <Vuoto>{vuoto}</Vuoto>;
-  const etichette = await etichetteDi(ws);
+/** Relations grouped by the type of what points (or is pointed to), with the number of occurrences. */
+export async function GroupList({ ws, groups, empty }: { ws: string; groups: Group[]; empty: string }) {
+  if (groups.length === 0) return <Empty>{empty}</Empty>;
+  const labels = await labelsOf(ws);
   return (
     <div className="grid grid-cols-1 gap-5">
-      {gruppi.map((g) => (
-        <section key={g.tipo}>
+      {groups.map((g) => (
+        <section key={g.type}>
           <h3 className="mb-1.5 flex items-center gap-2 font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">
-            {nomeTipo(g.tipo, true, etichette)} <span className="tabular-nums">{g.voci.length}</span>
+            {typeName(g.type, true, labels)} <span className="tabular-nums">{g.entries.length}</span>
           </h3>
           <ul className="grid grid-cols-1">
-            {g.voci.map(({ nodo, legami }) => (
-              <li key={nodo.chiave}>
-                <RigaNodo
-                  ws={ws}
-                  nodo={nodo}
-                  destra={
-                    legami.length > 1 ? (
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">×{legami.length}</span>
-                    ) : null
-                  }
-                />
+            {g.entries.map(({ node, relations }) => (
+              <li key={node.key}>
+                <NodeRow ws={ws} node={node} right={relations.length > 1 ? <span className="shrink-0 text-xs text-muted-foreground tabular-nums">×{relations.length}</span> : null} />
               </li>
             ))}
           </ul>

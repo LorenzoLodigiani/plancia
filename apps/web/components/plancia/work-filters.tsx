@@ -1,31 +1,31 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** Una riga di filtri come chip-link: il filtro attivo è pieno, gli altri contornati. Niente JavaScript. */
-export function Filtri({
-  etichetta,
-  opzioni,
+/** A row of filters as chip links: the active filter is filled, the others outlined. No JavaScript. */
+export function FilterRow({
+  label,
+  options,
 }: {
-  etichetta: string;
-  opzioni: { nome: string; href: string; attivo: boolean; conta?: number }[];
+  label: string;
+  options: { name: string; href: string; active: boolean; count?: number }[];
 }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">{etichetta}</span>
+      <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">{label}</span>
       <div className="-my-1 flex min-w-0 gap-1.5 overflow-x-auto py-1 [scrollbar-width:none]">
-        {opzioni.map((o) => (
+        {options.map((o) => (
           <Link
-            key={o.nome}
+            key={o.name}
             href={o.href}
             scroll={false}
-            aria-current={o.attivo ? "true" : undefined}
+            aria-current={o.active ? "true" : undefined}
             className={cn(
               "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset transition",
-              o.attivo ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-accent hover:text-accent-foreground",
+              o.active ? "bg-foreground text-background ring-foreground" : "bg-card text-foreground ring-border hover:bg-accent hover:text-accent-foreground",
             )}
           >
-            {o.nome}
-            {o.conta !== undefined && <span className={cn("tabular-nums", o.attivo ? "text-white/75" : "text-muted-foreground")}>{o.conta}</span>}
+            {o.name}
+            {o.count !== undefined && <span className={cn("tabular-nums", o.active ? "text-white/75" : "text-muted-foreground")}>{o.count}</span>}
           </Link>
         ))}
       </div>

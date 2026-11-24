@@ -13,23 +13,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-/** Le sezioni che esistono in ogni progetto: cambiando progetto si resta nella stessa. */
-const SEZIONI_COMUNI = ["lavoro", "roadmap", "decisioni", "documenti", "grafo", "cerca", "indice"];
+/** The sections every project has: switching project keeps you in the same one. */
+const COMMON_SECTIONS = ["work", "roadmap", "decisions", "documents", "graph", "search", "indexing"];
 
-const nomeBreve = (nome: string) => nome.replace(/ \(.*\)$/, "");
+const shortName = (name: string) => name.replace(/ \(.*\)$/, "");
 
-/** In testa alla barra laterale: il progetto corrente, e il menu per passare a un altro o alla panoramica. */
-export function SceltaProgetto({ ws, nome, repo, progetti }: { ws: string; nome: string; repo: string; progetti: { id: string; nome: string }[] }) {
-  const percorso = usePathname();
-  const sezione = percorso.split("/")[3];
-  const dove = (id: string) => `/w/${id}${sezione && SEZIONI_COMUNI.includes(sezione) ? `/${sezione}` : ""}`;
+/** At the top of the sidebar: the current project, and the menu to switch to another one or to the overview. */
+export function ProjectPicker({ ws, name, repo, projects }: { ws: string; name: string; repo: string; projects: { id: string; name: string }[] }) {
+  const path = usePathname();
+  const section = path.split("/")[3];
+  const target = (id: string) => `/w/${id}${section && COMMON_SECTIONS.includes(section) ? `/${section}` : ""}`;
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-semibold text-background">P</span>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-sm font-semibold">{nomeBreve(nome)}</span>
+          <span className="block truncate text-sm font-semibold">{shortName(name)}</span>
           <span className="block truncate font-mono text-[0.68rem] text-muted-foreground" title={repo}>{repo}</span>
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
@@ -37,14 +37,14 @@ export function SceltaProgetto({ ws, nome, repo, progetti }: { ws: string; nome:
       <DropdownMenuContent className="w-60">
         <DropdownMenuItem render={<Link href="/" />}>
           <LayoutGrid />
-          Tutti i progetti
+          All projects
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-mono text-[0.65rem] tracking-wider uppercase">Progetti</DropdownMenuLabel>
-          {progetti.map((p) => (
-            <DropdownMenuItem key={p.id} render={<Link href={dove(p.id)} />}>
-              <span className="min-w-0 flex-1 truncate">{nomeBreve(p.nome)}</span>
+          <DropdownMenuLabel className="font-mono text-[0.65rem] tracking-wider uppercase">Projects</DropdownMenuLabel>
+          {projects.map((p) => (
+            <DropdownMenuItem key={p.id} render={<Link href={target(p.id)} />}>
+              <span className="min-w-0 flex-1 truncate">{shortName(p.name)}</span>
               {p.id === ws && <Check className="text-muted-foreground" />}
             </DropdownMenuItem>
           ))}

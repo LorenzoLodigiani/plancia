@@ -12,16 +12,30 @@ import {
   Target,
   User,
 } from "lucide-react";
-import type { Etichette } from "@/lib/dati";
+import type { Labels } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /**
- * Icona e colore di ogni tipo. I tipi noti hanno i loro; gli altri prendono un colore dal nome,
- * sempre lo stesso, così un tipo nuovo dello schema è riconoscibile senza toccare il codice.
+ * Icon and colour of every type. Known types have their own; the others take a colour from their name,
+ * always the same, so a new type of the schema is recognisable without touching the code.
+ * Italian type names (older schemas) map to the same icons.
  */
 
-const ICONE: Record<string, LucideIcon> = {
+const ICONS: Record<string, LucideIcon> = {
   task: ListTodo,
+  decision: Scale,
+  blocker: OctagonAlert,
+  "product-step": Flag,
+  phase: Flag,
+  person: User,
+  contact: User,
+  company: Building2,
+  customer: Building2,
+  goal: Target,
+  kpi: Target,
+  document: FileText,
+  log: NotebookPen,
+  id: CircleDashed,
   decisione: Scale,
   bloccante: OctagonAlert,
   "fase-prodotto": Flag,
@@ -31,93 +45,97 @@ const ICONE: Record<string, LucideIcon> = {
   azienda: Building2,
   cliente: Building2,
   obiettivo: Target,
-  kpi: Target,
-  documento: FileText,
-  log: NotebookPen,
-  id: CircleDashed,
 };
 
-// Riquadro neutro con un filo di bordo; il colore del tipo sta solo nel tratto dell'icona.
-const COLORI = {
-  blu: "text-sky-600",
-  verde: "text-emerald-600",
-  rosso: "text-rose-600",
-  ambra: "text-amber-600",
-  grigio: "text-zinc-500",
-  ciano: "text-cyan-600",
-  ardesia: "text-slate-700",
+// Neutral square with a thin border; the type's colour is only in the icon's stroke.
+const COLORS = {
+  blue: "text-sky-600",
+  green: "text-emerald-600",
+  red: "text-rose-600",
+  amber: "text-amber-600",
+  grey: "text-zinc-500",
+  cyan: "text-cyan-600",
+  slate: "text-slate-700",
 } as const;
-type Colore = keyof typeof COLORI;
+type Color = keyof typeof COLORS;
 
-const COLORE_TIPO: Record<string, Colore> = {
-  task: "blu",
-  decisione: "ciano",
-  bloccante: "rosso",
-  "fase-prodotto": "verde",
-  fase: "verde",
-  persona: "ambra",
-  contatto: "ambra",
-  azienda: "ardesia",
-  cliente: "ardesia",
-  documento: "grigio",
-  log: "ardesia",
-  id: "grigio",
+const TYPE_COLOR: Record<string, Color> = {
+  task: "blue",
+  decision: "cyan",
+  blocker: "red",
+  "product-step": "green",
+  phase: "green",
+  person: "amber",
+  contact: "amber",
+  company: "slate",
+  customer: "slate",
+  document: "grey",
+  log: "slate",
+  id: "grey",
+  decisione: "cyan",
+  bloccante: "red",
+  "fase-prodotto": "green",
+  fase: "green",
+  persona: "amber",
+  contatto: "amber",
+  azienda: "slate",
+  cliente: "slate",
 };
-const GIRO: Colore[] = ["ciano", "ambra", "verde", "blu", "ardesia"];
+const ROTATION: Color[] = ["cyan", "amber", "green", "blue", "slate"];
 
-export function coloreTipo(tipo: string): Colore {
-  if (COLORE_TIPO[tipo]) return COLORE_TIPO[tipo];
+export function typeColor(type: string): Color {
+  if (TYPE_COLOR[type]) return TYPE_COLOR[type];
   let h = 0;
-  for (const c of tipo) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return GIRO[h % GIRO.length]!;
+  for (const c of type) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ROTATION[h % ROTATION.length]!;
 }
 
-/** Colore esadecimale del tipo, per il grafo (canvas). */
-export function esadecimaleTipo(tipo: string): string {
+/** Hex colour of the type, for the graph (canvas). */
+export function typeHex(type: string): string {
   return {
-    blu: "#0284c7",
-    verde: "#059669",
-    rosso: "#e11d48",
-    ambra: "#d97706",
-    grigio: "#71717a",
-    ciano: "#0891b2",
-    ardesia: "#334155",
-  }[coloreTipo(tipo)];
+    blue: "#0284c7",
+    green: "#059669",
+    red: "#e11d48",
+    amber: "#d97706",
+    grey: "#71717a",
+    cyan: "#0891b2",
+    slate: "#334155",
+  }[typeColor(type)];
 }
 
-export function IconaTipo({ tipo, className, dimensione = "md" }: { tipo: string; className?: string; dimensione?: "sm" | "md" | "lg" }) {
-  const Icona = ICONE[tipo] ?? Circle;
+export function TypeIcon({ type, className, size = "md" }: { type: string; className?: string; size?: "sm" | "md" | "lg" }) {
+  const Icon = ICONS[type] ?? Circle;
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-sm border bg-background",
-        COLORI[coloreTipo(tipo)],
-        dimensione === "sm" && "size-6 [&_svg]:size-3.5",
-        dimensione === "md" && "size-8 [&_svg]:size-4",
-        dimensione === "lg" && "size-10 rounded-md [&_svg]:size-5",
+        COLORS[typeColor(type)],
+        size === "sm" && "size-6 [&_svg]:size-3.5",
+        size === "md" && "size-8 [&_svg]:size-4",
+        size === "lg" && "size-10 rounded-md [&_svg]:size-5",
         className,
       )}
       aria-hidden
     >
-      <Icona />
+      <Icon />
     </span>
   );
 }
 
-/** Il nome di un tipo a schermo: l'etichetta dello schema se c'è, altrimenti "fase-prodotto" → "Fase prodotto". */
-export function nomeTipo(tipo: string, plurale = false, etichette?: Etichette): string {
-  const e = etichette?.[tipo];
-  if (e) return plurale ? e.plurale : e.singolare;
-  const speciali: Record<string, [string, string]> = {
-    task: ["Task", "Task"],
-    decisione: ["Decisione", "Decisioni"],
-    bloccante: ["Bloccante", "Bloccanti"],
-    persona: ["Persona", "Persone"],
-    documento: ["Documento", "Documenti"],
-    log: ["Log", "Log"],
-    id: ["ID non risolto", "ID non risolti"],
+/** The name of a type on screen: the schema's label if any, otherwise "product-step" → "Product step". */
+export function typeName(type: string, plural = false, labels?: Labels): string {
+  const e = labels?.[type];
+  if (e) return plural ? e.plural : e.singular;
+  const special: Record<string, [string, string]> = {
+    task: ["Task", "Tasks"],
+    decision: ["Decision", "Decisions"],
+    blocker: ["Blocker", "Blockers"],
+    person: ["Person", "People"],
+    document: ["Document", "Documents"],
+    log: ["Log", "Logs"],
+    id: ["Unresolved ID", "Unresolved IDs"],
   };
-  if (speciali[tipo]) return speciali[tipo][plurale ? 1 : 0];
-  const s = tipo.replace(/[-_]/g, " ");
+  if (special[type]) return special[type][plural ? 1 : 0];
+  const s = type.replace(/[-_]/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

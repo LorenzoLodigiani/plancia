@@ -3,27 +3,26 @@ import type { ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
-import { riscriviLink } from "@/lib/documenti";
+import { rewriteLink } from "@/lib/documents";
 
 /**
- * Un documento del repo impaginato in sola lettura. I link verso altri documenti indicizzati
- * restano dentro Plancia; quelli verso file non indicizzati diventano testo; gli esterni aprono
- * una nuova scheda.
+ * A document of the repo, rendered read-only. Links to other indexed documents stay inside Plancia;
+ * links to files that are not indexed become text; external ones open a new tab.
  */
-export function DocumentoMarkdown({ ws, percorso, testo, indicizzati }: { ws: string; percorso: string; testo: string; indicizzati: Set<string> }) {
-  const componenti: Components = {
-    a({ href = "", children, node: _n, ...resto }) {
-      const l = riscriviLink(ws, percorso, href, indicizzati);
-      if (l.tipo === "interno") return <Link href={l.href}>{children}</Link>;
-      if (l.tipo === "ancora") return <a href={l.href}>{children}</a>;
-      if (l.tipo === "esterno")
+export function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path: string; text: string; indexed: Set<string> }) {
+  const components: Components = {
+    a({ href = "", children, node: _n, ...rest }) {
+      const l = rewriteLink(ws, path, href, indexed);
+      if (l.kind === "internal") return <Link href={l.href}>{children}</Link>;
+      if (l.kind === "anchor") return <a href={l.href}>{children}</a>;
+      if (l.kind === "external")
         return (
-          <a href={l.href} target="_blank" rel="noreferrer" {...resto}>
+          <a href={l.href} target="_blank" rel="noreferrer" {...rest}>
             {children}
           </a>
         );
       return (
-        <span className="text-foreground/80 underline decoration-dotted decoration-muted-foreground/60 underline-offset-2" title={`${l.destinazione}: non indicizzato in Plancia`}>
+        <span className="text-foreground/80 underline decoration-dotted decoration-muted-foreground/60 underline-offset-2" title={`${l.target}: not indexed in Plancia`}>
           {children}
         </span>
       );
@@ -36,8 +35,8 @@ export function DocumentoMarkdown({ ws, percorso, testo, indicizzati }: { ws: st
       );
     },
     img({ alt }) {
-      // Le immagini del repo non sono servite da Plancia: se ne mostra il testo alternativo.
-      return <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">immagine: {alt || "senza descrizione"}</span>;
+      // Plancia does not serve the repo's images: their alternative text is shown.
+      return <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">image: {alt || "no description"}</span>;
     },
   };
 
@@ -45,8 +44,8 @@ export function DocumentoMarkdown({ ws, percorso, testo, indicizzati }: { ws: st
     <div
       className="prose prose-zinc max-w-none text-[0.95rem] [&>h1:first-child]:hidden [&>h1:first-child+*]:mt-0 [&>h1:first-child+*>*:first-child]:mt-0 [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none [&_li.task-list-item]:list-none [&_li.task-list-item]:pl-0 [&_input[type=checkbox]]:mr-2 [&_input[type=checkbox]]:accent-primary prose-headings:scroll-mt-20 prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-2xl prose-h2:mt-10 prose-h2:text-xl prose-h3:text-base prose-a:font-normal prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary/40 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-muted-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-zinc-950 prose-pre:font-mono prose-li:my-0.5 prose-hr:my-8"
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]} components={componenti}>
-        {testo}
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]} components={components}>
+        {text}
       </ReactMarkdown>
     </div>
   );
