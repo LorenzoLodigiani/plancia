@@ -1,7 +1,9 @@
 # actions/indicizza
 
-La GitHub Action che a ogni push indicizza il repo collegato con `@plancia/core` e manda il risultato alla web app (`POST /api/indice`). Il workflow da copiare è [workflow-esempio.yml](workflow-esempio.yml).
+The GitHub Action that, on every push, indexes the linked repo with `@plancia/core` and sends the result to the web app (`POST /api/index`). The workflow to copy is [workflow-example.yml](workflow-example.yml).
 
-- Scarica solo `.plancia/`, poi i percorsi dello schema (sparse-checkout), con la storia ma senza blob.
-- Se mancano i segreti `PLANCIA_URL` o `PLANCIA_TOKEN` si salta con un avviso, senza far fallire il workflow; in un repo template non parte.
-- `dist/indicizza.mjs` è il bundle: si rifà con `npm run build:action` e si committa.
+- Downloads only `.plancia/`, then the schema's paths (sparse-checkout), with the history but no blobs.
+- If the `PLANCIA_URL` or `PLANCIA_TOKEN` secret is missing it skips with a warning, without failing the workflow; in a template repo it does not run.
+- `dist/index.mjs` is the bundle: rebuild it with `npm run build:action` and commit it.
+
+The folder keeps its old name until the first tagged release, because linked repos call it by this path.

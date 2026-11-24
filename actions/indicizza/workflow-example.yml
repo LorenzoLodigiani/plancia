@@ -1,7 +1,7 @@
-# Da copiare in .github/workflows/plancia.yml del repo da collegare.
-# Segreti del repo: PLANCIA_URL (indirizzo della Plancia) e PLANCIA_TOKEN (token del workspace).
-# A ogni push su main indicizza il repo secondo .plancia/schema.yaml e manda l'indice alla Plancia.
-# Non modifica il repo.
+# Copy to .github/workflows/plancia.yml in the repo to link.
+# Repo secrets: PLANCIA_URL (the address of your Plancia) and PLANCIA_TOKEN (the workspace token).
+# On every push to main it indexes the repo according to .plancia/schema.yaml and sends the index to Plancia.
+# It does not modify the repo.
 name: Plancia
 on:
   push:
@@ -11,7 +11,7 @@ concurrency:
   group: plancia
   cancel-in-progress: true
 jobs:
-  indicizza:
+  index:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -1,31 +1,31 @@
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Schema, Sorgente } from "@plancia/core";
+import type { Schema, Source } from "@plancia/core";
 
 /**
- * I percorsi dello schema in sintassi sparse-checkout (non-cone, come .gitignore), così l'Action
- * scarica solo quello che indicizza. Null se un glob non si traduce: allora si scarica tutto.
+ * The schema's paths in sparse-checkout syntax (non-cone, like .gitignore), so the Action downloads
+ * only what it indexes. Null when a glob does not translate: then everything is downloaded.
  */
-export function modelliSparse(schema: Schema): string[] | null {
-  const traduci = (g: string) => (g.startsWith("**/") ? g : `/${g.replace(/^\.\//, "")}`);
-  const intraducibile = (g: string) => /[{}]/.test(g) || g.startsWith("!");
-  if ([...schema.indicizza, ...schema.escludi].some(intraducibile)) return null;
-  return ["/.plancia/", ...schema.indicizza.map(traduci), ...schema.escludi.map((g) => `!${traduci(g)}`)];
+export function sparsePatterns(schema: Schema): string[] | null {
+  const translate = (g: string) => (g.startsWith("**/") ? g : `/${g.replace(/^\.\//, "")}`);
+  const untranslatable = (g: string) => /[{}]/.test(g) || g.startsWith("!");
+  if ([...schema.index, ...schema.exclude].some(untranslatable)) return null;
+  return ["/.plancia/", ...schema.index.map(translate), ...schema.exclude.map((g) => `!${translate(g)}`)];
 }
 
 /**
- * Sorgente su un checkout git, anche parziale: l'elenco viene dall'indice di git (tutti i file
- * del commit, anche quelli non scaricati, così un link verso di loro non risulta rotto); la
- * lettura dal disco, oppure da git se il file non è stato scaricato.
+ * Source on a git checkout, even a partial one: the list comes from git's index (every file of the
+ * commit, also those not downloaded, so a link to them does not look broken); reading is from disk,
+ * or from git when the file was not downloaded.
  */
-export function sorgenteGit(radice: string): Sorgente {
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: radice, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+export function gitSource(root: string): Source {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
   return {
-    elenca: async () => git("ls-files", "-z").split("\0").filter(Boolean).sort(),
-    async leggi(p) {
+    list: async () => git("ls-files", "-z").split("\0").filter(Boolean).sort(),
+    async read(p) {
       try {
-        return await readFile(path.join(radice, p), "utf8");
+        return await readFile(path.join(root, p), "utf8");
       } catch {
         return git("show", `HEAD:${p}`);
       }
@@ -33,8 +33,8 @@ export function sorgenteGit(radice: string): Sorgente {
   };
 }
 
-export function applicaSparse(radice: string, modelli: string[] | null): void {
-  const opzioni = { cwd: radice, stdio: ["pipe", "inherit", "inherit"] as ("pipe" | "inherit")[] };
-  if (modelli) execFileSync("git", ["sparse-checkout", "set", "--no-cone", "--stdin"], { ...opzioni, input: modelli.join("\n") });
-  else execFileSync("git", ["sparse-checkout", "disable"], opzioni);
+export function applySparse(root: string, patterns: string[] | null): void {
+  const options = { cwd: root, stdio: ["pipe", "inherit", "inherit"] as ("pipe" | "inherit")[] };
+  if (patterns) execFileSync("git", ["sparse-checkout", "set", "--no-cone", "--stdin"], { ...options, input: patterns.join("\n") });
+  else execFileSync("git", ["sparse-checkout", "disable"], options);
 }
