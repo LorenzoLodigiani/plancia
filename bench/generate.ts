@@ -121,6 +121,18 @@ const TITLES = ["Draft the {x} one-pager", "Call back {x} leads", "Fix the {x} n
 const THINGS = ["pilot", "pricing", "reseller", "onboarding", "insurance", "payroll", "hiring", "trade show", "newsletter", "pitch", "support", "invoicing", "accounting", "warranty", "training"];
 const titled = () => pick(TITLES).replace("{x}", pick(THINGS));
 
+/** Makes titles unique without drawing random numbers (so the data stays the same): the messy layout refers to things by title. */
+function unique<T>(xs: T[], get: (x: T) => string, set: (x: T, v: string) => void) {
+  const seen = new Map<string, number>();
+  const ORD = ["second", "third", "fourth", "fifth", "sixth", "seventh"];
+  for (const x of xs) {
+    const k = get(x).toLowerCase();
+    const n = (seen.get(k) ?? 0) + 1;
+    seen.set(k, n);
+    if (n > 1) set(x, `${get(x)}, ${ORD[n - 2] ?? n} round`);
+  }
+}
+
 // Decisions first: tasks cite them.
 const decisions: Decision[] = [];
 for (let i = 1; i <= 30; i++) {
@@ -139,6 +151,7 @@ for (const d of decisions.filter((d) => d.status === "superseded")) {
   if (later.length) d.supersededBy = pick(later).id;
   else d.status = "taken";
 }
+unique(decisions, (d) => d.title, (d, v) => (d.title = v));
 const takenOrOpen = decisions.filter((d) => d.status !== "superseded").map((d) => d.id);
 
 const tasks: Task[] = [];
@@ -170,6 +183,7 @@ for (const [pre, n] of PREFIXES) {
     tasks.push(t);
   }
 }
+unique(tasks, (t) => t.title, (t, v) => (t.title = v));
 const open = tasks.filter((t) => t.status !== "done");
 // Guarantees for the questions: a few tasks due this week, one decision cited by several open tasks.
 for (const [i, t] of open.slice(0, 4).entries()) t.due = day([1, 3, 5, 7][i]!);
@@ -229,6 +243,7 @@ const phases: Phase[] = PHASE_TITLES.map((title, k) => {
   const history = status === "not started" ? [] : Array.from({ length: int(8, 16) }, () => ({ date: between(-110, -1), text: paragraph(int(2, 3)) })).sort((a, b) => a.date.localeCompare(b.date));
   return { n, title, status, goal: paragraph(2), steps, history, now: paragraph(2) };
 });
+unique(phases.flatMap((p) => p.steps), (s) => s.title, (s, v) => (s.title = v));
 const EMOJI: Record<Stato, string> = { todo: "⬜", doing: "🟡", done: "✅", blocked: "⛔" };
 
 const logDays = Array.from({ length: 90 }, (_, i) => day(-90 + i)).filter((d) => ![0, 6].includes(new Date(`${d}T12:00:00Z`).getUTCDay()));
@@ -457,6 +472,65 @@ Files are in levels. Go down one level only when you need it; never read a level
   for (const [rel, text] of files) write(root, rel, text);
 }
 
+// ---------------------------------------------------------------- messy
+
+const first = (name: string) => name.split(" ")[0]!;
+const decTitle = (id: string) => decisions.find((d) => d.id === id)!.title;
+const lc = (s: string) => s[0]!.toLowerCase() + s.slice(1);
+
+/** The same facts as a repo grows without a method: no IDs, free-form lines, mixed phrasing, history inline. Drawn last: its randomness does not change the other layouts. */
+function messy(root: string) {
+  write(root, "CLAUDE.md", `# Tidewater Labs
+
+${COMPANY}
+
+Team: ${TEAM.map((m) => `${m.name} (${m.role})`).join(", ")}.
+
+Notes: todo.md (what we are doing), decisions.md (what we decided), roadmap.md (product), contacts.md (people), logs/, meetings/, reference/.
+`);
+  write(root, "README.md", `# Tidewater Labs\n\n${COMPANY}\n\n${prose(5)}`);
+
+  const cite = (t: Task) => t.notes.map((n) => (n.startsWith("See ") ? `See the decision${t.cites.length > 1 ? "s" : ""} on ${t.cites.map((c) => `"${decTitle(c)}"`).join(" and ")}.` : n));
+  const line = (t: Task) => {
+    if (t.status === "done") return pick([`- [x] ${t.title} (${first(t.owner)}) — done ${t.doneOn}`, `- ~~${t.title}~~ — ${first(t.owner)}, done on ${t.doneOn}`]);
+    let l = pick([`- ${t.title} — ${first(t.owner)} — due ${t.due}`, `- ${first(t.owner)}: ${lc(t.title)} by ${t.due}`, `- [ ] ${t.title} (${first(t.owner)}, deadline ${t.due})`]);
+    if (t.status === "doing") l += pick([" (in progress)", " — started"]);
+    if (t.status === "blocked") l += pick([` — blocked, waiting on the decision about "${decTitle(t.blockedBy!)}"`, ` — stuck until we decide "${decTitle(t.blockedBy!)}"`]);
+    return l;
+  };
+  let todo = "# Todo\n";
+  for (const [pre, label] of [["T", "Admin and company"], ["S", "Sales stuff"], ["M", "Market"], ["P", "Pricing"]]) {
+    todo += `\n## ${label}\n\n`;
+    for (const t of tasks.filter((t) => t.id.startsWith(pre!)).sort(() => rnd() - 0.5)) {
+      todo += `${line(t)}\n`;
+      for (const n of cite(t)) todo += `  - ${n}\n`;
+      for (const h of t.history) if (h.text !== "Closed.") todo += `  - ${h.date}: ${h.text}\n`;
+    }
+  }
+  write(root, "todo.md", todo);
+
+  let dec = "# Decisions and open questions\n";
+  for (const d of decisions.filter((d) => d.status !== "open")) {
+    const replaces = decisions.find((x) => x.supersededBy === d.id);
+    dec += `\n## ${d.date}\n\nWe decided: ${d.title}.${replaces ? ` This replaces the earlier decision "${replaces.title}".` : ""} ${d.summary}\n\n${d.reasoning}\n`;
+  }
+  dec += `\n## Open questions\n\n${decisions.filter((d) => d.status === "open").map((d) => `- ${d.title}? ${d.summary}`).join("\n")}\n`;
+  write(root, "decisions.md", dec);
+
+  const box = (st: Stato, title: string) => (st === "done" ? `- [x] ${title}` : st === "doing" ? `- [ ] ${title} (in progress)` : st === "blocked" ? `- [ ] ${title} — BLOCKED` : `- [ ] ${title}`);
+  let road = "# Roadmap\n";
+  for (const ph of phases) {
+    road += `\n## Phase ${ph.n}: ${ph.title} — ${ph.status}\n\n${ph.goal}\n\n${ph.steps.map((st) => `${box(st.status, st.title)}\n  ${st.detail}`).join("\n")}\n`;
+    for (const h of ph.history) road += `\n${h.date}: ${h.text}\n`;
+    if (ph.history.length) road += `\nWhere we are: ${ph.now}\n`;
+  }
+  write(root, "roadmap.md", road);
+
+  write(root, "contacts.md", `# Contacts\n\n${people.map((p) => `**${p.name}** — ${p.role} at ${p.org}. ${p.category[0]!.toUpperCase()}${p.category.slice(1)}, stage: ${p.stage}. Last talked ${p.last}. Next: ${lc(p.next)} ${p.notes}`).join("\n\n")}`);
+  for (const [d, lines] of logs) write(root, `logs/${d}.md`, `# ${d}\n\n${lines.join("\n")}`);
+  writeShared(root);
+}
+
 // ---------------------------------------------------------------- questions
 
 const radiusAnswer = open.filter((t) => t.cites.includes(radiusDecision)).map((t) => t.id).sort();
@@ -466,16 +540,17 @@ const doneTask = tasks.find((t) => t.status === "done" && t.id.startsWith("S"))!
 const closeTask = open.find((t) => t.status === "todo" && t.id.startsWith("M"))!;
 const phase3 = phases[2]!;
 const nextDecision = `D${decisions.length + 1}`;
+const titles = (xs: { title: string }[]) => xs.map((x) => x.title).sort();
 
 const tasksJson = [
-  { id: "q1-due-soon", kind: "read", prompt: `Which business tasks that are not done (to do, in progress or blocked) are due between ${TODAY} and ${day(7)} (both included)? Reply with the task IDs as a JSON array of strings.`, expected: open.filter((t) => t.due >= TODAY && t.due <= day(7)).map((t) => t.id).sort() },
-  { id: "q2-superseded", kind: "read", prompt: `What is the current status of decision ${superseded.id}, and which decision superseded it, if any? Reply as JSON: {"status": "taken"|"open"|"superseded", "by": "<ID or null>"}.`, expected: { status: "superseded", by: superseded.supersededBy } },
-  { id: "q3-owner-due", kind: "read", prompt: `Who owns task ${ownerTask.id}, and what is its due date? Reply as JSON: {"owner": "<full name>", "due": "YYYY-MM-DD"}.`, expected: { owner: ownerTask.owner, due: ownerTask.due } },
-  { id: "q4-blocked", kind: "read", prompt: `Which business tasks are blocked right now? Reply with the task IDs as a JSON array of strings.`, expected: open.filter((t) => t.status === "blocked").map((t) => t.id).sort() },
-  { id: "q5-phase", kind: "read", prompt: `Which product phase is in progress, and which of its steps are blocked? Reply as JSON: {"phase": <number>, "blocked": ["<step IDs>"]}.`, expected: { phase: 3, blocked: phase3.steps.filter((s) => s.status === "blocked").map((s) => s.id).sort() } },
+  { id: "q1-due-soon", kind: "read", prompt: `Which business tasks that are not done (to do, in progress or blocked) are due between ${TODAY} and ${day(7)} (both included)? Reply with the task IDs as a JSON array of strings.`, expected: open.filter((t) => t.due >= TODAY && t.due <= day(7)).map((t) => t.id).sort(), messy: { prompt: `Which business tasks that are not done (to do, in progress or blocked) are due between ${TODAY} and ${day(7)} (both included)? Reply with their titles as a JSON array of strings.`, expected: titles(open.filter((t) => t.due >= TODAY && t.due <= day(7))) } },
+  { id: "q2-superseded", kind: "read", prompt: `What is the current status of decision ${superseded.id}, and which decision superseded it, if any? Reply as JSON: {"status": "taken"|"open"|"superseded", "by": "<ID or null>"}.`, expected: { status: "superseded", by: superseded.supersededBy }, messy: { prompt: `What is the current status of the decision "${superseded.title}", and which decision replaced it, if any? Reply as JSON: {"status": "taken"|"open"|"superseded", "by": "<title of the decision that replaced it, or null>"}.`, expected: { status: "superseded", by: decTitle(superseded.supersededBy!) } } },
+  { id: "q3-owner-due", kind: "read", prompt: `Who owns task ${ownerTask.id}, and what is its due date? Reply as JSON: {"owner": "<full name>", "due": "YYYY-MM-DD"}.`, expected: { owner: ownerTask.owner, due: ownerTask.due }, messy: { prompt: `Who owns the task "${ownerTask.title}", and what is its due date? Reply as JSON: {"owner": "<full name>", "due": "YYYY-MM-DD"}.`, expected: { owner: ownerTask.owner, due: ownerTask.due } } },
+  { id: "q4-blocked", kind: "read", prompt: `Which business tasks are blocked right now? Reply with the task IDs as a JSON array of strings.`, expected: open.filter((t) => t.status === "blocked").map((t) => t.id).sort(), messy: { prompt: `Which business tasks are blocked right now? Reply with their titles as a JSON array of strings.`, expected: titles(open.filter((t) => t.status === "blocked")) } },
+  { id: "q5-phase", kind: "read", prompt: `Which product phase is in progress, and which of its steps are blocked? Reply as JSON: {"phase": <number>, "blocked": ["<step IDs>"]}.`, expected: { phase: 3, blocked: phase3.steps.filter((s) => s.status === "blocked").map((s) => s.id).sort() }, messy: { prompt: `Which product phase is in progress, and which of its steps are blocked? Reply as JSON: {"phase": <number>, "blocked": ["<step titles>"]}.`, expected: { phase: 3, blocked: phase3.steps.filter((s) => s.status === "blocked").map((s) => s.title).sort() } } },
   { id: "q6-registry", kind: "read", prompt: `Which investors are at the stage "first meeting"? Reply with their full names as a JSON array of strings.`, expected: people.filter((p) => p.category === "investor" && p.stage === "first meeting").map((p) => p.name).sort() },
-  { id: "q7-radius", kind: "read", prompt: `Which business tasks that are not done (to do, in progress or blocked) refer to decision ${radiusDecision}? Reply with the task IDs as a JSON array of strings.`, expected: radiusAnswer },
-  { id: "q8-history", kind: "read", prompt: `On which date was task ${doneTask.id} completed? Reply as a JSON string "YYYY-MM-DD".`, expected: doneTask.doneOn },
+  { id: "q7-radius", kind: "read", prompt: `Which business tasks that are not done (to do, in progress or blocked) refer to decision ${radiusDecision}? Reply with the task IDs as a JSON array of strings.`, expected: radiusAnswer, messy: { prompt: `Which business tasks that are not done (to do, in progress or blocked) refer to the decision "${decTitle(radiusDecision)}"? Reply with their titles as a JSON array of strings.`, expected: titles(open.filter((t) => t.cites.includes(radiusDecision))) } },
+  { id: "q8-history", kind: "read", prompt: `On which date was task ${doneTask.id} completed? Reply as a JSON string "YYYY-MM-DD".`, expected: doneTask.doneOn, messy: { prompt: `On which date was the task "${doneTask.title}" completed? Reply as a JSON string "YYYY-MM-DD".`, expected: doneTask.doneOn } },
   {
     id: "o1-brief",
     kind: "read",
@@ -487,13 +562,26 @@ const tasksJson = [
       phase: 3,
       phaseBlocked: phase3.steps.filter((s) => s.status === "blocked").map((s) => s.id).sort(),
     },
+    messy: {
+      prompt: `Start-of-day brief. Give me: the business tasks not done that are due between ${TODAY} and ${day(7)} (both included), the blocked business tasks, the open decisions, and the product phase in progress with its blocked steps. Reply as JSON, using titles: {"due": [task titles], "blocked": [task titles], "openDecisions": [decision titles], "phase": <number>, "phaseBlocked": [step titles]}.`,
+      expected: {
+        due: titles(open.filter((t) => t.due >= TODAY && t.due <= day(7))),
+        blocked: titles(open.filter((t) => t.status === "blocked")),
+        openDecisions: titles(decisions.filter((d) => d.status === "open")),
+        phase: 3,
+        phaseBlocked: phase3.steps.filter((s) => s.status === "blocked").map((s) => s.title).sort(),
+      },
+    },
   },
-  { id: "w1-close", kind: "write", prompt: `Task ${closeTask.id} was completed today. Record it, following the conventions of this repo. Then reply with the JSON string "done".`, expected: { task: closeTask.id } },
-  { id: "w2-decision", kind: "write", prompt: `We decided today: "Annual billing only for the paid pilot". Record it as a new decision, following the conventions of this repo, and reply with the ID you gave it as a JSON string.`, expected: { id: nextDecision } },
+  { id: "w1-close", kind: "write", prompt: `Task ${closeTask.id} was completed today. Record it, following the conventions of this repo. Then reply with the JSON string "done".`, expected: { task: closeTask.id, title: closeTask.title, inPanel: closeTask.due <= day(14) }, messy: { prompt: `The task "${closeTask.title}" was completed today. Record it, following the conventions of this repo. Then reply with the JSON string "done".`, expected: { title: closeTask.title } } },
+  { id: "w2-decision", kind: "write", prompt: `We decided today: "Annual billing only for the paid pilot". Record it as a new decision, following the conventions of this repo, and reply with the ID you gave it as a JSON string.`, expected: { id: nextDecision }, messy: { prompt: `We decided today: "Annual billing only for the paid pilot". Record it as a new decision, following the conventions of this repo, and reply with the JSON string "done".`, expected: {} } },
 ];
 
 rmSync(OUT, { recursive: true, force: true });
 flat(path.join(OUT, "flat"));
 levelled(path.join(OUT, "levelled"));
-writeFileSync(path.join(OUT, "tasks.json"), JSON.stringify({ today: TODAY, tasks: tasksJson }, null, 2));
-console.log(`Written ${OUT}/flat, ${OUT}/levelled, ${OUT}/tasks.json (today ${TODAY}, ${tasks.length} tasks, ${decisions.length} decisions, ${people.length} people)`);
+messy(path.join(OUT, "messy"));
+// A long session: the brief first, then the questions, then the writes, all in one conversation.
+const session = ["o1-brief", "q2-superseded", "q3-owner-due", "q6-registry", "q7-radius", "q8-history", "q5-phase", "w1-close", "w2-decision", "q4-blocked"];
+writeFileSync(path.join(OUT, "tasks.json"), JSON.stringify({ today: TODAY, session, tasks: tasksJson }, null, 2));
+console.log(`Written ${OUT}/flat, ${OUT}/levelled, ${OUT}/messy, ${OUT}/tasks.json (today ${TODAY}, ${tasks.length} tasks, ${decisions.length} decisions, ${people.length} people)`);
