@@ -48,20 +48,27 @@ Answers are scored mechanically: exact match for the reads; for the writes, the 
 - One model per run; results can differ between models and between versions of Claude Code.
 - The fixed part of every session (Claude Code's own system prompt and tools, about 30k tokens here) is the same in both layouts and is not something a repo structure can change.
 
-## Results so far (2026-11-24)
+## Results (2026-11-24, Sonnet)
 
-Full tables in [results/](results/). Every answer was right in both layouts (66/66 with Sonnet, 6/6 with Opus).
+Full tables in [results/](results/). Three layouts with the same facts: **messy** (a repo grown without a method: no IDs, free-form lines, decisions as a diary), **flat** (sensible: IDs, strict line formats, a file list) and **levelled** (the method).
 
-| | Read from repo | Total input | Turns | Cost |
-|---|---|---|---|---|
-| Ten targeted tasks, Sonnet, levelled vs flat | −51% | −17% | −17% | −4% |
-| Start-of-day brief, Sonnet | −8% | −22% | 5 → 3 | ≈ same |
-| Start-of-day brief, Opus | −20% | −47% | 6 → 3 | −11% |
+**A working session** (10 requests in one conversation: morning brief, questions, closing a task, recording a decision; 3 sessions per layout):
 
-What this says, honestly:
+| | Read from repo | Total input | Turns | Cost | Right |
+|---|---|---|---|---|---|
+| messy | 15.3k | 940k | 28 | $2.33 | 30/30 |
+| flat | 7.0k | 647k | 27 | $1.52 | 30/30 |
+| levelled | 5.4k | 506k | 22 | $1.22 | 30/30 |
 
-- On a repo that already has IDs, strict line formats and a file list, a capable model finds what it needs with `grep` in both layouts: it never reads big files in full, so the text read is small either way (a few thousand tokens).
-- The levels save **turns**, not reading: the map sends the agent to the right file at the first try. Each turn resends the whole context, so fewer turns means less total input. The gain grows with the model's habit of exploring (Opus more than Sonnet) and with the size of the context being resent.
-- The cost difference is small on single tasks because the fixed context is cached.
+Levelled against messy: **−65% read, −46% total input, −48% cost**, same accuracy. Against flat: −23% read, −22% total input, −20% cost.
 
-Not measured yet: a messy baseline (no IDs, free-form notes), long sessions with many tasks in a row, and real repos.
+**Single tasks** (11 tasks, 3 runs each): levelled against messy −80% read, −47% total input, −36% turns; against flat −45% read, −12% total input. The messy layout also got 2 answers wrong out of 33 (blocked tasks and the "radius" of a decision); the other two none.
+
+What this says:
+
+- **IDs and strict formats do most of the work.** With them, a capable model finds what it needs with `grep` and never reads big files in full; without them it reads 3-6 times more and takes more turns, and it starts to miss things.
+- **Levels add a further ~20% over a session**: the map sends the agent to the right file at the first try, so it makes fewer turns, and each turn resends the whole context.
+- The saving is on the tokens spent on the project's state. The fixed part of a session (Claude Code's own prompt and tools) is the same for every layout.
+- Every write kept the repo's conventions in every layout (archive, panel, log, dates): with explicit rules in `CLAUDE.md`, the agent updates the related files on its own.
+
+Not measured yet: real repos (before and after adopting the method), other models in full, longer sessions.
