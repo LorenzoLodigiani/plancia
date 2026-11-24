@@ -1,50 +1,50 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { costruisciIndice, leggiSchema, potatura, type Indice } from "@plancia/core";
-import { sorgenteLocale } from "@plancia/core/locale";
+import { buildIndex, parseSchema, pruner, type Index } from "@plancia/core";
+import { localSource } from "@plancia/core/local";
 import { beforeAll, describe, expect, it } from "vitest";
-import { contaStati } from "@/lib/oggi";
-import { categoriaFase, faseIniziale, fasiDellaRoadmap, nomeFase } from "@/lib/roadmap";
+import { countStatuses } from "@/lib/today";
+import { initialPhase, phaseCategory, phaseName, roadmapPhases } from "@/lib/roadmap";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
-let indice: Indice;
+let index: Index;
 beforeAll(async () => {
-  const schema = leggiSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
-  indice = await costruisciIndice(sorgenteLocale(DEMO, potatura(schema)), schema);
+  const schema = parseSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
+  index = await buildIndex(localSource(DEMO, pruner(schema)), schema);
 });
 
-const fasi = () => {
-  const vista = indice.viste.find((v) => v.tipo === "roadmap")!;
-  return fasiDellaRoadmap(vista, indice.oggetti, indice.documenti, indice.legami);
+const phases = () => {
+  const view = index.views.find((v) => v.type === "roadmap")!;
+  return roadmapPhases(view, index.items, index.documents, index.relations);
 };
 
 describe("roadmap", () => {
-  it("separa sigla e nome della fase, senza lo stato in coda", () => {
-    expect(nomeFase("Fase 2 · Territorio + modulistica — 🟡")).toEqual({ sigla: "Fase 2", nome: "Territorio + modulistica" });
-    expect(nomeFase("Lancio")).toEqual({ sigla: null, nome: "Lancio" });
+  it("separates tag and name of the phase, without the trailing status", () => {
+    expect(phaseName("Phase 2 · Territory + forms — 🟡")).toEqual({ tag: "Phase 2", name: "Territory + forms" });
+    expect(phaseName("Launch")).toEqual({ tag: null, name: "Launch" });
   });
 
-  it("fa una fase per file, con i gruppi del file e le sotto-voci sotto la loro voce", () => {
-    const [uno, due] = fasi();
-    expect(uno!.percorso).toBe("prodotto/fase-1.md");
-    expect(uno!.gruppi.map((g) => g.sezione)).toEqual(["Attività"]);
-    const voce12 = uno!.gruppi[0]!.voci.find((v) => v.oggetto.id === "1.2")!;
-    expect(voce12.figli.map((f) => [f.oggetto.titolo, f.livello])).toEqual([["Calendario condiviso", 1], ["Modulo di contatto", 1]]);
-    expect(uno!.gruppi[0]!.voci).toHaveLength(4); // le sotto-voci non sono voci a sé
-    expect(due!.gruppi.map((g) => [g.sezione, g.voci.length])).toEqual([["Furgone", 2], ["Percorsi", 2]]);
-    expect(due!.categoria).toBe("daFare");
+  it("makes one phase per file, with the file's groups and sub-items under their entry", () => {
+    const [one, two] = phases();
+    expect(one!.path).toBe("product/phase-1.md");
+    expect(one!.groups.map((g) => g.section)).toEqual(["Steps"]);
+    const entry12 = one!.groups[0]!.entries.find((v) => v.item.id === "1.2")!;
+    expect(entry12.children.map((f) => [f.item.title, f.level])).toEqual([["Shared calendar", 1], ["Contact form", 1]]);
+    expect(one!.groups[0]!.entries).toHaveLength(4); // sub-items are not entries of their own
+    expect(two!.groups.map((g) => [g.section, g.entries.length])).toEqual([["Van", 2], ["Routes", 2]]);
+    expect(two!.category).toBe("todo");
   });
 
-  it("conta i collegamenti di ogni voce", () => {
-    const voce = fasi()[1]!.gruppi[1]!.voci[0]!; // "Calendario dei quartieri, dopo T1"
-    expect(voce.collegamenti).toBeGreaterThanOrEqual(1);
+  it("counts the links of every entry", () => {
+    const entry = phases()[1]!.groups[1]!.entries[0]!; // "Neighbourhood calendar, after T1"
+    expect(entry.links).toBeGreaterThanOrEqual(1);
   });
 
-  it("apre la prima fase in corso", () => {
-    expect(faseIniziale(fasi())!.percorso).toBe("prodotto/fase-1.md");
-    const c = contaStati([]);
-    expect(categoriaFase({ ...c, fatta: 2, totale: 2 })).toBe("fatta");
-    expect(categoriaFase({ ...c, bloccata: 1, daFare: 1, totale: 2 })).toBe("bloccata");
+  it("opens the first phase in progress", () => {
+    expect(initialPhase(phases())!.path).toBe("product/phase-1.md");
+    const c = countStatuses([]);
+    expect(phaseCategory({ ...c, done: 2, total: 2 })).toBe("done");
+    expect(phaseCategory({ ...c, blocked: 1, todo: 1, total: 2 })).toBe("blocked");
   });
 });

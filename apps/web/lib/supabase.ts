@@ -3,57 +3,57 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const CHIAVE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
-/** Client Supabase per Server Component e Server Action, con la sessione dell'utente nei cookie. RLS attiva. */
-export async function clientUtente() {
-  const negozio = await cookies();
-  return createServerClient(URL, CHIAVE, {
+/** Supabase client for Server Components and Server Actions, with the user's session in the cookies. RLS on. */
+export async function userClient() {
+  const jar = await cookies();
+  return createServerClient(URL, KEY, {
     cookies: {
-      getAll: () => negozio.getAll(),
-      setAll: (lista) => {
+      getAll: () => jar.getAll(),
+      setAll: (list) => {
         try {
-          for (const { name, value, options } of lista) negozio.set(name, value, options);
+          for (const { name, value, options } of list) jar.set(name, value, options);
         } catch {
-          // Da un Server Component i cookie non si scrivono: li rinnova il proxy.
+          // From a Server Component cookies cannot be written: the proxy refreshes them.
         }
       },
     },
   });
 }
 
-export interface Sessione {
+export interface Session {
   id: string;
   email: string;
-  nome: string;
-  amministratore: boolean;
+  name: string;
+  isAdmin: boolean;
 }
 
 /**
- * Anteprima locale: le pagine leggono l'indice da un file JSON (PLANCIA_ANTEPRIMA), senza login né rete.
- * Mai in produzione né su Vercel.
+ * Local preview: pages read the index from a JSON file (PLANCIA_PREVIEW), without sign-in or network.
+ * Never in production nor on Vercel.
  */
-export function anteprimaAttiva(): boolean {
-  return Boolean(process.env.PLANCIA_ANTEPRIMA) && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
+export function previewActive(): boolean {
+  return Boolean(process.env.PLANCIA_PREVIEW) && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
 }
 
-const UTENTE_ANTEPRIMA: Sessione = { id: "anteprima", email: "anteprima@esempio.it", nome: "Anteprima", amministratore: true };
+const PREVIEW_USER: Session = { id: "preview", email: "preview@example.com", name: "Preview", isAdmin: true };
 
-/** L'utente collegato, oppure redirect alla pagina di accesso. */
-export async function richiediSessione(): Promise<{ db: Awaited<ReturnType<typeof clientUtente>>; utente: Sessione }> {
-  const db = await clientUtente();
-  if (anteprimaAttiva()) return { db, utente: UTENTE_ANTEPRIMA };
+/** The signed-in user, or a redirect to the sign-in page. */
+export async function requireSession(): Promise<{ db: Awaited<ReturnType<typeof userClient>>; user: Session }> {
+  const db = await userClient();
+  if (previewActive()) return { db, user: PREVIEW_USER };
   const { data } = await db.auth.getClaims();
   const claims = data?.claims;
-  if (!claims?.sub) redirect("/accedi");
-  const { data: profilo } = await db.from("profilo").select("nome, amministratore").eq("utente_id", claims.sub).maybeSingle();
+  if (!claims?.sub) redirect("/sign-in");
+  const { data: profile } = await db.from("profile").select("name, is_admin").eq("user_id", claims.sub).maybeSingle();
   return {
     db,
-    utente: {
+    user: {
       id: claims.sub,
       email: String(claims.email ?? ""),
-      nome: profilo?.nome ?? String(claims.email ?? ""),
-      amministratore: profilo?.amministratore ?? false,
+      name: profile?.name ?? String(claims.email ?? ""),
+      isAdmin: profile?.is_admin ?? false,
     },
   };
 }

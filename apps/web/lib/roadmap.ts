@@ -1,108 +1,107 @@
-import type { Legame, Oggetto, VistaIndice } from "@plancia/core";
-import type { DocumentoBreve } from "./dati";
-import { contaStati, type Categoria, type Conteggio } from "./oggi";
+import type { Item, Relation, View } from "@plancia/core";
+import type { DocumentSummary } from "./data";
+import { countStatuses, type Category, type Count } from "./today";
 
 /**
- * La vista `roadmap` dello schema: un file per fase, le attività raggruppate per sezione del file,
- * le sotto-voci sotto la voce che le contiene.
+ * The schema's `roadmap` view: one file per phase, steps grouped by section of the file,
+ * sub-items under the item that contains them.
  */
 
-export interface Voce {
-  oggetto: Oggetto;
-  /** Tutte le sotto-voci, a qualunque profondità, nell'ordine del file; livello 1 = figlia diretta. */
-  figli: { oggetto: Oggetto; livello: number }[];
-  /** Quanti documenti e oggetti diversi citano la voce o sono citati da lei (sotto-voci escluse). */
-  collegamenti: number;
+export interface Entry {
+  item: Item;
+  /** Every sub-item, at any depth, in file order; level 1 = direct child. */
+  children: { item: Item; level: number }[];
+  /** How many distinct documents and items cite the entry or are cited by it (sub-items excluded). */
+  links: number;
 }
 
-export interface GruppoFase {
-  sezione: string;
-  voci: Voce[];
-  conteggio: Conteggio;
+export interface PhaseGroup {
+  section: string;
+  entries: Entry[];
+  count: Count;
 }
 
-export interface Fase {
-  percorso: string;
-  /** "Fase 2" quando il titolo è "Fase 2 · Territorio", altrimenti null. */
-  sigla: string | null;
-  nome: string;
-  conteggio: Conteggio;
-  categoria: Categoria;
-  gruppi: GruppoFase[];
+export interface Phase {
+  path: string;
+  /** "Phase 2" when the title is "Phase 2 · Territory", otherwise null. */
+  tag: string | null;
+  name: string;
+  count: Count;
+  category: Category;
+  groups: PhaseGroup[];
 }
 
-/** "Fase 2 · Territorio + modulistica — 🟡" → sigla "Fase 2", nome "Territorio + modulistica". */
-export function nomeFase(titolo: string): { sigla: string | null; nome: string } {
-  const pulito = titolo.replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, "").trim();
-  const m = /^(.{1,24}?)\s+[·:|–—-]\s+(.+)$/.exec(pulito);
-  return m ? { sigla: m[1]!.trim(), nome: m[2]!.trim() } : { sigla: null, nome: pulito };
+/** "Phase 2 · Territory + forms — 🟡" → tag "Phase 2", name "Territory + forms". */
+export function phaseName(title: string): { tag: string | null; name: string } {
+  const clean = title.replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, "").trim();
+  const m = /^(.{1,24}?)\s+[·:|–—-]\s+(.+)$/.exec(clean);
+  return m ? { tag: m[1]!.trim(), name: m[2]!.trim() } : { tag: null, name: clean };
 }
 
-/** Lo stato di una fase dalle sue attività: fatta se tutte fatte, in corso se qualcosa si è mosso. */
-export function categoriaFase(c: Conteggio): Categoria {
-  if (c.totale > 0 && c.fatta === c.totale) return "fatta";
-  if (c.fatta + c.inCorso + c.bloccata > 0) return c.inCorso === 0 && c.bloccata > 0 ? "bloccata" : "inCorso";
-  return "daFare";
+/** The status of a phase from its steps: done if all are done, in progress if something moved. */
+export function phaseCategory(c: Count): Category {
+  if (c.total > 0 && c.done === c.total) return "done";
+  if (c.done + c.inProgress + c.blocked > 0) return c.inProgress === 0 && c.blocked > 0 ? "blocked" : "inProgress";
+  return "todo";
 }
 
-export function collegamentiPerChiave(legami: Legame[]): Map<string, Set<string>> {
+export function linksByKey(relations: Relation[]): Map<string, Set<string>> {
   const m = new Map<string, Set<string>>();
-  const aggiungi = (k: string, altro: string) => m.set(k, (m.get(k) ?? new Set()).add(altro));
-  for (const l of legami) {
-    if (l.tipo === "contiene" || l.da === l.a) continue;
-    aggiungi(l.da, l.a);
-    aggiungi(l.a, l.da);
+  const add = (k: string, other: string) => m.set(k, (m.get(k) ?? new Set()).add(other));
+  for (const l of relations) {
+    if (l.kind === "contains" || l.from === l.to) continue;
+    add(l.from, l.to);
+    add(l.to, l.from);
   }
   return m;
 }
 
-export function fasiDellaRoadmap(vista: VistaIndice, oggetti: Oggetto[], documenti: DocumentoBreve[], legami: Legame[]): Fase[] {
-  const tipi = new Set(vista.di);
-  const delle = oggetti.filter((o) => tipi.has(o.tipo));
-  const chiavi = new Set(delle.map((o) => o.chiave));
-  const perChiave = new Map(delle.map((o) => [o.chiave, o]));
-  // Le sotto-voci: legami `contiene` tra due attività della roadmap.
-  const padreDi = new Map<string, string>();
-  for (const l of legami) if (l.tipo === "contiene" && chiavi.has(l.da) && chiavi.has(l.a)) padreDi.set(l.a, l.da);
-  const collegati = collegamentiPerChiave(legami);
-  const titoli = new Map(documenti.map((d) => [d.percorso, d.titolo]));
+export function roadmapPhases(view: View, items: Item[], documents: DocumentSummary[], relations: Relation[]): Phase[] {
+  const types = new Set(view.of);
+  const own = items.filter((o) => types.has(o.type));
+  const keys = new Set(own.map((o) => o.key));
+  const byKey = new Map(own.map((o) => [o.key, o]));
+  // Sub-items: `contains` relations between two steps of the roadmap.
+  const parentOf = new Map<string, string>();
+  for (const l of relations) if (l.kind === "contains" && keys.has(l.from) && keys.has(l.to)) parentOf.set(l.to, l.from);
+  const linked = linksByKey(relations);
+  const titles = new Map(documents.map((d) => [d.path, d.title]));
 
-  const perFile = new Map<string, Oggetto[]>();
-  for (const o of delle) perFile.set(o.percorso, [...(perFile.get(o.percorso) ?? []), o]);
+  const byFile = new Map<string, Item[]>();
+  for (const o of own) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
 
-  return [...perFile]
-    .sort(([a], [b]) => a.localeCompare(b, "it", { numeric: true }))
-    .map(([percorso, lista]) => {
-      lista.sort((a, b) => a.riga - b.riga);
-      const figliDi = new Map<string, Oggetto[]>();
-      for (const o of lista) {
-        const p = padreDi.get(o.chiave);
-        if (p) figliDi.set(p, [...(figliDi.get(p) ?? []), o]);
+  return [...byFile]
+    .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+    .map(([path, list]) => {
+      list.sort((a, b) => a.line - b.line);
+      const childrenOf = new Map<string, Item[]>();
+      for (const o of list) {
+        const p = parentOf.get(o.key);
+        if (p) childrenOf.set(p, [...(childrenOf.get(p) ?? []), o]);
       }
-      const gruppi: GruppoFase[] = [];
-      for (const o of lista) {
-        if (padreDi.has(o.chiave) && perChiave.has(padreDi.get(o.chiave)!)) continue;
-        const sezione = o.sezione ?? "Senza sezione";
-        let g = gruppi.at(-1);
-        if (!g || g.sezione !== sezione) gruppi.push((g = { sezione, voci: [], conteggio: contaStati([]) }));
-        const discendenti: Voce["figli"] = [];
-        const scendi = (k: string, livello: number) => {
-          for (const f of figliDi.get(k) ?? []) {
-            discendenti.push({ oggetto: f, livello });
-            scendi(f.chiave, livello + 1);
+      const groups: PhaseGroup[] = [];
+      for (const o of list) {
+        if (parentOf.has(o.key) && byKey.has(parentOf.get(o.key)!)) continue;
+        const section = o.section ?? "No section";
+        let g = groups.at(-1);
+        if (!g || g.section !== section) groups.push((g = { section, entries: [], count: countStatuses([]) }));
+        const descendants: Entry["children"] = [];
+        const descend = (k: string, level: number) => {
+          for (const f of childrenOf.get(k) ?? []) {
+            descendants.push({ item: f, level });
+            descend(f.key, level + 1);
           }
         };
-        scendi(o.chiave, 1);
-        g.voci.push({ oggetto: o, figli: discendenti, collegamenti: collegati.get(o.chiave)?.size ?? 0 });
+        descend(o.key, 1);
+        g.entries.push({ item: o, children: descendants, links: linked.get(o.key)?.size ?? 0 });
       }
-      for (const g of gruppi) g.conteggio = contaStati(g.voci.flatMap((v) => [v.oggetto, ...v.figli.map((f) => f.oggetto)]));
-      const conteggio = contaStati(lista);
-      return { percorso, ...nomeFase(titoli.get(percorso) ?? percorso), conteggio, categoria: categoriaFase(conteggio), gruppi };
+      for (const g of groups) g.count = countStatuses(g.entries.flatMap((v) => [v.item, ...v.children.map((f) => f.item)]));
+      const count = countStatuses(list);
+      return { path, ...phaseName(titles.get(path) ?? path), count, category: phaseCategory(count), groups };
     });
 }
 
-/** La fase da aprire se l'indirizzo non ne chiede una: la prima in corso, poi la prima non finita. */
-export function faseIniziale(fasi: Fase[]): Fase | undefined {
-  return fasi.find((f) => f.categoria === "inCorso" || f.categoria === "bloccata") ?? fasi.find((f) => f.categoria !== "fatta") ?? fasi[0];
+/** The phase to open when the address does not ask for one: the first in progress, then the first not finished. */
+export function initialPhase(phases: Phase[]): Phase | undefined {
+  return phases.find((f) => f.category === "inProgress" || f.category === "blocked") ?? phases.find((f) => f.category !== "done") ?? phases[0];
 }
-
