@@ -2,18 +2,18 @@
   "name": "@plancia/core",
   "version": "0.0.0",
   "private": true,
-  "description": "Lettura dei formati, indicizzazione e modifiche: l'unica implementazione, usata da web app, indicizzatore e CLI.",
+  "description": "Reads the formats and builds the index: the one implementation, used by the web app, the indexer and the CLI.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./locale": "./src/sorgente-locale.ts",
+    "./local": "./src/local-source.ts",
     "./git": "./src/git.ts",
-    "./convenzioni": "./src/convenzioni.ts"
+    "./conventions": "./src/conventions.ts"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "prova": "tsx src/bin/prova.ts"
+    "inspect": "tsx src/bin/inspect.ts"
   },
   "dependencies": {
     "mdast-util-from-markdown": "^2.0.2",

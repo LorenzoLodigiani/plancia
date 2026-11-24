@@ -1,0 +1,418 @@
+import path from "node:path/posix";
+import picomatch from "picomatch";
+import { field, ROLES, type Role } from "./conventions.ts";
+import { idFromTitle, plainText, readItems, type ParsedItem } from "./formats.ts";
+import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
+import type { Diagnostic, Document, Index, Item, Location, Relation } from "./model.ts";
+import { compile, type Schema, type TypeConfig } from "./schema.ts";
+import { summarize } from "./summary.ts";
+import type { Source } from "./source.ts";
+
+const MARKDOWN = /\.md$/i;
+
+/** Rough estimate: a token is about 3.5 characters of prose. Enough to compare weights. */
+export const estimateTokens = (text: string) => Math.ceil(text.length / 3.5);
+
+/** Tells whether a whole folder can be skipped, given the exclude globs. Used by `localSource`. */
+export function pruner(schema: Schema): (folder: string) => boolean {
+  const excluded = picomatch(schema.exclude, { dot: true });
+  return (folder) => excluded(`${folder}/__plancia__`) && excluded(`${folder}/x/__plancia__.md`);
+}
+
+/**
+ * Reads the repo and builds the index from scratch. The one implementation: the Action,
+ * the CLI and the web app all use it.
+ */
+export async function buildIndex(source: Source, schema: Schema): Promise<Index> {
+  const diagnostics: Diagnostic[] = [];
+  const all = await source.list();
+  const existing = new Set(all);
+  const folders = new Set<string>();
+  for (const p of all) for (let d = path.dirname(p); d !== "."; d = path.dirname(d)) folders.add(d);
+
+  const included = picomatch(schema.index, { dot: true });
+  const excluded = picomatch(schema.exclude, { dot: true });
+  const paths = all.filter((p) => MARKDOWN.test(p) && included(p) && !excluded(p));
+  const indexed = new Set(paths);
+
+  const areas = Object.entries(schema.areas).map(([name, g]) => [name, picomatch(g, { dot: true })] as const);
+  const areaOf = (p: string) => areas.find(([, m]) => m(p))?.[0] ?? null;
+
+  const types = Object.entries(schema.types).map(([name, cfg]) => ({ name, cfg, source: picomatch(cfg.source, { dot: true }) }));
+  for (const t of types) {
+    const inRepo = all.filter((p) => t.source(p));
+    if (inRepo.length === 0) {
+      diagnostics.push({ level: "warning", code: "empty-source", message: `Type "${t.name}" finds no files in ${t.cfg.source.join(", ")}` });
+    } else if (!inRepo.some((p) => indexed.has(p))) {
+      diagnostics.push({ level: "warning", code: "source-not-indexed", message: `The files of type "${t.name}" are left out by index/exclude` });
+    }
+  }
+
+  // 1. Documents and items
+  const documents: Document[] = [];
+  const parsedFiles = new Map<string, ParsedMarkdown>();
+  const raw: ParsedItem[] = [];
+  for (const p of paths) {
+    const content = await source.read(p);
+    const parsed = parseMarkdown(content);
+    parsedFiles.set(p, parsed);
+    if (parsed.yamlError) {
+      diagnostics.push({ level: "warning", code: "invalid-yaml", message: parsed.yamlError, path: p, line: 1 });
+    }
+    documents.push({
+      key: `doc:${p}`,
+      path: p,
+      area: areaOf(p),
+      type: types.find((t) => t.cfg.format === "document" && t.source(p))?.name ?? null,
+      title: parsed.title ?? path.basename(p, ".md"),
+      headings: parsed.headings,
+      tokens: estimateTokens(content),
+      bytes: Buffer.byteLength(content),
+      content,
+    });
+    for (const t of types) if (t.source(p)) raw.push(...readItems(t.name, t.cfg, p, parsed));
+  }
+
+  const merged = mergeRegistries(raw, schema, types, diagnostics);
+
+  // The same ID repeated in the same type and file (a decision taken and then reopened):
+  // one row is the current one, the others are superseded by it. Across files it stays ambiguous.
+  const currentOf = new Map<ParsedItem, ParsedItem>();
+  const groups = new Map<string, ParsedItem[]>();
+  for (const g of raw) {
+    if (!g.id) continue;
+    const k = `${g.type}|${g.id}|${g.path}`;
+    groups.set(k, [...(groups.get(k) ?? []), g]);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const current = pickCurrent(group);
+    for (const g of group) if (g !== current) currentOf.set(g, current);
+    diagnostics.push({
+      level: "info",
+      code: "superseded-id",
+      message: `${current.id}: line ${current.line} is current, superseded lines ${group.filter((g) => g !== current).map((g) => g.line).join(", ")}`,
+      path: current.path,
+      line: current.line,
+    });
+  }
+
+  const items: Item[] = [];
+  const keyOf = new Map<ParsedItem, string>();
+  const superseded = new Set<string>();
+  const usedKeys = new Set<string>();
+  const indents = new Map<string, number>();
+  for (const g of raw) {
+    if (merged.secondary.has(g)) continue;
+    const { indent, ...rest } = g;
+    const positional = `${g.type}:${g.id}@${g.path}#${g.line}`;
+    // A record without ID is its own file: the path is already a stable key.
+    const format = schema.types[g.type]?.format;
+    let key = currentOf.has(g) ? positional : g.id ? `${g.type}:${g.id}` : format === "file-per-record" ? `${g.type}:${g.path}` : `${g.type}:${g.path}#${g.line}`;
+    if (usedKeys.has(key)) {
+      diagnostics.push({ level: "warning", code: "duplicate-id", message: `${g.id} appears as ${g.type} in more than one file`, path: g.path, line: g.line });
+      key = positional;
+    }
+    if (currentOf.has(g)) superseded.add(key);
+    usedKeys.add(key);
+    keyOf.set(g, key);
+    indents.set(key, indent);
+    const elsewhere = merged.elsewhere.get(g);
+    items.push({ key, ...rest, area: areaOf(g.path), ...(elsewhere ? { elsewhere } : {}) });
+  }
+  for (const t of types) {
+    const without = items.filter((o) => o.type === t.name && !o.id).length;
+    if (without > 0 && t.cfg.format !== "file-per-record") {
+      const total = items.filter((o) => o.type === t.name).length;
+      diagnostics.push({ level: "info", code: "item-without-id", message: `${t.name}: ${without} items out of ${total} without ID` });
+    }
+  }
+
+  // Lookups: by ID, and by file (to know which item contains a line).
+  const byId = new Map<string, Item[]>();
+  // Superseded rows do not compete: a cited ID leads to the current row.
+  for (const o of items) if (o.id && !superseded.has(o.key)) byId.set(o.id, [...(byId.get(o.id) ?? []), o]);
+  const byFile = new Map<string, Item[]>();
+  for (const o of items) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
+  // The lines each item spans, file by file: for a merged registry also the lines in the other files.
+  type Span = { key: string; id: string | null; line: number; endLine: number };
+  const spans = new Map<string, Span[]>();
+  const occupy = (p: string, x: Span) => spans.set(p, [...(spans.get(p) ?? []), x]);
+  for (const o of items) {
+    occupy(o.path, o);
+    for (const a of o.elsewhere ?? []) occupy(a.path, { key: o.key, id: o.id, line: a.line, endLine: a.endLine });
+  }
+
+  /** The innermost item that contains the line, otherwise the document. */
+  const ownerOf = (p: string, line: number): { key: string; id: string | null } => {
+    let best: Span | undefined;
+    for (const o of spans.get(p) ?? []) {
+      if (o.line <= line && line <= o.endLine && (!best || o.line >= best.line)) best = o;
+    }
+    return best ? { key: best.key, id: best.id } : { key: `doc:${p}`, id: null };
+  };
+
+  const ambiguous = new Map<string, number>();
+  /** Resolves an ID to an item key, or to `id:<ID>` when it cannot. */
+  const resolve = (id: string): { to: string; resolved: boolean } => {
+    const c = byId.get(id) ?? [];
+    if (c.length === 1) return { to: c[0]!.key, resolved: true };
+    if (c.length > 1) ambiguous.set(id, (ambiguous.get(id) ?? 0) + 1);
+    return { to: `id:${id}`, resolved: false };
+  };
+
+  // 2. Relations
+  const relations: Relation[] = [];
+  const seen = new Set<string>();
+  const add = (l: Relation) => {
+    const k = `${l.from}|${l.to}|${l.kind}|${l.path}|${l.line}`;
+    if (seen.has(k) || l.from === l.to) return;
+    seen.add(k);
+    relations.push(l);
+  };
+
+  // contains: document → item, or item → sub-item (a line indented inside another)
+  for (const [p, list] of byFile) {
+    for (const o of list) {
+      const r = indents.get(o.key) ?? 0;
+      const parent = list
+        .filter((x) => x !== o && x.line < o.line && o.line <= x.endLine && (indents.get(x.key) ?? 0) < r)
+        .sort((a, b) => b.line - a.line)[0];
+      add({ from: parent?.key ?? `doc:${p}`, to: o.key, kind: "contains", path: p, line: o.line, resolved: true });
+    }
+  }
+
+  // A merged registry item is also in the other files: those documents contain it too.
+  for (const o of items) {
+    for (const a of o.elsewhere ?? []) add({ from: `doc:${a.path}`, to: o.key, kind: "contains", path: a.path, line: a.line, resolved: true });
+  }
+
+  // supersedes, derived: the current row supersedes the older ones with the same ID
+  for (const [old, current] of currentOf) {
+    add({ from: keyOf.get(current)!, to: keyOf.get(old)!, kind: "supersedes", path: current.path, line: current.line, resolved: true });
+  }
+
+  // link: Markdown links between files of the repo
+  for (const [p, parsed] of parsedFiles) {
+    for (const c of parsed.links) {
+      const target = resolveLink(p, c.url);
+      if (!target) continue;
+      const from = ownerOf(p, c.line).key;
+      const base = { kind: "link" as const, path: p, line: c.line, resolved: true };
+      if (indexed.has(target)) add({ from, to: `doc:${target}`, ...base });
+      else if (indexed.has(`${target}/README.md`)) add({ from, to: `doc:${target}/README.md`, ...base });
+      // A link to a file the schema leaves out is not broken: it is just outside the index.
+      else if (!excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
+        diagnostics.push({ level: "warning", code: "broken-link", message: `${c.url} does not exist`, path: p, line: c.line });
+      }
+    }
+  }
+
+  // cites: the IDs cited in the text
+  if (schema.citable_ids) {
+    const re = compile(schema.citable_ids, "g");
+    for (const [p, parsed] of parsedFiles) {
+      parsed.textLines.forEach((line, i) => {
+        for (const m of line.matchAll(re)) {
+          const id = m[1] ?? m[0];
+          const owner = ownerOf(p, i + 1);
+          if (owner.id === id) continue;
+          add({ from: owner.key, ...resolve(id), kind: "cites", path: p, line: i + 1 });
+        }
+      });
+    }
+  }
+
+  // cites, by name: the titles of registry items ("Jane Doe", "Acme Ltd") written in the text
+  const names = citableNames(items.filter((o) => schema.types[o.type]?.registry && o.id && !superseded.has(o.key)));
+  if (names.re) {
+    for (const [p, parsed] of parsedFiles) {
+      parsed.textLines.forEach((line, i) => {
+        for (const m of line.matchAll(names.re!)) {
+          const to = names.keys.get(m[0].replace(/\s+/g, " ").toLowerCase());
+          if (!to) continue;
+          add({ from: ownerOf(p, i + 1).key, to, kind: "cites", path: p, line: i + 1, resolved: true });
+        }
+      });
+    }
+  }
+
+  // field and supersedes: structured fields that point to other items. In file-per-record every field
+  // of the front matter; in tables only `supersedes` (the other cells are text, already in "cites").
+  const fieldRe = schema.citable_ids ? compile(schema.citable_ids, "g") : null;
+  const SUPERSEDES = ["supersedes", "sostituisce"];
+  const replacements = new Set<string>();
+  for (const o of items) {
+    const format = schema.types[o.type]?.format;
+    if (format !== "file-per-record" && format !== "table") continue;
+    for (const [k, v] of Object.entries(o.fields)) {
+      if (k === "id" || (format === "table" && !SUPERSEDES.includes(k))) continue;
+      const kind = SUPERSEDES.includes(k) ? "supersedes" : "field";
+      for (const value of (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string" || typeof x === "number")) {
+        const s = String(value);
+        const ids = fieldRe ? [...s.matchAll(fieldRe)].map((m) => m[1] ?? m[0]) : kind === "supersedes" ? [s] : [];
+        for (const id of ids) {
+          const l: Relation = { from: o.key, ...resolve(id), kind, path: o.path, line: o.line };
+          if (kind === "supersedes") replacements.add(`${l.from}|${l.to}|${l.line}`);
+          add(l);
+        }
+      }
+    }
+  }
+  // The "supersedes" cell is text too: that citation is already the supersedes relation, not counted twice.
+  for (let i = relations.length - 1; i >= 0; i--) {
+    const l = relations[i]!;
+    if (l.kind === "cites" && replacements.has(`${l.from}|${l.to}|${l.line}`)) relations.splice(i, 1);
+  }
+
+  for (const [id, n] of ambiguous) {
+    const where = byId.get(id)!.map((o) => `${o.type} in ${o.path}:${o.line}`).join(", ");
+    diagnostics.push({ level: "warning", code: "ambiguous-id", message: `${id} matches more than one item (${where}); unresolved citations: ${n}` });
+  }
+
+  const labels = Object.fromEntries(
+    Object.entries(schema.types)
+      .filter(([, t]) => t.label)
+      .map(([name, t]) => [name, { singular: t.label!, plural: t.plural ?? t.label! }]),
+  );
+  const roles = schemaRoles(schema);
+  const typesWithStatus = Object.entries(schema.types).filter(([, t]) => !t.registry).map(([name]) => name);
+  return {
+    project: schema.project,
+    category: schema.category ?? null,
+    roles,
+    labels,
+    documents,
+    items,
+    relations,
+    diagnostics,
+    views: schema.views,
+    summary: summarize(items, roles, typesWithStatus),
+  };
+}
+
+/** The role of every type: the declared one, otherwise the name if it is a role. */
+export function schemaRoles(schema: Schema): Record<string, Role> {
+  const roles: Record<string, Role> = {};
+  for (const [name, t] of Object.entries(schema.types)) {
+    const r = t.role ?? ((ROLES as readonly string[]).includes(name) ? (name as Role) : name === "decisione" ? "decision" : name === "bloccante" ? "blocker" : undefined);
+    if (r) roles[name] = r;
+  }
+  return roles;
+}
+
+/**
+ * Registries: gives an ID from the title to the rows without one (when the title is unique in the file) and
+ * merges the rows of the same item across files. The first in `source` order wins; the others go to
+ * `elsewhere`, each with its own fields. The status, when missing, comes from the others.
+ */
+function mergeRegistries(
+  raw: ParsedItem[],
+  schema: Schema,
+  types: { name: string; cfg: TypeConfig; source: (p: string) => boolean }[],
+  diagnostics: Diagnostic[],
+): { secondary: Set<ParsedItem>; elsewhere: Map<ParsedItem, Location[]> } {
+  const secondary = new Set<ParsedItem>();
+  const elsewhere = new Map<ParsedItem, Location[]>();
+  const isRegistry = (g: ParsedItem) => schema.types[g.type]?.registry === true;
+
+  const byFile = new Map<string, ParsedItem[]>();
+  for (const g of raw) {
+    if (!isRegistry(g) || g.id) continue;
+    const id = idFromTitle(g.title);
+    if (!id) continue;
+    const k = `${g.type}|${g.path}|${id}`;
+    byFile.set(k, [...(byFile.get(k) ?? []), g]);
+  }
+  // Two "To find" rows in the same file are not the same person: they stay without ID.
+  for (const [k, list] of byFile) if (list.length === 1) list[0]!.id = k.split("|")[2]!;
+
+  const order = (g: ParsedItem) => {
+    const sources = types.find((t) => t.name === g.type)?.cfg.source ?? [];
+    const i = sources.findIndex((f) => picomatch(f, { dot: true })(g.path));
+    return i < 0 ? sources.length : i;
+  };
+  const groups = new Map<string, ParsedItem[]>();
+  for (const g of raw) if (isRegistry(g) && g.id) groups.set(`${g.type}|${g.id}`, [...(groups.get(`${g.type}|${g.id}`) ?? []), g]);
+  for (const group of groups.values()) {
+    const files = new Set(group.map((g) => g.path));
+    // One row per file only: repetitions in the same file are history (see "superseded-id").
+    if (files.size < 2 || files.size !== group.length) continue;
+    group.sort((a, b) => order(a) - order(b) || a.path.localeCompare(b.path));
+    const [first, ...others] = group as [ParsedItem, ...ParsedItem[]];
+    for (const g of others) {
+      secondary.add(g);
+      if (!first.status && g.status) first.status = g.status;
+    }
+    elsewhere.set(
+      first,
+      others.map((g) => ({ path: g.path, line: g.line, endLine: g.endLine, section: g.section, fields: g.fields })),
+    );
+    diagnostics.push({
+      level: "info",
+      code: "registry-merged",
+      message: `${plainText(first.title)}: one card for ${group.length} rows (${group.map((g) => `${g.path}:${g.line}`).join(", ")})`,
+      path: first.path,
+      line: first.line,
+    });
+  }
+  return { secondary, elsewhere };
+}
+
+/**
+ * The names a registry item is recognised by in the text: the title and, when it has a parenthesis,
+ * the title without it ("Jane Doe (Acme)" → also "Jane Doe"). A name shared by two items does not count.
+ */
+function citableNames(items: Item[]): { re: RegExp | null; keys: Map<string, string> } {
+  const keys = new Map<string, string>();
+  const doubles = new Set<string>();
+  for (const o of items) {
+    const title = plainText(o.title);
+    const variants = new Set([title, title.replace(/\s*\([^)]*\)\s*/g, " ").trim()]);
+    for (const v of variants) {
+      if ((v.match(/\p{L}/gu)?.length ?? 0) < 4) continue;
+      const k = v.replace(/\s+/g, " ").toLowerCase();
+      if (keys.has(k) && keys.get(k) !== o.key) doubles.add(k);
+      keys.set(k, o.key);
+    }
+  }
+  for (const d of doubles) keys.delete(d);
+  if (keys.size === 0) return { re: null, keys };
+  const alternatives = [...keys.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"));
+  return { re: new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives.join("|")})(?![\\p{L}\\p{N}])`, "giu"), keys };
+}
+
+/**
+ * Among rows with the same ID: the most recent if all have a date in the `date` field,
+ * otherwise the last in the file (chronological tables, and "open" sections after the "taken" ones).
+ */
+function pickCurrent(group: ParsedItem[]): ParsedItem {
+  const dates = group.map((g) => /\d{4}-\d{2}-\d{2}/.exec(String(field(g.fields, "date", "data") ?? ""))?.[0]);
+  if (dates.every((d) => d !== undefined)) {
+    let i = 0;
+    dates.forEach((d, j) => {
+      if (d! >= dates[i]!) i = j;
+    });
+    return group[i]!;
+  }
+  return group.reduce((a, b) => (b.line > a.line ? b : a));
+}
+
+/** The repo path a link points to, or null when it is external or an anchor in the same file. */
+export function resolveLink(from: string, url: string): string | null {
+  if (!url || url.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//")) return null;
+  let u = url.split("#")[0]!.split("?")[0]!;
+  try {
+    u = decodeURI(u);
+  } catch {
+    /* keep the URL as it is */
+  }
+  if (!u) return null;
+  const absolute = u.startsWith("/") ? path.normalize(u.slice(1)) : path.join(path.dirname(from), u);
+  const clean = absolute.replace(/\/$/, "");
+  // Outside the repo, or the root itself: not a relation between indexed files.
+  if (clean === "" || clean === "." || clean === ".." || clean.startsWith("../")) return null;
+  return clean;
+}

@@ -1,135 +1,164 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { RUOLI } from "./convenzioni.ts";
+import { ROLES } from "./conventions.ts";
 
 /**
- * `.plancia/schema.yaml`: tutto ciò che è specifico di un progetto sta qui, niente nel codice.
+ * `.plancia/schema.yaml`: everything specific to a project lives here, nothing in the code.
+ * Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`…) are still accepted.
  */
 
 const globs = z.union([z.string(), z.array(z.string())]).transform((v) => (Array.isArray(v) ? v : [v]));
 
-export const FORMATI = ["file-per-record", "righe", "tabella", "documento"] as const;
-export type Formato = (typeof FORMATI)[number];
+export const FORMATS = ["file-per-record", "lines", "table", "document"] as const;
+export type Format = (typeof FORMATS)[number];
 
-const TipoSchema = z
+const TypeSchema = z
   .object({
-    /** Glob dei file che contengono gli oggetti di questo tipo. */
-    fonte: globs,
-    formato: z.enum(FORMATI),
-    /** Come chiamarlo a schermo ("Task business"); di default il nome del tipo. */
-    etichetta: z.string().min(1).optional(),
-    /** Il plurale dell'etichetta, se diverso. */
-    plurale: z.string().min(1).optional(),
-    /** `righe`: espressione regolare con gruppi nominati (id, stato, titolo e qualunque altro campo). */
-    modello: z.string().optional(),
-    /** Mappa dal valore grezzo dello stato (per esempio "~") al nome dello stato ("in corso"). */
-    stati: z.record(z.string(), z.string()).optional(),
-    /** Espressione regolare dell'ID; in `tabella` si cerca nella prima cella della riga. */
+    /** Globs of the files that hold items of this type. */
+    source: globs,
+    format: z.enum(FORMATS),
+    /** How to call it on screen ("Business task"); the type name by default. */
+    label: z.string().min(1).optional(),
+    /** The plural of the label, when different. */
+    plural: z.string().min(1).optional(),
+    /** `lines`: regular expression with named groups (id, status, title and any other field). */
+    pattern: z.string().optional(),
+    /** Map from the raw status value (for example "~") to the status name ("in progress"). */
+    statuses: z.record(z.string(), z.string()).optional(),
+    /** Regular expression of the ID; in `table` it is looked for in the first cell of the row. */
     id: z.string().optional(),
-    /** `file-per-record`: i campi attesi nell'intestazione YAML (gli altri si leggono comunque). */
-    campi: z.array(z.string()).optional(),
-    /** `tabella`: solo le tabelle sotto queste intestazioni; il valore è lo stato degli oggetti di quella sezione. */
-    sezioni: z.record(z.string(), z.string()).optional(),
-    /** `tabella`: la colonna da usare come titolo. Di default la prima colonna che non è ID né data. */
-    titolo: z.string().optional(),
-    /** `tabella`: solo le tabelle sotto queste intestazioni (inizio del testo, senza maiuscole né accenti). */
-    tabelle: globs.optional(),
-    /** `tabella` e `file-per-record`: la colonna o il campo da cui leggere lo stato, se non si chiama "stato". */
-    stato_da: z.string().optional(),
+    /** `file-per-record`: the fields expected in the YAML front matter (the others are read anyway). */
+    fields: z.array(z.string()).optional(),
+    /** `table`: only the tables under these headings; the value is the status of the items in that section. */
+    sections: z.record(z.string(), z.string()).optional(),
+    /** `table`: the column used as title. By default the first column that is neither an ID nor a date. */
+    title_column: z.string().optional(),
+    /** `table`: only the tables under these headings (start of the text, case and accents ignored). */
+    tables: globs.optional(),
+    /** `table` and `file-per-record`: the column or field the status is read from, if not called "status". */
+    status_from: z.string().optional(),
     /**
-     * Un registro (persone, aziende…): l'ID, se manca, viene dal titolo ("Ana Ferri" → `ana-ferri`);
-     * le righe con lo stesso titolo in file diversi sono lo stesso oggetto; il titolo si cita per nome nel testo.
+     * A registry (people, companies…): the ID, when missing, comes from the title ("Jane Doe" → `jane-doe`);
+     * rows with the same title in different files are the same item; the title is cited by name in the text.
      */
-    registro: z.boolean().optional(),
+    registry: z.boolean().optional(),
     /**
-     * Cosa conta questo tipo per le schermate e la panoramica: `task`, `decisione` o `bloccante`.
-     * Di default il nome del tipo, se è uno di questi ("task-casa" con `ruolo: task` conta come le task).
+     * What this type counts as for the screens and the overview: `task`, `decision` or `blocker`.
+     * By default the type name, if it is one of these ("house-task" with `role: task` counts as a task).
      */
-    ruolo: z.enum(RUOLI).optional(),
+    role: z.enum(ROLES).optional(),
   })
   .strict();
 
-const VistaSchema = z.object({
-  nome: z.string().min(1),
+const ViewSchema = z.object({
+  name: z.string().min(1),
   /**
-   * `kanban`: colonne per campo. `roadmap`: un file per fase, le attività raggruppate per sezione.
-   * `registro`: una pagina a sé (persone, aziende…), con ricerca, filtri e tabella. `tabella` arriva dopo.
+   * `kanban`: columns by field. `roadmap`: one file per phase, steps grouped by section.
+   * `registry`: a page of its own (people, companies…), with search, filters and a table. `table` comes later.
    */
-  tipo: z.enum(["kanban", "tabella", "roadmap", "registro"]).default("kanban"),
-  /** I tipi di oggetto che la vista mostra. */
-  di: globs,
-  /** Filtro: `campo~testo` (contiene, anche dentro una lista) o `campo=valore` (uguale). */
-  dove: z.string().optional(),
-  /** Il campo che fa le colonne; di default lo stato. */
-  colonne: z.string().default("stato"),
-  /** `registro`: i campi da mostrare come colonne, nell'ordine. Di default i primi del registro. */
-  campi: z.array(z.string()).optional(),
-  /** `registro`: i campi per cui filtrare. Di default quelli con pochi valori diversi. */
-  filtri: z.array(z.string()).optional(),
+  type: z.enum(["kanban", "table", "roadmap", "registry"]).default("kanban"),
+  /** The item types the view shows. */
+  of: globs,
+  /** Filter: `field~text` (contains, also inside a list) or `field=value` (equal). */
+  where: z.string().optional(),
+  /** The field that makes the columns; the status by default. */
+  columns: z.string().default("status"),
+  /** `registry`: the fields shown as columns, in order. By default the first ones of the registry. */
+  fields: z.array(z.string()).optional(),
+  /** `registry`: the fields to filter by. By default those with few distinct values. */
+  filters: z.array(z.string()).optional(),
 });
-export type Vista = z.infer<typeof VistaSchema>;
 
-export const SchemaPlancia = z
+export const PlanciaSchema = z
   .object({
-    progetto: z.string().min(1),
-    /** Per raggruppare i progetti nella panoramica ("business", "personale"…): testo libero. */
-    categoria: z.string().min(1).optional(),
-    indicizza: globs.default(["**/*.md"]),
-    escludi: globs.default([]),
-    aree: z.record(z.string(), globs).default({}),
-    tipi: z.record(z.string(), TipoSchema).default({}),
-    /** Espressione regolare degli ID citabili nel testo; il gruppo 1, se c'è, è l'ID. */
-    id_citabili: z.string().optional(),
-    viste: z.array(VistaSchema).default([]),
+    project: z.string().min(1),
+    /** Groups projects in the overview ("business", "personal"…): free text. */
+    category: z.string().min(1).optional(),
+    index: globs.default(["**/*.md"]),
+    exclude: globs.default([]),
+    areas: z.record(z.string(), globs).default({}),
+    types: z.record(z.string(), TypeSchema).default({}),
+    /** Regular expression of the IDs that can be cited in the text; group 1, if present, is the ID. */
+    citable_ids: z.string().optional(),
+    views: z.array(ViewSchema).default([]),
   })
   .strict();
 
-export type Schema = z.infer<typeof SchemaPlancia>;
-export type TipoConfig = z.infer<typeof TipoSchema>;
+export type Schema = z.infer<typeof PlanciaSchema>;
+export type TypeConfig = z.infer<typeof TypeSchema>;
 
-export class ErroreSchema extends Error {
-  constructor(public readonly problemi: string[]) {
-    super(`schema.yaml non valido:\n- ${problemi.join("\n- ")}`);
+export class SchemaError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`invalid schema.yaml:\n- ${problems.join("\n- ")}`);
   }
 }
 
-/** Legge e valida lo schema. Controlla anche che le espressioni regolari compilino. */
-export function leggiSchema(testo: string): Schema {
-  let grezzo: unknown;
+// ---------------------------------------------------------------- Italian keys (schemas written before 0.1)
+
+const TOP: Record<string, string> = { progetto: "project", categoria: "category", indicizza: "index", escludi: "exclude", aree: "areas", tipi: "types", id_citabili: "citable_ids", viste: "views" };
+const TYPE: Record<string, string> = { fonte: "source", formato: "format", etichetta: "label", plurale: "plural", modello: "pattern", stati: "statuses", campi: "fields", sezioni: "sections", titolo: "title_column", tabelle: "tables", stato_da: "status_from", registro: "registry", ruolo: "role" };
+const VIEW: Record<string, string> = { nome: "name", tipo: "type", di: "of", dove: "where", colonne: "columns", campi: "fields", filtri: "filters" };
+const VALUES: Record<string, string> = { righe: "lines", tabella: "table", documento: "document", registro: "registry", decisione: "decision", bloccante: "blocker" };
+
+const isObject = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+function rename(o: unknown, keys: Record<string, string>, values: string[] = []): unknown {
+  if (!isObject(o)) return o;
+  return Object.fromEntries(
+    Object.entries(o).map(([k, v]) => {
+      const key = keys[k] ?? k;
+      return [key, values.includes(key) && typeof v === "string" ? (VALUES[v] ?? v) : v];
+    }),
+  );
+}
+
+/** Translates the Italian keys of an older schema; English keys pass through unchanged. */
+export function normalizeSchema(raw: unknown): unknown {
+  const top = rename(raw, TOP);
+  if (!isObject(top)) return top;
+  if (isObject(top.types)) top.types = Object.fromEntries(Object.entries(top.types).map(([n, t]) => [n, rename(t, TYPE, ["format", "role"])]));
+  if (Array.isArray(top.views)) top.views = top.views.map((v) => rename(v, VIEW, ["type"]));
+  return top;
+}
+
+// ---------------------------------------------------------------- parse
+
+/** Reads and validates the schema. Also checks that the regular expressions compile. */
+export function parseSchema(text: string): Schema {
+  let raw: unknown;
   try {
-    grezzo = parseYaml(testo);
+    raw = parseYaml(text);
   } catch (e) {
-    throw new ErroreSchema([`YAML non leggibile: ${(e as Error).message}`]);
+    throw new SchemaError([`YAML not readable: ${(e as Error).message}`]);
   }
-  const esito = SchemaPlancia.safeParse(grezzo);
-  if (!esito.success) {
-    throw new ErroreSchema(esito.error.issues.map((i) => `${i.path.join(".") || "(radice)"}: ${i.message}`));
+  const result = PlanciaSchema.safeParse(normalizeSchema(raw));
+  if (!result.success) {
+    throw new SchemaError(result.error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`));
   }
-  const schema = esito.data;
-  const problemi: string[] = [];
-  const prova = (dove: string, re: string | undefined) => {
+  const schema = result.data;
+  const problems: string[] = [];
+  const check = (where: string, re: string | undefined) => {
     if (re === undefined) return;
     try {
-      compila(re);
+      compile(re);
     } catch (e) {
-      problemi.push(`${dove}: espressione regolare non valida (${(e as Error).message})`);
+      problems.push(`${where}: invalid regular expression (${(e as Error).message})`);
     }
   };
-  prova("id_citabili", schema.id_citabili);
-  for (const [nome, tipo] of Object.entries(schema.tipi)) {
-    prova(`tipi.${nome}.modello`, tipo.modello);
-    prova(`tipi.${nome}.id`, tipo.id);
-    if (tipo.formato === "righe" && !tipo.modello) problemi.push(`tipi.${nome}: il formato righe richiede un modello`);
+  check("citable_ids", schema.citable_ids);
+  for (const [name, type] of Object.entries(schema.types)) {
+    check(`types.${name}.pattern`, type.pattern);
+    check(`types.${name}.id`, type.id);
+    if (type.format === "lines" && !type.pattern) problems.push(`types.${name}: the lines format needs a pattern`);
   }
-  if (problemi.length) throw new ErroreSchema(problemi);
+  if (problems.length) throw new SchemaError(problems);
   return schema;
 }
 
-/** Compila un'espressione regolare dello schema: con il flag `u` se possibile, così `.` prende un'emoji intera. */
-export function compila(re: string, flag = ""): RegExp {
+/** Compiles a regular expression of the schema: with the `u` flag when possible, so `.` takes a whole emoji. */
+export function compile(re: string, flags = ""): RegExp {
   try {
-    return new RegExp(re, flag + "u");
+    return new RegExp(re, flags + "u");
   } catch {
-    return new RegExp(re, flag);
+    return new RegExp(re, flags);
   }
 }

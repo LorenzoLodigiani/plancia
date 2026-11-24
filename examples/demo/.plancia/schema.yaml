@@ -1,69 +1,69 @@
-# Workspace di esempio: una ciclofficina inventata. Serve da fixture per i test di @plancia/core
-# e da esempio di configurazione. Niente di reale.
-progetto: Ciclofficina Aurora
-# Per raggruppare i progetti nella panoramica: testo libero.
-categoria: business
-indicizza: ["**/*.md"]
-escludi: ["archivio/**", "**/*.pdf"]
-aree:
-  lavoro: "lavoro/**"
-  prodotto: "prodotto/**"
-  persone: ["persone/**", "contatti/**"]
-tipi:
+# Example workspace: an invented bike workshop. It is the fixture for the tests of @plancia/core
+# and an example of configuration. Nothing real.
+project: Aurora Bike Workshop
+# Groups projects in the overview: free text.
+category: business
+index: ["**/*.md"]
+exclude: ["archive/**", "**/*.pdf"]
+areas:
+  work: "work/**"
+  product: "product/**"
+  people: ["people/**", "contacts/**"]
+types:
   task:
-    fonte: lavoro/todo.md
-    formato: righe
-    etichetta: Task officina
-    modello: '^- \[(?<stato>.)\] \*\*(?<id>T\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · entro: (?<entro>[^·]+?))?(?: · |$)'
-    stati: { " ": da fare, "~": in corso, "!": bloccata, "x": fatta }
-  imprevisto:
-    # Non si chiama "bloccante", ma conta come tale in Oggi e nella panoramica.
-    fonte: lavoro/imprevisti.md
-    formato: righe
-    ruolo: bloccante
-    etichetta: Imprevisto
-    plurale: Imprevisti
-    modello: '^- \[(?<stato>.)\] \*\*(?<id>I\d+) · (?<titolo>[^*]+)\*\*.*?owner: (?<owner>.+)$'
-    stati: { " ": aperto, "x": chiuso }
-  fase-prodotto:
-    fonte: "prodotto/fase-*.md"
-    formato: righe
-    etichetta: Attività prodotto
-    modello: '^\s*- (?<stato>⬜|🟡|✅|⛔) (?:(?<id>\d+\.\d+) )?(?<titolo>.+)'
-    stati: { "⬜": da fare, "🟡": in corso, "✅": fatta, "⛔": bloccata }
-  decisione:
-    fonte: ["lavoro/decisioni.md", "prodotto/decisioni.md"]
-    formato: tabella
+    source: work/todo.md
+    format: lines
+    label: Workshop task
+    pattern: '^- \[(?<status>.)\] \*\*(?<id>T\d+) · (?<title>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · due: (?<due>[^·]+?))?(?: · |$)'
+    statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
+  incident:
+    # Not called "blocker", but it counts as one in Today and in the overview.
+    source: work/incidents.md
+    format: lines
+    role: blocker
+    label: Incident
+    plural: Incidents
+    pattern: '^- \[(?<status>.)\] \*\*(?<id>I\d+) · (?<title>[^*]+)\*\*.*?owner: (?<owner>.+)$'
+    statuses: { " ": open, "x": closed }
+  product-step:
+    source: "product/phase-*.md"
+    format: lines
+    label: Product step
+    pattern: '^\s*- (?<status>⬜|🟡|✅|⛔) (?:(?<id>\d+\.\d+) )?(?<title>.+)'
+    statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
+  decision:
+    source: ["work/decisions.md", "product/decisions.md"]
+    format: table
     id: 'D\d+'
-    sezioni: { "Decisioni prese": presa, "Decisioni aperte": aperta }
-  persona:
-    fonte: "persone/*.md"
-    formato: file-per-record
-    campi: [ruoli, organizzazione, stadio, prossimo_passo, task]
-  contatto:
-    fonte: [contatti/persone.md, contatti/sponsor.md]
-    formato: tabella
-    registro: true
-    titolo: Nome
-    stato_da: Stadio
-    etichetta: Contatto
-    plurale: Contatti
-  cliente:
-    fonte: contatti/clienti.md
-    formato: tabella
-    registro: true
-    titolo: Cliente
-    tabelle: [Clienti]
-    stato_da: Stadio
-    etichetta: Cliente
-    plurale: Clienti
+    sections: { "Decisions taken": taken, "Decisions open": open }
+  person:
+    source: "people/*.md"
+    format: file-per-record
+    fields: [roles, organization, stage, next_step, task]
+  contact:
+    source: [contacts/people.md, contacts/sponsors.md]
+    format: table
+    registry: true
+    title_column: Name
+    status_from: Stage
+    label: Contact
+    plural: Contacts
+  customer:
+    source: contacts/customers.md
+    format: table
+    registry: true
+    title_column: Customer
+    tables: [Customers]
+    status_from: Stage
+    label: Customer
+    plural: Customers
   log:
-    fonte: "log/*.md"
-    formato: documento
-id_citabili: '\b([TDP]\d{1,2})\b'
-viste:
-  - { nome: Fornitori, tipo: kanban, di: persona, dove: "ruoli~fornitore", colonne: stadio }
-  - { nome: Lavoro, tipo: kanban, di: [task, fase-prodotto], colonne: stato }
-  - { nome: Roadmap prodotto, tipo: roadmap, di: fase-prodotto }
-  - { nome: Contatti, tipo: registro, di: contatto, filtri: [categoria, stadio] }
-  - { nome: Clienti, tipo: registro, di: cliente, campi: [settore, referente, via, prossimo_passo] }
+    source: "log/*.md"
+    format: document
+citable_ids: '\b([TDP]\d{1,2})\b'
+views:
+  - { name: Suppliers, type: kanban, of: person, where: "roles~supplier", columns: stage }
+  - { name: Work, type: kanban, of: [task, product-step], columns: status }
+  - { name: Product roadmap, type: roadmap, of: product-step }
+  - { name: Contacts, type: registry, of: contact, filters: [category, stage] }
+  - { name: Customers, type: registry, of: customer, fields: [sector, contact_person, via, next_step] }

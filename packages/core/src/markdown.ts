@@ -1,155 +1,155 @@
-import type { Nodes, Root, Table } from "mdast";
+import type { Nodes, Root, Table as MdTable } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { parse as parseYaml } from "yaml";
 
-export interface Intestazione {
-  livello: number;
-  testo: string;
-  riga: number;
+export interface Heading {
+  level: number;
+  text: string;
+  line: number;
 }
 
 /**
- * Un gruppo del documento: un'intestazione oppure un paragrafo di primo livello che comincia in grassetto
- * ("**Mappa ATS Milano** (…)"), che in molti file fa da titoletto sopra un elenco.
+ * A group of the document: a heading, or a top-level paragraph that starts in bold
+ * ("**Sales map** (…)"), which in many files works as a small title above a list.
  */
-export interface Gruppo {
-  testo: string;
-  riga: number;
-  /** 1-6 per le intestazioni, 7 per i paragrafi in grassetto. */
-  livello: number;
+export interface Group {
+  text: string;
+  line: number;
+  /** 1-6 for headings, 7 for bold paragraphs. */
+  level: number;
 }
 
-export interface Collegamento {
+export interface MdLink {
   url: string;
-  testo: string;
-  riga: number;
+  text: string;
+  line: number;
 }
 
-export interface Tabella {
-  riga: number;
-  /** Il testo dell'intestazione più vicina sopra la tabella, se c'è. */
-  sezione: string | null;
-  colonne: string[];
-  righe: { celle: string[]; riga: number }[];
+export interface Table {
+  line: number;
+  /** The text of the nearest heading above the table, if any. */
+  section: string | null;
+  columns: string[];
+  rows: { cells: string[]; line: number }[];
 }
 
-export interface MarkdownLetto {
-  intestazioneYaml: Record<string, unknown> | null;
-  /** Errore di lettura dell'intestazione YAML, se c'è. */
-  erroreYaml: string | null;
-  titolo: string | null;
-  intestazioni: Intestazione[];
-  /** Intestazioni e paragrafi in grassetto, in ordine di riga: la sezione di ogni oggetto. */
-  gruppi: Gruppo[];
-  collegamenti: Collegamento[];
-  tabelle: Tabella[];
-  /** Le righe del file, con i blocchi di codice e l'intestazione YAML svuotati: base per citazioni e righe. */
-  righeTesto: string[];
+export interface ParsedMarkdown {
+  frontMatter: Record<string, unknown> | null;
+  /** Error reading the YAML front matter, if any. */
+  yamlError: string | null;
+  title: string | null;
+  headings: Heading[];
+  /** Headings and bold paragraphs, in line order: the section of every item. */
+  groups: Group[];
+  links: MdLink[];
+  tables: Table[];
+  /** The lines of the file, with code blocks and front matter blanked: the base for citations and lines. */
+  textLines: string[];
 }
 
-const RE_YAML = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+const YAML_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-export function leggiMarkdown(testo: string): MarkdownLetto {
-  let intestazioneYaml: Record<string, unknown> | null = null;
-  let erroreYaml: string | null = null;
-  let corpo = testo;
+export function parseMarkdown(text: string): ParsedMarkdown {
+  let frontMatter: Record<string, unknown> | null = null;
+  let yamlError: string | null = null;
+  let body = text;
 
-  const m = RE_YAML.exec(testo);
+  const m = YAML_RE.exec(text);
   if (m) {
     try {
       const v = parseYaml(m[1] ?? "");
-      if (v && typeof v === "object" && !Array.isArray(v)) intestazioneYaml = v as Record<string, unknown>;
+      if (v && typeof v === "object" && !Array.isArray(v)) frontMatter = v as Record<string, unknown>;
     } catch (e) {
-      erroreYaml = (e as Error).message;
+      yamlError = (e as Error).message;
     }
-    // Sostituisco l'intestazione con righe vuote: i numeri di riga restano quelli del file.
-    corpo = "\n".repeat((m[0].match(/\n/g) ?? []).length) + testo.slice(m[0].length);
+    // The front matter becomes blank lines: line numbers stay those of the file.
+    body = "\n".repeat((m[0].match(/\n/g) ?? []).length) + text.slice(m[0].length);
   }
 
-  const albero: Root = fromMarkdown(corpo, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  const tree: Root = fromMarkdown(body, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
 
-  const intestazioni: Intestazione[] = [];
-  const collegamenti: Collegamento[] = [];
-  const tabelle: Tabella[] = [];
-  const righeCodice: [number, number][] = [];
+  const headings: Heading[] = [];
+  const links: MdLink[] = [];
+  const tables: Table[] = [];
+  const codeLines: [number, number][] = [];
 
-  // I nodi di primo livello vengono in ordine: l'ultima intestazione vista è la sezione corrente.
-  let sezione: string | null = null;
-  const visita = (n: Nodes) => {
-    const riga = n.position?.start.line ?? 0;
+  // Top-level nodes come in order: the last heading seen is the current section.
+  let section: string | null = null;
+  const visit = (n: Nodes) => {
+    const line = n.position?.start.line ?? 0;
     switch (n.type) {
       case "heading":
-        sezione = testoDi(n);
-        intestazioni.push({ livello: n.depth, testo: sezione, riga });
+        section = textOf(n);
+        headings.push({ level: n.depth, text: section, line });
         break;
       case "link":
-        collegamenti.push({ url: n.url, testo: testoDi(n), riga });
+        links.push({ url: n.url, text: textOf(n), line });
         break;
       case "definition":
-        collegamenti.push({ url: n.url, testo: n.label ?? n.identifier, riga });
+        links.push({ url: n.url, text: n.label ?? n.identifier, line });
         break;
       case "code":
-        righeCodice.push([riga, n.position?.end.line ?? riga]);
+        codeLines.push([line, n.position?.end.line ?? line]);
         return;
       case "table":
-        tabelle.push(leggiTabella(n, sezione));
+        tables.push(readTable(n, section));
         break;
     }
-    if ("children" in n) for (const c of n.children) visita(c as Nodes);
+    if ("children" in n) for (const c of n.children) visit(c as Nodes);
   };
-  visita(albero);
+  visit(tree);
 
-  const gruppi: Gruppo[] = [...intestazioni];
-  for (const n of albero.children) {
+  const groups: Group[] = [...headings];
+  for (const n of tree.children) {
     if (n.type !== "paragraph" || n.children[0]?.type !== "strong") continue;
-    const testo = testoDi(n.children[0]).replace(/[:.]$/, "").trim();
-    if (testo) gruppi.push({ testo, riga: n.position?.start.line ?? 0, livello: 7 });
+    const t = textOf(n.children[0]).replace(/[:.]$/, "").trim();
+    if (t) groups.push({ text: t, line: n.position?.start.line ?? 0, level: 7 });
   }
-  gruppi.sort((a, b) => a.riga - b.riga);
+  groups.sort((a, b) => a.line - b.line);
 
-  const righeTesto = corpo.split(/\r?\n/);
-  for (const [da, a] of righeCodice) for (let i = da; i <= a; i++) righeTesto[i - 1] = "";
+  const textLines = body.split(/\r?\n/);
+  for (const [from, to] of codeLines) for (let i = from; i <= to; i++) textLines[i - 1] = "";
 
-  const h1 = intestazioni.find((h) => h.livello === 1);
-  const titoloYaml = intestazioneYaml?.["titolo"] ?? intestazioneYaml?.["title"];
+  const h1 = headings.find((h) => h.level === 1);
+  const yamlTitle = frontMatter?.["title"] ?? frontMatter?.["titolo"];
   return {
-    intestazioneYaml,
-    erroreYaml,
-    titolo: typeof titoloYaml === "string" ? titoloYaml : (h1?.testo ?? null),
-    intestazioni,
-    gruppi,
-    collegamenti,
-    tabelle,
-    righeTesto,
+    frontMatter,
+    yamlError,
+    title: typeof yamlTitle === "string" ? yamlTitle : (h1?.text ?? null),
+    headings,
+    groups,
+    links,
+    tables,
+    textLines,
   };
 }
 
-function leggiTabella(t: Table, sezione: string | null): Tabella {
-  const [testa, ...corpo] = t.children;
+function readTable(t: MdTable, section: string | null): Table {
+  const [head, ...body] = t.children;
   return {
-    riga: t.position?.start.line ?? 0,
-    sezione,
-    colonne: testa ? testa.children.map(testoDi) : [],
-    righe: corpo.map((r) => ({ celle: r.children.map(testoDi), riga: r.position?.start.line ?? 0 })),
+    line: t.position?.start.line ?? 0,
+    section,
+    columns: head ? head.children.map(textOf) : [],
+    rows: body.map((r) => ({ cells: r.children.map(textOf), line: r.position?.start.line ?? 0 })),
   };
 }
 
-/** Il gruppo più vicino sopra una riga, titolo del documento escluso. */
-export function sezioneDi(letto: Pick<MarkdownLetto, "gruppi">, riga: number): string | null {
-  let trovato: string | null = null;
-  for (const g of letto.gruppi) {
-    if (g.riga >= riga) break;
-    if (g.livello > 1) trovato = g.testo;
+/** The nearest group above a line, the document title excluded. */
+export function sectionOf(parsed: Pick<ParsedMarkdown, "groups">, line: number): string | null {
+  let found: string | null = null;
+  for (const g of parsed.groups) {
+    if (g.line >= line) break;
+    if (g.level > 1) found = g.text;
   }
-  return trovato;
+  return found;
 }
 
-/** Il testo visibile di un nodo, senza la sintassi Markdown. */
-export function testoDi(n: Nodes): string {
+/** The visible text of a node, without Markdown syntax. */
+export function textOf(n: Nodes): string {
   if (n.type === "text" || n.type === "inlineCode") return n.value;
   if (n.type === "break") return " ";
-  if ("children" in n) return (n.children as Nodes[]).map(testoDi).join("").trim();
+  if ("children" in n) return (n.children as Nodes[]).map(textOf).join("").trim();
   return "";
 }
