@@ -1,0 +1,50 @@
+# Done steps (archive)
+
+> The steps ✅ taken out of the phase files, so that who opens a phase reads only what is left. One section per phase, with the title of its file: that is how Plancia keeps each step in its phase. Open it only to look for a done step (`grep` with its ID). The story is in `log/` and in the commits.
+
+## Phase 0 · Read-only web app
+
+- ✅ 0.1 Repo, monorepo (npm workspaces), CLAUDE.md, roadmap
+- ✅ 0.2 core: schema, Markdown reading, the `lines`, `table`, `file-per-record` and `document` formats
+- ✅ 0.3 core: index with the `link`, `cites`, `field`, `contains`, `supersedes` relations and diagnostics
+- ✅ 0.4 Invented example workspace (`examples/demo/`) and tests
+- ✅ 0.5 Read-only trial on a real repo: every task and step read, in under a second
+- ✅ 0.6 The same ID repeated in the same type and file: the current row supersedes the others (D7)
+- ✅ 0.7 Dedicated Supabase project, access from the CLI, sign-up off (D6)
+- ✅ 0.8 Index tables with row level security per workspace, tried with PGlite and on the real project
+- ✅ 0.9 API that receives the index from the Action, with the workspace token, and replaces it from scratch
+- ✅ 0.10 Admin script: workspaces, users, access, tokens
+- ✅ 0.11 The indexing Action: checkout of the schema's paths only, index built by core, sent compressed
+- ✅ 0.12 First real indexing from GitHub Actions: 15 seconds in all
+- ✅ 0.13 Web app: sign-in with email and password, proxy that protects the pages, change of password
+- ✅ 0.14 Today: deadlines, what changed since yesterday, your tasks, blockers, decisions to take, progress
+- ✅ 0.15 Documents: list by area with weight and citations, Markdown reader with what it cites and who cites it
+- ✅ 0.16 Decisions (open, taken, superseded) and the Item card with its radius
+- ✅ 0.17 Graph, filtered by type, area and kind of relation
+- ✅ 0.18 Work: read-only kanban with filters and the views declared in the schema
+- ✅ 0.19 Search: IDs, item titles, text of the documents, IDs cited but not resolved
+- ✅ 0.20 Index page: the last indexing run and what to fix in the repo
+- ✅ 0.21 Responsive layout, tried at 390 px
+- ✅ 0.22 Deploy on Vercel, at every push to main
+- ✅ 0.23 Interface on shadcn/ui (Base UI, Tailwind 4)
+- ✅ 0.24 First real project linked: only the schema and the workflow in its repo (D11)
+- ✅ 0.25 Registries: people and companies in pages of their own, cited by name (D10)
+- ✅ 0.26 Overview of all projects: category, roles of the types, summary computed with the index, project picker
+- ✅ 0.27 More projects linked with the configuration only, each in under 15 minutes
+- ✅ 0.30 `admin link`: workspace, access and token in one command, with the secrets to set
+- ✅ 0.31 `admin usage`: on how many days each user opened Plancia
+- ✅ 0.32 Archived steps stay in their phase (`item.home`): Roadmap and Today count them again
+
+## Phase 1 · Agent side: CLI, hooks, method
+
+- ✅ 1.1 The `plancia` command on core: today, show, radius, find, check, map, impact, in one bundled file
+- ✅ 1.2 What a status means is decided by the indexer: `status_words` in the schema, `kind` on every item (D16)
+- ✅ 1.3 IDs cited that match no item, as a diagnostic and in `plancia check`
+- ✅ 1.4 Conformance test between core and the plugin's Python reader, on the demo and on real repos
+
+## Phase 2 · Open source release
+
+- ✅ 2.1 English: core, Action, database, web app, admin script (D12)
+- ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
+- ✅ 2.3 Version of the index format, checked by the API
+- ✅ 2.5 Coordinated deploy of the English version: migration, merge, time zone, every project indexed again

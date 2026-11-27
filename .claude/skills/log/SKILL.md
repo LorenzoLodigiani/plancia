@@ -1,65 +1,46 @@
 ---
 name: log
-description: Registra i progressi della giornata di lavoro corrente in un file di log giornaliero dentro la cartella docs/logs/ del progetto, e aggiorna automaticamente le checkbox di docs/roadmap.md in base al lavoro fatto. Usa questa skill quando l'utente scrive /log, chiede di "loggare" o "salvare i progressi", vuole annotare cosa ha fatto oggi, o chiede un riepilogo della sessione da salvare su file. Se il file di log del giorno esiste già, la skill appende invece di sovrascrivere.
+description: Records what was done in the session in the log of the day (log/YYYY-MM-DD.md) and checks that roadmap, archive and decisions were updated for the steps closed. Use it when the user writes /log, asks to "log", "save the progress", "loggare", "salvare i progressi", or at the end of a session.
 ---
 
 # Log
 
-Registra i progressi della sessione corrente in `./docs/logs/DD-MM-YYYY.md`, relativo alla working directory del progetto attivo, e sincronizza lo stato di `./docs/roadmap.md` di conseguenza. Il log è append-only; la roadmap viene aggiornata sul posto (le sue checkbox riflettono lo stato attuale, non uno storico).
+One entry per session in `log/YYYY-MM-DD.md`, and the check that the tracking files say the same thing as the work. The log is the thread between sessions: `/today` reads it the next morning.
 
-## Procedura
+## Procedure
 
-1. **Determina la data odierna** con il comando shell (non fidarti della data nel tuo contesto):
-   ```bash
-   date +%d-%m-%Y
-   ```
+1. **Date, time, author**: `date +%Y-%m-%d`, `date +%H:%M`, `git config user.name`.
 
-2. **Determina il contenuto da loggare.**
-   Guarda cosa è stato fatto nella sessione corrente: file creati o modificati, comandi eseguiti, decisioni prese, problemi risolti, task completati. Non chiedere all'utente di riassumere lui stesso: ricostruisci tu dal contesto della conversazione.
+2. **Rebuild the work from the session**, do not ask for it: files created or changed (`git status --short`, `git diff --stat`), steps closed with their ID, decisions taken. If the session produced no concrete work, ask in one line what to log.
 
-   Se la sessione non ha prodotto lavoro concreto (solo domande, nessuna azione), chiedi brevemente cosa loggare invece di inventare contenuto.
+3. **Check the updates** for every step closed, without reading whole files (`grep`, `npm run plancia -- show <ID>`):
+   - the step is ✅ and has moved from `docs/roadmap/phase-N.md` to `docs/roadmap/archive/done.md`, under the title of its phase;
+   - the "Status" section of the phase is **rewritten, not lengthened** (where we are, what blocks, what comes next);
+   - the row of the phase in `docs/roadmap.md` and its "Last updated" date; "Needs you" if something now waits for the maintainer, or no longer does;
+   - a decision taken has its row in `docs/decisions.md`, with the next free ID;
+   - `npm run plancia -- check` reports no problems. Fix what this session caused.
 
-3. **Verifica se `./docs/logs/` esiste.** Se non esiste, creala.
+   If something is missing, update it before writing the log.
 
-4. **Verifica se `./docs/logs/DD-MM-YYYY.md` esiste già.**
-   - Se non esiste: crealo con l'intestazione e la prima voce.
-   - Se esiste: leggilo, poi appendi una nuova voce in fondo, separata da un separatore `---`. Non toccare il contenuto già presente.
-
-5. **Formato della voce.** Ogni voce ha un timestamp orario (non solo la data, perché nello stesso giorno possono esserci più sessioni), un elenco puntato dei progressi, e opzionalmente una sezione "Prossimi passi" se emersa dalla sessione.
+4. **Write the entry.** The first of the day opens the file with `# Log YYYY-MM-DD`; the next ones start with `---`. One entry per session: if this session already wrote one today, extend it.
 
    ```markdown
-   # Log DD-MM-YYYY
+   ## HH:MM · <author>
 
-   ## HH:MM
+   - A concrete fact, with the ID of the step and the file
+   - Decision taken: what, and its ID
 
-   - Progresso concreto 1
-   - Progresso concreto 2
+   ### To fix
+   - (only if there is something)
 
-   ### Prossimi passi
-   - (solo se rilevante)
+   ### Next steps
+   - (the next action, with the file to open)
    ```
 
-   Per l'orario usa:
-   ```bash
-   date +%H:%M
-   ```
+5. **Confirm** in one line: the file, and what was updated at point 3.
 
-   Se è la seconda (o successiva) voce del giorno, non ripetere l'intestazione `# Log DD-MM-YYYY`, solo la nuova sezione `## HH:MM` preceduta da `---`.
+## Principles
 
-6. **Sincronizza `./docs/roadmap.md`.**
-   Leggi `roadmap.md`. Per ogni to-do (standard, GTM, o specifico) ancora non `[X]`, confronta con quanto appena loggato:
-   - Se il lavoro di questa sessione lo completa, segnalo `[X]`.
-   - Se lo ha avviato ma non concluso, segnalo `[~]`.
-   - Se non è stato toccato, lascialo invariato.
-   Non retrocedere mai un to-do già `[X]` a `[~]` o `[ ]`.
-   Se il lavoro loggato riguarda qualcosa che non compare in nessun to-do esistente (una feature nuova non prevista), aggiungi una voce sotto "To-do specifici del progetto" con lo stato corretto (`[X]` o `[~]`), invece di lasciare la roadmap incompleta rispetto alla realtà.
-   Se "Prossimi passi" nella voce di log appena scritta indica lavoro concreto non ancora in roadmap, aggiungilo come `[ ]`.
-
-7. **Conferma all'utente** con due righe secche: percorso del file di log (creato o appeso), ed eventuali to-do di `roadmap.md` aggiornati (elenco breve, o "nessuna modifica alla roadmap" se non applicabile). Non riassumere il contenuto del log, l'utente lo sa già.
-
-## Principi
-
-- Contenuto specifico, non generico. "Implementata autenticazione JWT su /api/login" non "Lavorato sul backend".
-- Niente valutazioni di merito o tono motivazionale nel log. È un registro fattuale, non un diario.
-- La roadmap deve restare uno specchio fedele dello stato reale: se non sei sicuro che un to-do sia completo, segnalo `[~]` invece di `[X]` — è meglio sottostimare che dichiarare fatto qualcosa di incerto.
-- Se il progetto non ha una working directory chiara (percorso ambiguo), chiedi dove si trova prima di creare file.
+- Specific facts ("1.6: the plugin's checks run on `plancia check`"), not "worked on the CLI".
+- The log does not repeat the detail of the phase files.
+- No commit: the user asks for it.

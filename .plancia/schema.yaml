@@ -1,0 +1,37 @@
+# Plancia indexes itself: this is the configuration of this repo, like the one of any linked project.
+# What the keys mean: docs/architecture.md, "The schema".
+project: Plancia
+category: personal
+index: ["docs/**", "log/**", "*.md", "bench/README.md", "bench/results/**"]
+exclude: ["examples/**", "bench/out/**", "bench/runs/**"]
+areas:
+  docs: "docs/**"
+  log: "log/**"
+  bench: "bench/**"
+types:
+  step:
+    # The steps of the roadmap. Done steps move to the archive, under the title of their phase.
+    source: [docs/roadmap/phase-*.md, docs/roadmap/archive/done.md]
+    format: lines
+    role: task
+    label: Step
+    plural: Steps
+    pattern: '^\s*- (?<status>⬜|🟡|✅|⛔) (?<id>\d+(?:\.\d+)+) (?<title>.+?)(?: — owner: (?<owner>[^·]+?))?(?: · due: (?<due>\d{4}-\d{2}-\d{2}))?\s*$'
+    statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
+  decision:
+    source: docs/decisions.md
+    format: table
+    id: 'D\d+'
+    sections: { "Decisions taken": taken, "Decisions open": open }
+  blocker:
+    source: docs/roadmap.md
+    format: table
+    id: 'B\d+'
+    sections: { "Needs you": open }
+  log:
+    source: "log/*.md"
+    format: document
+citable_ids: '\b([DB]\d{1,2})\b'
+views:
+  - { name: Work, type: kanban, of: step, columns: status }
+  - { name: Roadmap, type: roadmap, of: step }
