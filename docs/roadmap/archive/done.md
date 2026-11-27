@@ -47,4 +47,3 @@
 - ✅ 2.1 English: core, Action, database, web app, admin script (D12)
 - ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
 - ✅ 2.3 Version of the index format, checked by the API
-- ✅ 2.5 Coordinated deploy of the English version: migration, merge, time zone, every project indexed again

@@ -31,3 +31,4 @@
 | D18 | The final name | `plancia` is taken on npm, `@plancia/*` is free · another name |
 | D19 | May the plugin's hooks need Node on the machine? | Yes: the hooks run on the CLI and the Python reader goes · No: Python stays and the conformance test keeps the two equal |
 | D20 | Hosting plans when a company exists | Stay on the free plans · Vercel Pro and a paid database |
+| D21 | The repos that carry the Plancia workflow but have no workspace (their runs skip with a warning) | Link them with `admin link` · Remove the workflow |

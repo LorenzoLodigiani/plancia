@@ -7,9 +7,9 @@
 
 | Phase | What | Status | In one line |
 |---|---|---|---|
-| [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production; what is left is to use it for two weeks and count the visits |
+| [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built; what is left is to use it for two weeks and count the visits, which starts with the deploy (B4) |
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The `plancia` command exists and the radius hook is written; the plugin's checks still run on their own Python reader |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | Code, database and interface are in English, CI is on; plugin and template still live in their own repos |
+| [2](roadmap/phase-2.md) | Open source release | 🟡 | Code, database and interface are in English on the `english` branch, CI is green; production still runs the Italian version (B4) |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | ⬜ | After editing |
 
@@ -20,6 +20,7 @@
 | B1 | Create the GitHub App (contents read and write) and install it on one repo | Only the owner of the account can; without it nothing can be written from the web (phase 3) |
 | B2 | Try the `plancia-cli` branch of the plugin with `claude --plugin-dir` and merge it | On `main` the plugin reaches every linked repo by itself: the radius hook and the schema-driven deadlines wait for a yes |
 | B3 | Decide whether the hooks may need Node (D19) | Until then the plugin keeps its Python reader next to the CLI, and the conformance test keeps them equal |
+| B4 | Run the coordinated deploy of the English version, as in [operations.md](operations.md#deploying-a-change-that-touches-the-index-format-or-the-database) | The agent is not allowed to push migrations to the production database; until then `main` and production stay on the Italian version, and nothing new can be merged |
 
 ## When to stop
 
