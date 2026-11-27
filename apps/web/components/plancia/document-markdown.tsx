@@ -4,12 +4,14 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 import { rewriteLink } from "@/lib/documents";
+import { getText } from "@/lib/lang";
 
 /**
  * A document of the repo, rendered read-only. Links to other indexed documents stay inside Plancia;
  * links to files that are not indexed become text; external ones open a new tab.
  */
-export function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path: string; text: string; indexed: Set<string> }) {
+export async function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path: string; text: string; indexed: Set<string> }) {
+  const { t } = await getText();
   const components: Components = {
     a({ href = "", children, node: _n, ...rest }) {
       const l = rewriteLink(ws, path, href, indexed);
@@ -22,7 +24,7 @@ export function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path
           </a>
         );
       return (
-        <span className="text-foreground/80 underline decoration-dotted decoration-muted-foreground/60 underline-offset-2" title={`${l.target}: not indexed in Plancia`}>
+        <span className="text-foreground/80 underline decoration-dotted decoration-muted-foreground/60 underline-offset-2" title={t.documents.notIndexed(l.target)}>
           {children}
         </span>
       );
@@ -36,7 +38,7 @@ export function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path
     },
     img({ alt }) {
       // Plancia does not serve the repo's images: their alternative text is shown.
-      return <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">image: {alt || "no description"}</span>;
+      return <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">{t.documents.image(alt ?? "")}</span>;
     },
   };
 

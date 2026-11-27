@@ -1,19 +1,21 @@
 import { resolveLink } from "@plancia/core";
 import GithubSlugger from "github-slugger";
+import { dict, LOCALE, type Lang } from "./i18n";
 import { hrefDocument } from "./paths";
 
 /** Pure helpers of the Documents screen: they are tested. */
 
 /** "4.2k tokens", "820 tokens". */
-export function formatTokens(n: number): string {
-  return `${compact(n)} tokens`;
+export function formatTokens(n: number, lang: Lang = "en"): string {
+  return dict(lang).documents.tokens(compact(n, lang));
 }
 
 /** Just the compact number: "4.2k", "820". */
-export function compact(n: number): string {
-  if (n < 1000) return n.toLocaleString("en-US");
+export function compact(n: number, lang: Lang = "en"): string {
+  const locale = lang === "en" ? "en-US" : LOCALE[lang];
+  if (n < 1000) return n.toLocaleString(locale);
   const k = n / 1000;
-  return `${k.toLocaleString("en-US", { maximumFractionDigits: k < 10 ? 1 : 0 })}k`;
+  return `${k.toLocaleString(locale, { maximumFractionDigits: k < 10 ? 1 : 0 })}k`;
 }
 
 const YAML_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;

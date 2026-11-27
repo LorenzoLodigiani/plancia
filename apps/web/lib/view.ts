@@ -1,5 +1,6 @@
 import type { Item, Relation, RelationKind, StatusKind } from "@plancia/core";
 import type { DocumentSummary } from "./data";
+import { dict, type Lang } from "./i18n";
 
 /** Pure functions the screens use on the index data. No network: they are tested. */
 
@@ -86,18 +87,13 @@ export function daysTo(date: Date, today = new Date()): number {
 }
 
 /** The days to a due date in words: "3 days overdue", "today", "tomorrow", "in 5 days". */
-export function daysLabel(g: number): string {
-  if (g < -1) return `${-g} days overdue`;
-  if (g === -1) return "overdue since yesterday";
-  if (g === 0) return "today";
-  if (g === 1) return "tomorrow";
-  return `in ${g} days`;
+export function daysLabel(g: number, lang?: Lang): string {
+  return dict(lang).days.toDue(g);
 }
 
 /** How long ago, in calendar days: "today", "yesterday", "5 days ago". */
-export function daysAgo(date: Date, today = new Date()): string {
-  const g = -daysTo(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), today);
-  return g <= 0 ? "today" : g === 1 ? "yesterday" : `${g} days ago`;
+export function daysAgo(date: Date, today = new Date(), lang?: Lang): string {
+  return dict(lang).days.ago(-daysTo(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())), today));
 }
 
 /** Whether an owner field ("Ana + Ben", "CEO + Claude") names the person, by first name. */

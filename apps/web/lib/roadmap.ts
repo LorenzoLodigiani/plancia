@@ -10,6 +10,8 @@ import { countStatuses, type Category, type Count } from "./today";
 
 /** The group of the steps of a phase that sit in another file. */
 export const ARCHIVED = "Done (archived)";
+/** The group of the steps outside any section. Both are named on screen in the viewer's language. */
+export const NO_SECTION = "No section";
 
 /** The file an item belongs to: its own, or the phase it was archived from. */
 export const homeOf = (o: Item) => o.home ?? o.path;
@@ -90,7 +92,7 @@ export function roadmapPhases(view: View, items: Item[], documents: DocumentSumm
       const groups: PhaseGroup[] = [];
       for (const o of list) {
         if (parentOf.has(o.key) && byKey.has(parentOf.get(o.key)!)) continue;
-        const section = o.path !== path ? ARCHIVED : (o.section ?? "No section");
+        const section = o.path !== path ? ARCHIVED : (o.section ?? NO_SECTION);
         let g = groups.at(-1);
         if (!g || g.section !== section) groups.push((g = { section, entries: [], count: countStatuses([]) }));
         const descendants: Entry["children"] = [];

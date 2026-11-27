@@ -23,6 +23,7 @@
 | D15 | 2026-11-24 | Proactivity is a pillar: at every change the agent updates roadmap, to-do and linked documents by itself, and mechanical checks make sure it did | It is what makes the method hold over months |
 | D16 | 2026-11-27 | What a status means is decided once, by the indexer: built-in words plus the project's `status_words`; the screens read `kind` | The meaning was written by hand in four places and two languages |
 | D17 | 2026-11-27 | Every claim about tokens rests on the numbers of the benchmark in `bench/` | The thesis must be defensible |
+| D22 | 2026-11-27 | What people read is in English or Italian: the web app, the `plancia` command and its hook. The web app remembers the choice per browser (cookie), with the browser's language as default; the CLI follows `PLANCIA_LANG` or the system's language; English when neither is Italian. Code, documents, the index and commands stay in English (D12) | The people who use it today work in Italian; the open source release needs English |
 
 ## Decisions open
 

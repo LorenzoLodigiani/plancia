@@ -3,6 +3,7 @@ import picomatch from "picomatch";
 import { field, ROLES, statusKind, type Role } from "./conventions.ts";
 import { idFromTitle, normalize, plainText, readItems, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
+import { diagnostic } from "./messages.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
 import { compile, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
@@ -42,9 +43,9 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   for (const t of types) {
     const inRepo = all.filter((p) => t.source(p));
     if (inRepo.length === 0) {
-      diagnostics.push({ level: "warning", code: "empty-source", message: `Type "${t.name}" finds no files in ${t.cfg.source.join(", ")}` });
+      diagnostics.push(diagnostic({ level: "warning", code: "empty-source", params: { type: t.name, source: t.cfg.source.join(", ") } }));
     } else if (!inRepo.some((p) => indexed.has(p))) {
-      diagnostics.push({ level: "warning", code: "source-not-indexed", message: `The files of type "${t.name}" are left out by index/exclude` });
+      diagnostics.push(diagnostic({ level: "warning", code: "source-not-indexed", params: { type: t.name } }));
     }
   }
 
@@ -57,7 +58,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     const parsed = parseMarkdown(content);
     parsedFiles.set(p, parsed);
     if (parsed.yamlError) {
-      diagnostics.push({ level: "warning", code: "invalid-yaml", message: parsed.yamlError, path: p, line: 1 });
+      diagnostics.push(diagnostic({ level: "warning", code: "invalid-yaml", params: { error: parsed.yamlError }, path: p, line: 1 }));
     }
     documents.push({
       key: `doc:${p}`,
@@ -88,13 +89,15 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     if (group.length < 2) continue;
     const current = pickCurrent(group);
     for (const g of group) if (g !== current) currentOf.set(g, current);
-    diagnostics.push({
-      level: "info",
-      code: "superseded-id",
-      message: `${current.id}: line ${current.line} is current, superseded lines ${group.filter((g) => g !== current).map((g) => g.line).join(", ")}`,
-      path: current.path,
-      line: current.line,
-    });
+    diagnostics.push(
+      diagnostic({
+        level: "info",
+        code: "superseded-id",
+        params: { id: current.id ?? "", line: current.line, lines: group.filter((g) => g !== current).map((g) => g.line).join(", ") },
+        path: current.path,
+        line: current.line,
+      }),
+    );
   }
 
   const items: Item[] = [];
@@ -110,7 +113,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     const format = schema.types[g.type]?.format;
     let key = currentOf.has(g) ? positional : g.id ? `${g.type}:${g.id}` : format === "file-per-record" ? `${g.type}:${g.path}` : `${g.type}:${g.path}#${g.line}`;
     if (usedKeys.has(key)) {
-      diagnostics.push({ level: "warning", code: "duplicate-id", message: `${g.id} appears as ${g.type} in more than one file`, path: g.path, line: g.line });
+      diagnostics.push(diagnostic({ level: "warning", code: "duplicate-id", params: { id: g.id ?? "", type: g.type }, path: g.path, line: g.line }));
       key = positional;
     }
     if (currentOf.has(g)) superseded.add(key);
@@ -140,7 +143,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     const without = items.filter((o) => o.type === t.name && !o.id).length;
     if (without > 0 && t.cfg.format !== "file-per-record") {
       const total = items.filter((o) => o.type === t.name).length;
-      diagnostics.push({ level: "info", code: "item-without-id", message: `${t.name}: ${without} items out of ${total} without ID` });
+      diagnostics.push(diagnostic({ level: "info", code: "item-without-id", params: { type: t.name, without, total } }));
     }
   }
 
@@ -219,7 +222,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       else if (indexed.has(`${target}/README.md`)) add({ from, to: `doc:${target}/README.md`, ...base });
       // A link to a file the schema leaves out is not broken: it is just outside the index.
       else if (!excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
-        diagnostics.push({ level: "warning", code: "broken-link", message: `${c.url} does not exist`, path: p, line: c.line });
+        diagnostics.push(diagnostic({ level: "warning", code: "broken-link", params: { url: c.url }, path: p, line: c.line }));
       }
     }
   }
@@ -289,18 +292,12 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   }
   for (const [id, list] of [...unresolved].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))) {
     const files = new Set(list.map((l) => l.path)).size;
-    diagnostics.push({
-      level: "info",
-      code: "unresolved-citation",
-      message: `${id} is cited ${list.length === 1 ? "once" : `${list.length} times`}${files > 1 ? ` in ${files} files` : ""} but matches no item`,
-      path: list[0]!.path,
-      line: list[0]!.line,
-    });
+    diagnostics.push(diagnostic({ level: "info", code: "unresolved-citation", params: { id, count: list.length, files }, path: list[0]!.path, line: list[0]!.line }));
   }
 
   for (const [id, n] of ambiguous) {
     const where = byId.get(id)!.map((o) => `${o.type} in ${o.path}:${o.line}`).join(", ");
-    diagnostics.push({ level: "warning", code: "ambiguous-id", message: `${id} matches more than one item (${where}); unresolved citations: ${n}` });
+    diagnostics.push(diagnostic({ level: "warning", code: "ambiguous-id", params: { id, where, unresolved: n } }));
   }
 
   const labels = Object.fromEntries(
@@ -382,13 +379,15 @@ function mergeRegistries(
       first,
       others.map((g) => ({ path: g.path, line: g.line, endLine: g.endLine, section: g.section, fields: g.fields })),
     );
-    diagnostics.push({
-      level: "info",
-      code: "registry-merged",
-      message: `${plainText(first.title)}: one card for ${group.length} rows (${group.map((g) => `${g.path}:${g.line}`).join(", ")})`,
-      path: first.path,
-      line: first.line,
-    });
+    diagnostics.push(
+      diagnostic({
+        level: "info",
+        code: "registry-merged",
+        params: { title: plainText(first.title), count: group.length, places: group.map((g) => `${g.path}:${g.line}`).join(", ") },
+        path: first.path,
+        line: first.line,
+      }),
+    );
   }
   return { secondary, elsewhere };
 }

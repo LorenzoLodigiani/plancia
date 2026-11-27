@@ -3,6 +3,7 @@ import type { Item } from "@plancia/core";
 import { CalendarClock, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dueOf } from "@/lib/conventions";
+import { getText } from "@/lib/lang";
 import { hrefItem } from "@/lib/paths";
 import { daysTo, parseDueDate, people } from "@/lib/view";
 import { dueTone, initials, plainTitle, when } from "@/lib/work";
@@ -34,7 +35,7 @@ export function Avatars({ owner }: { owner: unknown }) {
 }
 
 /** The due date as a pill: red if past, amber within a week. */
-export function Due({ due, today }: { due: unknown; today: Date }) {
+export async function Due({ due, today }: { due: unknown; today: Date }) {
   if (typeof due !== "string" || !due.trim()) return null;
   const date = parseDueDate(due);
   if (!date) {
@@ -45,10 +46,11 @@ export function Due({ due, today }: { due: unknown; today: Date }) {
       </span>
     );
   }
+  const { lang, locale } = await getText();
   const g = daysTo(date, today);
-  const label = date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const label = date.toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   return (
-    <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm px-1.5 font-mono text-[0.68rem] whitespace-nowrap ring-1 ring-inset", DUE_TONE[dueTone(g)])} title={`${due} · ${when(g)}`}>
+    <span className={cn("inline-flex h-5 items-center gap-1 rounded-sm px-1.5 font-mono text-[0.68rem] whitespace-nowrap ring-1 ring-inset", DUE_TONE[dueTone(g)])} title={`${due} · ${when(g, lang)}`}>
       <CalendarClock className="size-3" aria-hidden />
       {label}
     </span>

@@ -3,14 +3,16 @@ import type { Item } from "@plancia/core";
 import { ArrowRight, Quote } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { field } from "@/lib/conventions";
+import type { Lang } from "@/lib/i18n";
+import { getText } from "@/lib/lang";
 import { hrefItem } from "@/lib/paths";
 import { plainTitle, readableDate, withoutIdPrefix } from "@/lib/work";
 import { ItemId } from "./status";
 
-const dateOf = (o: Item) => readableDate(field(o.fields, "date", "data"));
+const dateOf = (o: Item, lang: Lang) => readableDate(field(o.fields, "date", "data"), lang);
 
 /** A decision in a list: ID, title, date, how many sources cite it, and supersessions. */
-export function DecisionRow({
+export async function DecisionRow({
   ws,
   decision,
   citations,
@@ -23,7 +25,9 @@ export function DecisionRow({
   supersededBy?: Item;
   supersedes?: Item[];
 }) {
-  const date = dateOf(decision);
+  const { t, lang } = await getText();
+  const d = t.decisions;
+  const date = dateOf(decision, lang);
   return (
     <li>
       <Link
@@ -42,14 +46,14 @@ export function DecisionRow({
             <span className="mt-1 flex flex-wrap gap-1.5 text-xs">
               {supersededBy && (
                 <span className="inline-flex items-center gap-1 rounded-sm border px-1.5 py-px font-mono text-[0.68rem] text-muted-foreground">
-                  superseded by <ArrowRight className="size-3" aria-hidden /> {supersededBy.id ?? "a more recent decision"}
-                  {dateOf(supersededBy) ? ` · ${dateOf(supersededBy)}` : ""}
+                  {d.supersededBy} <ArrowRight className="size-3" aria-hidden /> {supersededBy.id ?? d.newer}
+                  {dateOf(supersededBy, lang) ? ` · ${dateOf(supersededBy, lang)}` : ""}
                 </span>
               )}
               {supersedes?.map((s) => (
                 <span key={s.key} className="inline-flex items-center gap-1 rounded-sm border border-primary/30 px-1.5 py-px font-mono text-[0.68rem] text-primary">
-                  supersedes {s.id ?? plainTitle(s.title).slice(0, 30)}
-                  {dateOf(s) ? ` of ${dateOf(s)}` : ""}
+                  {d.supersedes} {s.id ?? plainTitle(s.title).slice(0, 30)}
+                  {dateOf(s, lang) ? d.ofDate(dateOf(s, lang)!) : ""}
                 </span>
               ))}
             </span>
@@ -57,7 +61,7 @@ export function DecisionRow({
         </span>
         <span className="col-start-2 flex items-center gap-3 text-xs text-muted-foreground sm:col-start-3 sm:justify-end">
           {date && <span className="whitespace-nowrap">{date}</span>}
-          <span className={cn("inline-flex items-center gap-1 whitespace-nowrap tabular-nums", citations === 0 && "opacity-50")} title="Sources that cite it">
+          <span className={cn("inline-flex items-center gap-1 whitespace-nowrap tabular-nums", citations === 0 && "opacity-50")} title={d.citingSources}>
             <Quote className="size-3" aria-hidden />
             {citations}
           </span>

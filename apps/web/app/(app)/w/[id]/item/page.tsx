@@ -9,16 +9,19 @@ import { ItemId, StatusBadge } from "@/components/plancia/status";
 import { TypeIcon, typeName } from "@/components/plancia/type-icon";
 import { field } from "@/lib/conventions";
 import { dataSource, labelsOf } from "@/lib/data";
+import type { Lang } from "@/lib/i18n";
+import { getText } from "@/lib/lang";
 import { plainTitle, readableDate, supersessions, withoutIdPrefix } from "@/lib/work";
 import { hrefDocument, hrefItem } from "@/lib/paths";
 import { nodeOf, nodesByKey, outgoing, radius } from "@/lib/view";
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
   const { k = "" } = await searchParams;
-  return { title: `${k.split(":").slice(1).join(":").split("@")[0] || "Item"} · Plancia` };
+  const { t } = await getText();
+  return { title: `${k.split(":").slice(1).join(":").split("@")[0] || t.titles.item} · Plancia` };
 }
 
-const dateOf = (fields: Record<string, unknown>) => readableDate(field(fields, "date", "data"));
+const dateOf = (fields: Record<string, unknown>, lang: Lang) => readableDate(field(fields, "date", "data"), lang);
 
 export default async function ItemPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ k?: string }> }) {
   const { id } = await params;
@@ -26,6 +29,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   if (!k) notFound();
 
   const src = await dataSource();
+  const { t: text, lang } = await getText();
+  const t = text.item;
   const [items, documents, relations, labels] = await Promise.all([src.items(id), src.documents(id), src.relations(id), labelsOf(id)]);
   const item = items.find((o) => o.key === k);
   if (!item) notFound();
@@ -54,13 +59,13 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const newer = supersededBy.has(k) ? items.find((o) => o.key === supersededBy.get(k)) : undefined;
   const older = (supersedes.get(k) ?? []).map((c) => items.find((o) => o.key === c)).filter((o) => o !== undefined);
   const title = withoutIdPrefix(plainTitle(item.title), item.id);
-  const lines = item.endLine > item.line ? `lines ${item.line}–${item.endLine}` : `line ${item.line}`;
+  const lines = item.endLine > item.line ? t.lines(item.line, item.endLine) : t.line(item.line);
 
   return (
     <>
       <div className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>{typeName(item.type, false, labels)}</span>
+          <span>{typeName(item.type, false, labels, lang)}</span>
           {item.section && <span>· {item.section}</span>}
           {item.area && <span>· {item.area}</span>}
         </div>
@@ -90,9 +95,10 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         >
           <History className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
-            <strong className="font-semibold">Superseded.</strong> The current version is {newer.id ? <ItemId id={newer.id} className="bg-white/70" /> : "the newer one"}
-            {dateOf(newer.fields) ? ` of ${dateOf(newer.fields)}` : ""}
-            {newer.status ? ` (${newer.status})` : ""}: this row stays for the history.
+            <strong className="font-semibold">{t.supersededTitle}</strong> {t.currentIs} {newer.id ? <ItemId id={newer.id} className="bg-white/70" /> : t.theNewer}
+            {dateOf(newer.fields, lang) ? t.ofDate(dateOf(newer.fields, lang)!) : ""}
+            {newer.status ? ` (${newer.status})` : ""}
+            {t.staysForHistory}
           </span>
           <ArrowRight className="size-4 shrink-0" aria-hidden />
         </Link>
@@ -105,8 +111,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         >
           <History className="size-4 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
-            <strong className="font-semibold">Supersedes</strong> {s.id ? `${s.id} ` : ""}
-            {dateOf(s.fields) ? `of ${dateOf(s.fields)}` : "an earlier version"}
+            <strong className="font-semibold">{t.supersedes}</strong> {s.id ? `${s.id} ` : ""}
+            {dateOf(s.fields, lang) ? t.ofDateShort(dateOf(s.fields, lang)!) : t.earlier}
             {s.status ? ` (${s.status})` : ""}: <span className="line-clamp-1 inline">{withoutIdPrefix(plainTitle(s.title), s.id)}</span>
           </span>
           <ArrowRight className="size-4 shrink-0" aria-hidden />
@@ -117,28 +123,23 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Radar className="size-4 text-primary" aria-hidden /> Radius
+              <Radar className="size-4 text-primary" aria-hidden /> {t.radius}
             </CardTitle>
             <CardDescription>
               {occurrences === 0
-                ? "Nothing cites it: if it changes, there is nothing else to review."
-                : `Cited by ${[
-                    fromDocuments ? `${fromDocuments} ${fromDocuments === 1 ? "document" : "documents"}` : "",
-                    fromItems ? `${fromItems} ${fromItems === 1 ? "item" : "items"}` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" and ")}, ${occurrences} ${occurrences === 1 ? "time" : "times"}: if it changes, this is what to reread.`}
+                ? t.nothingCites
+                : t.citedBy([fromDocuments ? t.documentsN(fromDocuments) : "", fromItems ? t.itemsN(fromItems) : ""].filter(Boolean), occurrences)}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <GroupList ws={id} groups={citedBy} empty="No document or item cites it." />
+            <GroupList ws={id} groups={citedBy} empty={t.nobodyCites} />
           </CardContent>
         </Card>
 
         <div className="grid min-w-0 gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Fields</CardTitle>
+              <CardTitle>{t.fields}</CardTitle>
             </CardHeader>
             <CardContent>
               <ItemFields ws={id} fields={item.fields} title={item.title} idKey={idKey} />
@@ -148,13 +149,13 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           {(item.elsewhere ?? []).map((a) => (
             <Card key={`${a.path}#${a.line}`}>
               <CardHeader>
-                <CardTitle>Also in</CardTitle>
+                <CardTitle>{t.alsoIn}</CardTitle>
                 <CardDescription>
                   <Link href={hrefDocument(id, a.path)} className="inline-flex min-w-0 items-center gap-1.5 hover:text-foreground">
                     <FileText className="size-3.5 shrink-0" aria-hidden />
                     <span className="truncate font-mono text-xs">{a.path}</span>
                   </Link>{" "}
-                  · line {a.line}
+                  · {t.line(a.line)}
                   {a.section ? ` · ${a.section}` : ""}
                 </CardDescription>
               </CardHeader>
@@ -166,23 +167,23 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
 
           <Card>
             <CardHeader>
-              <CardTitle>Cites</CardTitle>
-              <CardDescription>What this item mentions.</CardDescription>
+              <CardTitle>{t.cites}</CardTitle>
+              <CardDescription>{t.citesNote}</CardDescription>
             </CardHeader>
             <CardContent>
-              {cites.length ? <GroupList ws={id} groups={cites} empty="" /> : <Empty className="py-5">It cites nothing else.</Empty>}
+              {cites.length ? <GroupList ws={id} groups={cites} empty="" /> : <Empty className="py-5">{t.citesNothing}</Empty>}
             </CardContent>
           </Card>
 
           {(containedIn.length > 0 || contains.length > 0) && (
             <Card>
               <CardHeader>
-                <CardTitle>Structure</CardTitle>
+                <CardTitle>{t.structure}</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4">
                 {containedIn.length > 0 && (
                   <section>
-                    <h3 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Contained in</h3>
+                    <h3 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.containedIn}</h3>
                     <ul>
                       {containedIn.map((n) => (
                         <li key={n.key}>
@@ -194,7 +195,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
                 )}
                 {contains.length > 0 && (
                   <section>
-                    <h3 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">Contains {contains.length}</h3>
+                    <h3 className="mb-1.5 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.contains(contains.length)}</h3>
                     <ul>
                       {contains.map((n) => (
                         <li key={n.key}>

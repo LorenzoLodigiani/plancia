@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./local": "./src/local-source.ts",
     "./git": "./src/git.ts",
-    "./conventions": "./src/conventions.ts"
+    "./conventions": "./src/conventions.ts",
+    "./messages": "./src/messages.ts"
   },
   "scripts": {
     "test": "vitest run",

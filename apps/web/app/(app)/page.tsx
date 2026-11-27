@@ -6,6 +6,8 @@ import { ItemId, StatusBadge } from "@/components/plancia/status";
 import { SimplePage } from "@/components/plancia/simple-header";
 import { isBlocked } from "@/lib/conventions";
 import { dataSource, latestOf } from "@/lib/data";
+import { dict, type Dict, type Lang } from "@/lib/i18n";
+import { getText, titled } from "@/lib/lang";
 import { byCategory, idle, IDLE_DAYS, NO_CATEGORY, projectRow, totals, toWatch, type Project, type ProjectRow, type WatchEntry } from "@/lib/overview";
 import { hrefItem, hrefWorkspace } from "@/lib/paths";
 import { requireSession } from "@/lib/supabase";
@@ -13,7 +15,7 @@ import { recordVisit } from "@/lib/visits";
 import { cn } from "@/lib/utils";
 import { daysAgo, daysLabel, TIME_ZONE } from "@/lib/view";
 
-export const metadata = { title: "Projects · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.projects);
 
 const COMMIT_DAYS = 30;
 const label = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
@@ -39,15 +41,16 @@ function Light({ value, name, tone }: { value: number; name: string; tone: "red"
   );
 }
 
-function ProjectCard({ r, today }: { r: ProjectRow; today: Date }) {
+function ProjectCard({ r, today, t, lang }: { r: ProjectRow; today: Date; t: Dict; lang: Lang }) {
+  const o = t.overview;
   const pct = r.tasks.total ? Math.round((r.tasks.done / r.tasks.total) * 100) : null;
   const other = r.tasks.total === 0 ? r.others[0] : undefined;
   const count = other?.count ?? r.tasks;
   const activity = !r.indexed
-    ? "not indexed yet"
+    ? o.notIndexed
     : r.lastCommit
-      ? `last commit ${daysAgo(r.lastCommit, today)} · ${r.commitsThisWeek} in 7 days`
-      : `no commits in ${COMMIT_DAYS} days`;
+      ? o.lastCommit(daysAgo(r.lastCommit, today, lang), r.commitsThisWeek)
+      : o.noCommits(COMMIT_DAYS);
   return (
     <Link href={hrefWorkspace(r.ws.id)} className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Card className="h-full gap-4 py-4 transition-colors group-hover:bg-accent/40">
@@ -56,31 +59,31 @@ function ProjectCard({ r, today }: { r: ProjectRow; today: Date }) {
           <CardDescription className="truncate font-mono text-xs">{r.ws.repo}</CardDescription>
           {idle(r, today) && r.indexed && (
             <CardAction>
-              <span className={cn(label, "rounded-sm px-1.5 py-0.5 ring-1 ring-border ring-inset")}>idle</span>
+              <span className={cn(label, "rounded-sm px-1.5 py-0.5 ring-1 ring-border ring-inset")}>{o.idleBadge}</span>
             </CardAction>
           )}
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 px-4">
           {r.noSummary ? (
-            <p className="text-xs text-muted-foreground">The numbers arrive with the next indexing run (a push to the repo).</p>
+            <p className="text-xs text-muted-foreground">{o.numbersLater}</p>
           ) : count.total > 0 ? (
             <div className="grid grid-cols-1 gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
-                <span className={label}>{other ? other.type : "tasks"}</span>
+                <span className={label}>{other ? other.type : o.tasks}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  <span className="text-base font-semibold text-foreground">{pct ?? Math.round((count.done / count.total) * 100)}%</span> of {count.total}
+                  <span className="text-base font-semibold text-foreground">{pct ?? Math.round((count.done / count.total) * 100)}%</span> {t.of} {count.total}
                 </span>
               </div>
               <SegmentBar count={count} className="h-2" />
             </div>
           ) : (
-            r.indexed && <p className="text-xs text-muted-foreground">Nothing with a status, for now.</p>
+            r.indexed && <p className="text-xs text-muted-foreground">{o.nothingWithStatus}</p>
           )}
           <div className="flex flex-wrap gap-1.5">
-            <Light value={r.blockers} name="blockers" tone="red" />
-            <Light value={r.overdue} name="overdue" tone="red" />
-            <Light value={r.upcoming} name="in 14 d" tone="amber" />
-            <Light value={r.decisions} name="decisions" tone="neutral" />
+            <Light value={r.blockers} name={o.lights.blockers} tone="red" />
+            <Light value={r.overdue} name={o.lights.overdue} tone="red" />
+            <Light value={r.upcoming} name={o.lights.in14} tone="amber" />
+            <Light value={r.decisions} name={o.lights.decisions} tone="neutral" />
           </div>
           <p className="truncate text-xs text-muted-foreground">{activity}</p>
         </CardContent>
@@ -89,7 +92,7 @@ function ProjectCard({ r, today }: { r: ProjectRow; today: Date }) {
   );
 }
 
-function WatchRow({ v }: { v: WatchEntry }) {
+function WatchRow({ v, lang }: { v: WatchEntry; lang: Lang }) {
   const tone = v.days !== null && v.days < 0 ? "text-rose-600" : "text-amber-700";
   return (
     <li>
@@ -105,9 +108,9 @@ function WatchRow({ v }: { v: WatchEntry }) {
           </span>
         </span>
         {v.blocked ? (
-          <StatusBadge status={isBlocked(v.entry) ? v.entry.status : "blocked"} kind="blocked" />
+          <StatusBadge status={isBlocked(v.entry) ? v.entry.status : dict(lang).category.blocked} kind="blocked" />
         ) : (
-          v.days !== null && <span className={cn("shrink-0 text-xs font-medium tabular-nums", tone)}>{daysLabel(v.days)}</span>
+          v.days !== null && <span className={cn("shrink-0 text-xs font-medium tabular-nums", tone)}>{daysLabel(v.days, lang)}</span>
         )}
       </Link>
     </li>
@@ -118,6 +121,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const { user } = await requireSession();
   recordVisit(user.id, null);
   const query = await searchParams;
+  const { t: text, lang, locale } = await getText();
+  const o = text.overview;
+  const categoryName = (c: string) => (c === NO_CATEGORY ? o.noCategory : c);
   const src = await dataSource();
   const today = new Date();
   const workspaces = await src.workspaces();
@@ -136,23 +142,23 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const visible = groups.filter(([c]) => !chosen || c === chosen);
   const t = totals(rows, today);
   const entries = toWatch(projects.filter((p) => inChosen(p.latest?.category ?? null)), today);
-  const todayText = today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
+  const todayText = today.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
 
   if (workspaces.length === 0) {
     return (
       <SimplePage>
-        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{text.titles.projects}</h1>
         <Card>
           <CardHeader>
-            <CardTitle>No projects yet</CardTitle>
+            <CardTitle>{o.noProjects}</CardTitle>
             <CardDescription>
               {user.isAdmin ? (
                 <>
-                  Create one with the admin script:{" "}
+                  {o.createOne}{" "}
                   <code className="rounded bg-muted px-1 py-0.5 text-xs">npm run admin -w @plancia/web -- link &lt;name&gt; &lt;owner/repo&gt; &lt;email&gt;</code>.
                 </>
               ) : (
-                "Ask the administrator to give you access to a project."
+                o.askAccess
               )}
             </CardDescription>
           </CardHeader>
@@ -170,28 +176,28 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         chosen === value ? "border-foreground bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
-      {name}
+      {categoryName(name)}
     </Link>
   );
 
   return (
     <SimplePage wide>
       <PageHeader
-        above={`Hi ${user.name.split(" ")[0]}, ${todayText}`}
-        title={rows.length === 1 ? "Your project" : `Your ${rows.length} projects`}
-        description="Where they stand, what blocks and what is due, for all projects together. Click a project to enter."
+        above={o.hi(user.name.split(" ")[0]!, todayText)}
+        title={o.title(rows.length)}
+        description={o.description}
       />
 
       {groups.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
-          {filter("all", null)}
+          {filter(o.all, null)}
           {groups.map(([c]) => filter(c, c))}
         </div>
       )}
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Together</CardTitle>
+          <CardTitle>{o.together}</CardTitle>
           <CardAction>
             <Legend className="justify-end" />
           </CardAction>
@@ -199,22 +205,22 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <CardContent className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="grid grid-cols-1 content-start gap-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className={label}>Tasks of all projects</span>
+              <span className={label}>{o.allTasks}</span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                <span className="text-lg font-semibold tracking-tight text-foreground">{t.tasks.total ? Math.round((t.tasks.done / t.tasks.total) * 100) : 0}%</span> of {t.tasks.total}
+                <span className="text-lg font-semibold tracking-tight text-foreground">{t.tasks.total ? Math.round((t.tasks.done / t.tasks.total) * 100) : 0}%</span> {text.of} {t.tasks.total}
               </span>
             </div>
             <SegmentBar count={t.tasks} className="h-2.5" />
             <p className="text-xs text-muted-foreground tabular-nums">
-              {t.tasks.total - t.tasks.done} open · {t.tasks.inProgress} in progress
+              {o.openInProgress(t.tasks.total - t.tasks.done, t.tasks.inProgress)}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 border-t sm:grid-cols-3 lg:border-t-0 lg:border-l lg:pl-6">
-            <FigureRow label="Blockers" value={t.blockers} note="blocked tasks and blockers" tone="red" />
-            <FigureRow label="Overdue" value={t.overdue} note="open tasks" tone="red" />
-            <FigureRow label="In 14 days" value={t.upcoming} note="due" />
-            <FigureRow label="Decisions" value={t.decisions} note="to take" />
-            <FigureRow label="Idle" value={t.idle} note={`no commits for ${IDLE_DAYS} days`} />
+            <FigureRow label={o.blockers} value={t.blockers} note={o.blockersNote} tone="red" />
+            <FigureRow label={o.overdue} value={t.overdue} note={o.overdueNote} tone="red" />
+            <FigureRow label={o.in14} value={t.upcoming} note={o.in14Note} />
+            <FigureRow label={o.decisions} value={t.decisions} note={o.decisionsNote} />
+            <FigureRow label={o.idle} value={t.idle} note={o.idleNote(IDLE_DAYS)} />
           </div>
         </CardContent>
       </Card>
@@ -223,9 +229,9 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
           {visible.map(([category, list]) => (
             <section key={category} className="grid grid-cols-1 gap-3">
-              {groups.length > 1 && <h2 className={label}>{category} · {list.length}</h2>}
+              {groups.length > 1 && <h2 className={label}>{categoryName(category)} · {list.length}</h2>}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {list.map((r) => <ProjectCard key={r.ws.id} r={r} today={today} />)}
+                {list.map((r) => <ProjectCard key={r.ws.id} r={r} today={today} t={text} lang={lang} />)}
               </div>
             </section>
           ))}
@@ -233,16 +239,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
         <Card className="min-w-0 content-start">
           <CardHeader>
-            <CardTitle>To watch</CardTitle>
-            <CardDescription>First what blocks, then the deadlines of the next two weeks, the overdue ones included.</CardDescription>
+            <CardTitle>{o.toWatch}</CardTitle>
+            <CardDescription>{o.toWatchNote}</CardDescription>
           </CardHeader>
           <CardContent>
             {entries.length ? (
-              <ul className="grid grid-cols-1">{entries.slice(0, 20).map((v) => <WatchRow key={`${v.ws.id}|${v.entry.key}`} v={v} />)}</ul>
+              <ul className="grid grid-cols-1">{entries.slice(0, 20).map((v) => <WatchRow key={`${v.ws.id}|${v.entry.key}`} v={v} lang={lang} />)}</ul>
             ) : (
-              <Empty>Nothing blocked and nothing due.</Empty>
+              <Empty>{o.nothingToWatch}</Empty>
             )}
-            {entries.length > 20 && <p className="mt-3 text-xs text-muted-foreground">And {entries.length - 20} more: you find them in each project&apos;s Today.</p>}
+            {entries.length > 20 && <p className="mt-3 text-xs text-muted-foreground">{o.more(entries.length - 20)}</p>}
           </CardContent>
         </Card>
       </div>

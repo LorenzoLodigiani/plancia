@@ -144,3 +144,16 @@ describe("items", () => {
     expect(items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", path: "work/todo.md", line: 7 });
   });
 });
+
+describe("in Italian (D22)", () => {
+  it("says the same things, with the same IDs and places", () => {
+    const en = today(ix, { now: NOW });
+    const it_ = today(ix, { now: NOW, lang: "it" });
+    expect(it_).toContain("Decisioni da prendere");
+    expect(it_).not.toContain("Decisions to take");
+    const ids = (s: string) => [...s.matchAll(/\b[A-Z]\d+\b/g)].map((m) => m[0]);
+    expect(ids(it_)).toEqual(ids(en));
+    expect(radius(ix, "Z99", 30, "it")).toBe("Z99: nessun elemento, documento o ID citato con questo nome");
+    expect(check(ix, { lang: "it" }).text).toMatch(/^\d+ problem[ai], \d+ not[ae]/);
+  });
+});

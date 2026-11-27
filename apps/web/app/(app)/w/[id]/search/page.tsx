@@ -5,10 +5,11 @@ import { Empty, PageHeader } from "@/components/plancia/page-shell";
 import { GroupList, NodeRow } from "@/components/plancia/radius";
 import { TypeIcon } from "@/components/plancia/type-icon";
 import { dataSource } from "@/lib/data";
+import { getText, titled } from "@/lib/lang";
 import { hrefDocument } from "@/lib/paths";
 import { excerpt, nodesByKey, radius } from "@/lib/view";
 
-export const metadata = { title: "Search · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.search);
 
 /** Highlights the searched word inside an excerpt. */
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -27,6 +28,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   const { id } = await params;
   const q = ((await searchParams).q ?? "").trim();
   const src = await dataSource();
+  const { t: text } = await getText();
+  const t = text.search;
 
   const field = (
     <form action={`/w/${id}/search`} role="search" className="relative">
@@ -35,8 +38,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         name="q"
         defaultValue={q}
         autoFocus={!q}
-        placeholder="A word, a name, an ID like D12 or T5"
-        aria-label="Search"
+        placeholder={t.placeholder}
+        aria-label={text.app.searchLabel}
         className="h-12 w-full rounded-xl border bg-card pr-4 pl-12 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
       />
     </form>
@@ -45,7 +48,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
   if (!q) {
     return (
       <>
-        <PageHeader title="Search" description="Across the whole index: titles of tasks and decisions, IDs and the text of documents." />
+        <PageHeader title={text.titles.search} description={t.description} />
         {field}
       </>
     );
@@ -65,13 +68,13 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <PageHeader title="Search" description={`${total} ${total === 1 ? "result" : "results"} for “${q}”`} />
+      <PageHeader title={text.titles.search} description={t.results(total, q)} />
       {field}
 
       {byId.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>{byId.length === 1 ? `Item ${byId[0]!.id}` : `Items with ID ${q}`}</CardTitle>
+            <CardTitle>{byId.length === 1 ? t.item(byId[0]!.id!) : t.itemsWithId(q)}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="grid grid-cols-1">
@@ -86,11 +89,11 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
       {unresolvedKey && (
         <Card>
           <CardHeader>
-            <CardTitle>{q.toUpperCase()} is cited but matches no item</CardTitle>
-            <CardDescription>It may be closed and archived, or its type is not in the schema. Here is where it appears.</CardDescription>
+            <CardTitle>{t.unresolved(q.toUpperCase())}</CardTitle>
+            <CardDescription>{t.unresolvedNote}</CardDescription>
           </CardHeader>
           <CardContent>
-            <GroupList ws={id} groups={radius(unresolvedKey, relations, nodes)} empty="No citations." />
+            <GroupList ws={id} groups={radius(unresolvedKey, relations, nodes)} empty={t.noCitations} />
           </CardContent>
         </Card>
       )}
@@ -98,8 +101,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
       {byTitle.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Items</CardTitle>
-            <CardDescription>{byTitle.length} with “{q}” in the title.</CardDescription>
+            <CardTitle>{t.items}</CardTitle>
+            <CardDescription>{t.inTitle(byTitle.length, q)}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="grid grid-cols-1">
@@ -114,8 +117,8 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
       {results.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Documents</CardTitle>
-            <CardDescription>{results.length} {results.length === 1 ? "document contains" : "documents contain"} “{q}”.</CardDescription>
+            <CardTitle>{t.documents}</CardTitle>
+            <CardDescription>{t.contain(results.length, q)}</CardDescription>
           </CardHeader>
           <CardContent>
             <ul className="grid grid-cols-1 gap-1">
@@ -126,7 +129,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
                         <span className="truncate text-sm font-medium">{d.title}</span>
-                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{occurrences > 0 ? `${occurrences}×` : "in the title"}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{occurrences > 0 ? `${occurrences}×` : t.titleOnly}</span>
                       </span>
                       <span className="block truncate font-mono text-[0.7rem] text-muted-foreground">{d.path}</span>
                       {e && <span className="mt-1 line-clamp-2 block text-sm text-muted-foreground"><Highlighted text={e} query={q} /></span>}
@@ -139,7 +142,7 @@ export default async function SearchPage({ params, searchParams }: { params: Pro
         </Card>
       )}
 
-      {total === 0 && <Empty>No results for “{q}”. Try another word or an ID.</Empty>}
+      {total === 0 && <Empty>{t.none(q)}</Empty>}
     </>
   );
 }

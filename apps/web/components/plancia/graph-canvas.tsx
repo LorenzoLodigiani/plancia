@@ -6,6 +6,7 @@ import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject 
 import { hrefKey } from "@/lib/paths";
 import { mostConnected, type Graph, type GraphNode } from "@/lib/graph";
 import type { Labels } from "@/lib/data";
+import { useText } from "./lang";
 import { typeHex, typeName } from "./type-icon";
 
 /**
@@ -29,6 +30,7 @@ const labelOf = (n: CanvasNode) => (n.itemId && n.type !== "document" ? n.itemId
 
 export default function GraphCanvas({ ws, graph, labels }: { ws: string; graph: Graph; labels: Labels }) {
   const router = useRouter();
+  const { lang } = useText();
   const container = useRef<HTMLDivElement>(null);
   const fg = useRef<ForceGraphMethods<CanvasNode, CanvasEdge> | undefined>(undefined);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -183,7 +185,7 @@ export default function GraphCanvas({ ws, graph, labels }: { ws: string; graph: 
         >
           <div className="flex items-center gap-1.5 text-muted-foreground">
             <span className="size-2 rounded-full" style={{ background: hovered.type === "id" ? "#a1a1aa" : typeHex(hovered.type) }} />
-            {typeName(hovered.type, false, labels)}
+            {typeName(hovered.type, false, labels, lang)}
             {hovered.itemId && hovered.type !== "id" && <span className="font-mono">{hovered.itemId}</span>}
             <span className="tabular-nums">· {hovered.degree} relations</span>
           </div>

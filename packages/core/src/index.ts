@@ -6,5 +6,6 @@ export { buildIndex, pruner, resolveLink, schemaRoles, estimateTokens } from "./
 export * from "./model.ts";
 export { report } from "./report.ts";
 export * from "./conventions.ts";
+export * from "./messages.ts";
 export { summarize, MAX_ENTRIES, type Summary, type SummaryEntry } from "./summary.ts";
 export { matches } from "./query.ts";

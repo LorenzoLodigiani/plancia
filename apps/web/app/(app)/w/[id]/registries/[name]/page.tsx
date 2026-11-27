@@ -6,6 +6,8 @@ import { Empty, PageHeader } from "@/components/plancia/page-shell";
 import { StatusBadge } from "@/components/plancia/status";
 import { TypeIcon, typeName } from "@/components/plancia/type-icon";
 import { dataSource, latestOf, type Labels } from "@/lib/data";
+import type { Lang } from "@/lib/i18n";
+import { getText } from "@/lib/lang";
 import { plainTitle } from "@/lib/work";
 import { hrefItem } from "@/lib/paths";
 import { fieldOf, filterRegistry, registriesOf, registryColumns, registryFilters, registryItems, registryLinks, type RegistryLinks } from "@/lib/registry";
@@ -15,7 +17,8 @@ type Query = Record<string, string | string[] | undefined>;
 export async function generateMetadata({ params }: { params: Promise<{ id: string; name: string }> }) {
   const { id, name } = await params;
   const r = registriesOf((await latestOf(id))?.views ?? []).find((x) => x.slug === name);
-  return { title: `${r?.view.name ?? "Registry"} · Plancia` };
+  const { t } = await getText();
+  return { title: `${r?.view.name ?? t.titles.registry} · Plancia` };
 }
 
 /** "next_step" → "Next step". */
@@ -24,11 +27,13 @@ const label = (k: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const text = (v: unknown) => (v === undefined || v === null ? "" : plainTitle(Array.isArray(v) ? v.join(", ") : String(v)));
+const cell = (v: unknown) => (v === undefined || v === null ? "" : plainTitle(Array.isArray(v) ? v.join(", ") : String(v)));
 
 export default async function Registry({ params, searchParams }: { params: Promise<{ id: string; name: string }>; searchParams: Promise<Query> }) {
   const { id, name } = await params;
   const query = await searchParams;
+  const { t: text, lang } = await getText();
+  const t = text.registry;
   const src = await dataSource();
   const [latest, items, relations] = await Promise.all([latestOf(id), src.items(id), src.relations(id)]);
   const registries = registriesOf(latest?.views ?? []);
@@ -75,7 +80,7 @@ export default async function Registry({ params, searchParams }: { params: Promi
     <>
       <PageHeader
         title={view.name}
-        description={`${filtered ? `${visible.length} of ${all.length}` : all.length} ${types.map((t) => typeName(t, true, labels).toLowerCase()).join(", ")}. The search looks in the fields too; the links come from the names cited in the repo.`}
+        description={t.description(filtered ? t.ofTotal(visible.length, all.length) : String(all.length), types.map((x) => typeName(x, true, labels, lang).toLowerCase()).join(", "))}
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl bg-card p-3 ring-1 ring-foreground/8 sm:p-4">
@@ -88,14 +93,14 @@ export default async function Registry({ params, searchParams }: { params: Promi
             <input
               name="q"
               defaultValue={q ?? ""}
-              placeholder={`Search in ${view.name.toLowerCase()}: name, role, notes…`}
-              aria-label={`Search in ${view.name}`}
+              placeholder={t.placeholder(view.name.toLowerCase())}
+              aria-label={t.searchIn(view.name)}
               className="h-9 w-full rounded-md border bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
             />
           </div>
           {filtered && (
             <Link href={base} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs text-muted-foreground ring-1 ring-border ring-inset hover:bg-accent hover:text-foreground">
-              <X className="size-3.5" aria-hidden /> Clear
+              <X className="size-3.5" aria-hidden /> {t.clear}
             </Link>
           )}
         </form>
@@ -104,7 +109,7 @@ export default async function Registry({ params, searchParams }: { params: Promi
             key={fl.field}
             label={label(fl.field)}
             options={[
-              { name: "All", href: href({ [`f_${fl.field}`]: null }), active: !chosen[fl.field] },
+              { name: text.app.all, href: href({ [`f_${fl.field}`]: null }), active: !chosen[fl.field] },
               ...fl.values.map((v) => ({ name: v.name, href: href({ [`f_${fl.field}`]: v.value }), active: chosen[fl.field] === v.value, count: v.count })),
             ]}
           />
@@ -112,7 +117,7 @@ export default async function Registry({ params, searchParams }: { params: Promi
       </div>
 
       {visible.length === 0 ? (
-        <Empty>{all.length === 0 ? "The registry is empty: check source and tables in the schema." : "No results with this search and these filters."}</Empty>
+        <Empty>{all.length === 0 ? t.empty : t.noResults}</Empty>
       ) : (
         <>
           {/* From tablet up: a table. */}
@@ -120,13 +125,13 @@ export default async function Registry({ params, searchParams }: { params: Promi
             <table className="w-full min-w-[48rem] text-sm">
               <thead>
                 <tr className="border-b text-left font-mono text-[0.65rem] tracking-wider text-muted-foreground uppercase">
-                  <th className="px-4 py-2.5 font-medium">Name</th>
+                  <th className="px-4 py-2.5 font-medium">{t.name}</th>
                   {columns.map((c) => (
                     <th key={c} className="px-3 py-2.5 font-medium">
                       {label(c)}
                     </th>
                   ))}
-                  <th className="px-4 py-2.5 font-medium">Linked</th>
+                  <th className="px-4 py-2.5 font-medium">{t.linked}</th>
                 </tr>
               </thead>
               <tbody>
@@ -138,21 +143,21 @@ export default async function Registry({ params, searchParams }: { params: Promi
                       </Link>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <StatusBadge status={o.status} kind={o.kind} />
-                        {showType && <span className="font-mono text-[0.65rem] text-muted-foreground uppercase">{typeName(o.type, false, labels)}</span>}
+                        {showType && <span className="font-mono text-[0.65rem] text-muted-foreground uppercase">{typeName(o.type, false, labels, lang)}</span>}
                         {(o.elsewhere?.length ?? 0) > 0 && (
                           <span className="font-mono text-[0.65rem] text-muted-foreground" title={o.elsewhere!.map((a) => a.path).join(", ")}>
-                            +{o.elsewhere!.length} {o.elsewhere!.length === 1 ? "registry" : "registries"}
+                            +{t.registries(o.elsewhere!.length)}
                           </span>
                         )}
                       </div>
                     </td>
                     {columns.map((k) => (
                       <td key={k} className="max-w-[16rem] px-3 py-3 text-muted-foreground">
-                        <span className="line-clamp-3">{text(fieldOf(o, k)) || "—"}</span>
+                        <span className="line-clamp-3">{cell(fieldOf(o, k)) || "—"}</span>
                       </td>
                     ))}
                     <td className="px-4 py-3">
-                      <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} />
+                      <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} lang={lang} />
                     </td>
                   </tr>
                 ))}
@@ -172,15 +177,15 @@ export default async function Registry({ params, searchParams }: { params: Promi
                 </div>
                 <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs">
                   {columns
-                    .filter((k) => text(fieldOf(o, k)))
+                    .filter((k) => cell(fieldOf(o, k)))
                     .map((k) => (
                       <div key={k} className="contents">
                         <dt className="text-muted-foreground">{label(k)}</dt>
-                        <dd className="line-clamp-2">{text(fieldOf(o, k))}</dd>
+                        <dd className="line-clamp-2">{cell(fieldOf(o, k))}</dd>
                       </div>
                     ))}
                 </dl>
-                <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} />
+                <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} lang={lang} />
               </li>
             ))}
           </ul>
@@ -195,11 +200,13 @@ function Linked({
   c,
   byKey,
   labels,
+  lang,
 }: {
   ws: string;
   c: RegistryLinks | undefined;
   byKey: Map<string, { title: string; type: string }>;
   labels: Labels;
+  lang: Lang;
 }) {
   if (!c || (c.registries.length === 0 && c.others.length === 0)) return <span className="text-xs text-muted-foreground">—</span>;
   const shown = c.registries.slice(0, 3);
@@ -218,7 +225,7 @@ function Linked({
       {c.registries.length > shown.length && <span className="text-xs text-muted-foreground">+{c.registries.length - shown.length}</span>}
       {c.others.length > 0 && (
         <span className="w-full text-xs text-muted-foreground">
-          {c.others.map((a) => `${a.count} ${typeName(a.type, a.count > 1, labels).toLowerCase()}`).join(" · ")}
+          {c.others.map((a) => `${a.count} ${typeName(a.type, a.count > 1, labels, lang).toLowerCase()}`).join(" · ")}
         </span>
       )}
     </div>

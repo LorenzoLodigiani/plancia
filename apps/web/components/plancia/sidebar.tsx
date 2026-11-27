@@ -27,32 +27,34 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import type { Dict } from "@/lib/i18n";
+import { LangSwitch, useText } from "./lang";
 import { ProjectPicker } from "./project-picker";
 
 /** Active entry: neutral background and a black line on the left. */
 const ACTIVE = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
 
-const SECTIONS = [
+const sectionsOf = ({ sections: s, pages: p }: Dict["app"]) => [
   {
-    label: "Overview",
+    label: s.overview,
     entries: [
-      { href: "", name: "Today", icon: CalendarCheck },
-      { href: "search", name: "Search", icon: Search },
+      { href: "", name: p.today, icon: CalendarCheck },
+      { href: "search", name: p.search, icon: Search },
     ],
   },
   {
-    label: "Work",
+    label: s.work,
     entries: [
-      { href: "work", name: "Work", icon: KanbanSquare },
-      { href: "roadmap", name: "Roadmap", icon: Milestone },
-      { href: "decisions", name: "Decisions", icon: Scale },
+      { href: "work", name: p.work, icon: KanbanSquare },
+      { href: "roadmap", name: p.roadmap, icon: Milestone },
+      { href: "decisions", name: p.decisions, icon: Scale },
     ],
   },
   {
-    label: "Knowledge",
+    label: s.knowledge,
     entries: [
-      { href: "documents", name: "Documents", icon: FileText },
-      { href: "graph", name: "Graph", icon: Network },
+      { href: "documents", name: p.documents, icon: FileText },
+      { href: "graph", name: p.graph, icon: Network },
     ],
   },
 ];
@@ -75,9 +77,11 @@ export function AppSidebar({
   projects: { id: string; name: string }[];
 }) {
   const path = usePathname();
+  const { t } = useText();
   const base = `/w/${ws}`;
+  const SECTIONS = sectionsOf(t.app);
   const sections = registries.length
-    ? [...SECTIONS.slice(0, 2), { label: "Registries", entries: registries.map((r) => ({ href: `registries/${r.slug}`, name: r.name, icon: Contact })) }, ...SECTIONS.slice(2)]
+    ? [...SECTIONS.slice(0, 2), { label: t.app.sections.registries, entries: registries.map((r) => ({ href: `registries/${r.slug}`, name: r.name, icon: Contact })) }, ...SECTIONS.slice(2)]
     : SECTIONS;
   const active = (href: string) => (href === "" ? path === base : path === `${base}/${href}` || path.startsWith(`${base}/${href}/`));
 
@@ -108,7 +112,7 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton className={ACTIVE} isActive={active("indexing")} render={<Link href={`${base}/indexing`} />}>
               <RefreshCcw />
-              <span>Index</span>
+              <span>{t.app.index}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
@@ -121,9 +125,12 @@ export function AppSidebar({
             <form action="/sign-out" method="post">
               <SidebarMenuButton type="submit">
                 <LogOut />
-                <span>Sign out</span>
+                <span>{t.app.signOut}</span>
               </SidebarMenuButton>
             </form>
+          </SidebarMenuItem>
+          <SidebarMenuItem className="px-2 pt-1">
+            <LangSwitch />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

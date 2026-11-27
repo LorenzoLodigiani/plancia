@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/plancia/page-shell";
 import { GroupList, NodeRow } from "@/components/plancia/radius";
 import { TypeIcon, typeName } from "@/components/plancia/type-icon";
 import { dataSource, labelsOf } from "@/lib/data";
+import { getText } from "@/lib/lang";
 import { fieldValue, formatTokens, pathFromSegments, tocEntries, withoutFrontMatter } from "@/lib/documents";
 import { hrefWorkspace } from "@/lib/paths";
 import { countCitations, nodeOf, nodesByKey, outgoing, radius } from "@/lib/view";
@@ -21,6 +22,8 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
   const { id, path: segments } = await params;
   const path = pathFromSegments(segments);
   const src = await dataSource();
+  const { t: text, lang } = await getText();
+  const t = text.documents;
   const [doc, documents, items, relations, labels] = await Promise.all([src.document(id, path), src.documents(id), src.items(id), src.relations(id), labelsOf(id)]);
   if (!doc) notFound();
 
@@ -38,7 +41,7 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
       <PageHeader
         above={
           <Link href={hrefWorkspace(id, "documents")} className="inline-flex items-center gap-1 hover:text-foreground">
-            <ChevronLeft className="size-4" /> Documents
+            <ChevronLeft className="size-4" /> {text.titles.documents}
           </Link>
         }
         title={
@@ -51,9 +54,9 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="font-mono text-xs break-all">{doc.path}</span>
             {doc.area && <span className="capitalize">{doc.area}</span>}
-            {doc.type && <span>{typeName(doc.type, false, labels)}</span>}
-            <span>{formatTokens(doc.tokens)}</span>
-            <span>cited by {citedCount}</span>
+            {doc.type && <span>{typeName(doc.type, false, labels, lang)}</span>}
+            <span>{formatTokens(doc.tokens, lang)}</span>
+            <span>{t.citedByN(citedCount)}</span>
           </span>
         }
       />
@@ -79,7 +82,7 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
           {toc.length > 1 && (
             <Card size="sm" className="gap-2">
               <CardHeader>
-                <CardTitle className="text-sm">On this page</CardTitle>
+                <CardTitle className="text-sm">{t.onThisPage}</CardTitle>
               </CardHeader>
               <CardContent>
                 <nav>
@@ -101,7 +104,7 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
             <Card size="sm" className="gap-2">
               <CardHeader>
                 <CardTitle className="flex items-baseline justify-between text-sm">
-                  Items in the document <span className="text-xs font-normal text-muted-foreground tabular-nums">{inDocument.length}</span>
+                  {t.inDocument} <span className="text-xs font-normal text-muted-foreground tabular-nums">{inDocument.length}</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -118,19 +121,19 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
 
           <Card size="sm" className="gap-2">
             <CardHeader>
-              <CardTitle className="text-sm">Cited by</CardTitle>
+              <CardTitle className="text-sm">{t.citedByTitle}</CardTitle>
             </CardHeader>
             <CardContent className="min-w-0">
-              <GroupList ws={id} groups={citedBy} empty="No document or item cites it." />
+              <GroupList ws={id} groups={citedBy} empty={t.nobodyCites} />
             </CardContent>
           </Card>
 
           <Card size="sm" className="gap-2">
             <CardHeader>
-              <CardTitle className="text-sm">Cites</CardTitle>
+              <CardTitle className="text-sm">{t.cites}</CardTitle>
             </CardHeader>
             <CardContent className="min-w-0">
-              <GroupList ws={id} groups={cites} empty="It cites no other documents or items." />
+              <GroupList ws={id} groups={cites} empty={t.citesNothing} />
             </CardContent>
           </Card>
         </aside>

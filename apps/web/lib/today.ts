@@ -15,18 +15,12 @@ export const CATEGORY_COLOR: Record<Category, string> = {
   todo: "bg-zinc-200",
 };
 
-export const CATEGORY_NAME: Record<Category, string> = {
-  done: "done",
-  inProgress: "in progress",
-  blocked: "blocked",
-  todo: "to do",
-};
-
 /** The calendar day ("2026-11-13") of an instant, in a time zone. */
 export function localDay(date: Date, timeZone = TIME_ZONE): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
+/** The area of the commits that touch no indexed document; the screens give it a name (`t.today.outsideIndex`). */
 export const OUTSIDE_INDEX = "outside the index";
 
 export interface ActivityDay {
@@ -47,7 +41,7 @@ export function activityByDay(
   now = new Date(),
   timeZone = TIME_ZONE,
 ): { days: ActivityDay[]; areas: string[] } {
-  const area = new Map(documents.map((d) => [d.path, d.area ?? "other"]));
+  const area = new Map(documents.map((d) => [d.path, d.area ?? OTHER_AREA]));
   const columns: ActivityDay[] = [];
   // At UTC noon the local day does not jump with daylight saving.
   const base = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12);
@@ -74,6 +68,10 @@ export function activityByDay(
   return { days: columns, areas };
 }
 
+/** The area of the documents the schema puts in no area; the screens give it a name (`t.today.otherArea`). */
+export const OTHER_AREA = "other";
+
+/** The owner of the tasks without one; the screens give it a name (`t.today.noOwner`). */
 export const NO_OWNER = "no owner";
 
 /** Open tasks per person named in the owner field; a task of two people counts for both. */

@@ -8,13 +8,15 @@ import { TypeIcon, typeName } from "@/components/plancia/type-icon";
 import { ActivityChart, countSubItems, DeadlineLine, FigureRow, Legend, Load, PhaseGrid, squareInfo, TypeStatus, withoutTrailingStatus } from "@/components/plancia/today";
 import { blocks, dueOf, isClosed, isInProgress, isOpen, roleOf } from "@/lib/conventions";
 import { dataSource, latestOf } from "@/lib/data";
-import { activityByDay, countStatuses, deadlineColumns, loadByOwner } from "@/lib/today";
+import type { Lang } from "@/lib/i18n";
+import { getText, titled } from "@/lib/lang";
+import { activityByDay, countStatuses, deadlineColumns, loadByOwner, OTHER_AREA } from "@/lib/today";
 import { hrefItem, hrefWorkspace } from "@/lib/paths";
 import { homeOf } from "@/lib/roadmap";
 import { requireSession } from "@/lib/supabase";
 import { daysLabel, daysTo, names, parseDueDate, startOfYesterday, TIME_ZONE } from "@/lib/view";
 
-export const metadata = { title: "Today · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.today);
 
 const ACTIVITY_DAYS = 30;
 
@@ -24,13 +26,13 @@ interface WithDue {
   days: number | null;
 }
 
-function DueLabel({ days, text }: { days: number | null; text: unknown }) {
+function DueLabel({ days, text, lang }: { days: number | null; text: unknown; lang: Lang }) {
   if (days === null) return typeof text === "string" ? <span className="truncate text-xs text-muted-foreground">{text}</span> : null;
   const tone = days < 0 ? "text-rose-600" : days <= 7 ? "text-amber-700" : "text-muted-foreground";
-  return <span className={`shrink-0 text-xs font-medium tabular-nums ${tone}`}>{daysLabel(days)}</span>;
+  return <span className={`shrink-0 text-xs font-medium tabular-nums ${tone}`}>{daysLabel(days, lang)}</span>;
 }
 
-function TaskRow({ ws, entry }: { ws: string; entry: WithDue }) {
+function TaskRow({ ws, entry, lang }: { ws: string; entry: WithDue; lang: Lang }) {
   const o = entry.item;
   return (
     <li>
@@ -41,7 +43,7 @@ function TaskRow({ ws, entry }: { ws: string; entry: WithDue }) {
           {typeof o.fields.owner === "string" && <span className="block truncate text-xs text-muted-foreground">{o.fields.owner}</span>}
         </span>
         <span className="hidden sm:block"><StatusBadge status={o.status} kind={o.kind} /></span>
-        <DueLabel days={entry.days} text={dueOf(o)} />
+        <DueLabel days={entry.days} text={dueOf(o)} lang={lang} />
       </Link>
     </li>
   );
@@ -50,6 +52,8 @@ function TaskRow({ ws, entry }: { ws: string; entry: WithDue }) {
 export default async function Today({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user } = await requireSession();
+  const { t: text, lang, locale } = await getText();
+  const t = text.today;
   const src = await dataSource();
   const today = new Date();
   const yesterday = startOfYesterday(today);
@@ -93,7 +97,7 @@ export default async function Today({ params }: { params: Promise<{ id: string }
   for (const o of items) if (isStep(o)) byFile.set(homeOf(o), [...(byFile.get(homeOf(o)) ?? []), o]);
   const titles = new Map(documents.map((d) => [d.path, d.title]));
   const labels = latest?.labels ?? {};
-  const context = { labels, docTitles: titles, subItems: countSubItems(relations) };
+  const context = { labels, docTitles: titles, subItems: countSubItems(relations), lang };
   const progress = [...byFile]
     .map(([path, list]) => ({
       path,
@@ -118,39 +122,39 @@ export default async function Today({ params }: { params: Promise<{ id: string }
   // Without tasks of your own, the second list shows the other open ones: the first due are already above.
   const alreadyAbove = new Set(upcoming.slice(0, 6).map((t) => t.item.key));
   const taskList = mine.length > 0 ? mine : withDue.filter((t) => !alreadyAbove.has(t.item.key)).sort(byDue);
-  const todayText = today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
+  const todayText = today.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
   const firstName = user.name.split(" ")[0];
   const authors = new Set(sinceYesterday.map((c) => c.author));
 
   return (
     <>
       <PageHeader
-        above={`Hi ${firstName}, ${todayText}`}
-        title={`Here is where ${ws?.name.replace(/ \(.*\)$/, "") ?? "the project"} stands`}
+        above={text.overview.hi(firstName!, todayText)}
+        title={t.title(ws?.name.replace(/ \(.*\)$/, ""))}
         description={
           latest
-            ? `Index updated on ${new Date(latest.received_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE })}`
-            : "The workspace has not been indexed yet."
+            ? t.updated(new Date(latest.received_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }))
+            : t.notIndexed
         }
       />
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Status</CardTitle>
+          <CardTitle>{t.status}</CardTitle>
           <CardAction>
             <Legend className="justify-end" />
           </CardAction>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-x-8 gap-y-5 px-5 lg:grid-cols-[minmax(0,1fr)_15rem]">
           <div className="grid grid-cols-1 content-start gap-x-8 gap-y-5 sm:grid-cols-2">
-            {statusByType.map((t) => (
-              <TypeStatus key={t.type} name={typeName(t.type, true, labels)} count={t.count} href={role(t.type) === "task" ? hrefWorkspace(id, "work") : undefined} />
+            {statusByType.map((s) => (
+              <TypeStatus key={s.type} name={typeName(s.type, true, labels, lang)} count={s.count} href={role(s.type) === "task" ? hrefWorkspace(id, "work") : undefined} />
             ))}
           </div>
           <div className="grid grid-cols-1 divide-y border-t lg:border-t-0 lg:border-l lg:pl-6">
-            <FigureRow label="Due within 14 days" value={upcoming.length} note={overdue ? `${overdue} already overdue` : "none overdue"} tone={overdue ? "red" : "neutral"} />
-            <FigureRow label="Blockers" value={blockers.length} note="blocked tasks and open blockers" tone="red" />
-            <FigureRow label="Decisions to take" value={openDecisions.length} note="open" href={hrefWorkspace(id, "decisions")} />
+            <FigureRow label={t.dueWithin} value={upcoming.length} note={overdue ? t.alreadyOverdue(overdue) : t.noneOverdue} tone={overdue ? "red" : "neutral"} />
+            <FigureRow label={t.blockers} value={blockers.length} note={t.blockersNote} tone="red" />
+            <FigureRow label={t.decisionsToTake} value={openDecisions.length} note={t.open} href={hrefWorkspace(id, "decisions")} />
           </div>
         </CardContent>
       </Card>
@@ -158,29 +162,27 @@ export default async function Today({ params }: { params: Promise<{ id: string }
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
           <CardHeader>
-            <CardTitle>Due soon</CardTitle>
-            <CardDescription>
-              The next two weeks, one column per day; the overdue ones on the left. Every square is a task, coloured by status.
-            </CardDescription>
+            <CardTitle>{t.dueSoon}</CardTitle>
+            <CardDescription>{t.dueSoonNote}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-5">
             <DeadlineLine overdue={line.overdue.map((t) => squareInfo(id, t.item, context))} byDay={line.byDay.map((g) => g.map((t) => squareInfo(id, t.item, context)))} today={today} />
             {upcoming.length ? (
-              <ul className="grid grid-cols-1 border-t pt-2">{upcoming.slice(0, 6).map((t) => <TaskRow key={t.item.key} ws={id} entry={t} />)}</ul>
+              <ul className="grid grid-cols-1 border-t pt-2">{upcoming.slice(0, 6).map((e) => <TaskRow key={e.item.key} ws={id} entry={e} lang={lang} />)}</ul>
             ) : (
-              <Empty>Nothing due in the next two weeks.</Empty>
+              <Empty>{t.nothingDue}</Empty>
             )}
-            {upcoming.length > 6 && <p className="text-xs text-muted-foreground">And {upcoming.length - 6} more due: they are in the squares and in the task list.</p>}
+            {upcoming.length > 6 && <p className="text-xs text-muted-foreground">{t.moreDue(upcoming.length - 6)}</p>}
           </CardContent>
         </Card>
 
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Who has what</CardTitle>
-            <CardDescription>Open tasks by owner; a task of two people counts for both.</CardDescription>
+            <CardTitle>{t.whoHasWhat}</CardTitle>
+            <CardDescription>{t.whoHasWhatNote}</CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-4">
-            {load.length ? <Load rows={load.slice(0, 10)} /> : <Empty>No open tasks.</Empty>}
+            {load.length ? <Load rows={load.slice(0, 10)} /> : <Empty>{t.noOpenTasks}</Empty>}
           </CardContent>
         </Card>
       </div>
@@ -189,8 +191,8 @@ export default async function Today({ params }: { params: Promise<{ id: string }
         {progress.length > 0 && (
           <Card className="min-w-0 lg:col-span-2">
             <CardHeader>
-              <CardTitle>Progress</CardTitle>
-              <CardDescription>One square per step, in file order. Hover for the title, click for the card.</CardDescription>
+              <CardTitle>{t.progress}</CardTitle>
+              <CardDescription>{t.progressNote}</CardDescription>
             </CardHeader>
             <CardContent>
               <PhaseGrid ws={id} groups={progress} />
@@ -200,12 +202,8 @@ export default async function Today({ params }: { params: Promise<{ id: string }
 
         <Card className={progress.length > 0 ? "min-w-0" : "min-w-0 lg:col-span-3"}>
           <CardHeader>
-            <CardTitle>Activity</CardTitle>
-            <CardDescription>
-              {recent.length
-                ? `${recent.length} commits in ${ACTIVITY_DAYS} days, ${lastWeek} in the last week. By area of the schema.`
-                : `No commits in the last ${ACTIVITY_DAYS} days.`}
-            </CardDescription>
+            <CardTitle>{t.activity}</CardTitle>
+            <CardDescription>{recent.length ? t.activityNote(recent.length, ACTIVITY_DAYS, lastWeek) : t.noActivity(ACTIVITY_DAYS)}</CardDescription>
           </CardHeader>
           <CardContent>
             <ActivityChart days={activity.days} areas={activity.areas} />
@@ -217,13 +215,13 @@ export default async function Today({ params }: { params: Promise<{ id: string }
         <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>{sinceYesterday.length > 0 || recent.length === 0 ? "What changed since yesterday" : "Latest changes"}</CardTitle>
+              <CardTitle>{sinceYesterday.length > 0 || recent.length === 0 ? t.sinceYesterday : t.latest}</CardTitle>
               <CardDescription>
                 {sinceYesterday.length > 0
-                  ? `${sinceYesterday.length} ${sinceYesterday.length === 1 ? "commit" : "commits"} by ${authors.size === 1 ? sinceYesterday[0]!.author : `${authors.size} people`}${areas.length ? ` · ${areas.map(([a, n]) => `${a} ${n}`).join(" · ")}` : ""}`
+                  ? `${t.commitsBy(sinceYesterday.length, authors.size === 1 ? sinceYesterday[0]!.author : t.people(authors.size))}${areas.length ? ` · ${areas.map(([a, n]) => `${a === OTHER_AREA ? t.otherArea : a} ${n}`).join(" · ")}` : ""}`
                   : recent.length > 0
-                    ? "Nothing since yesterday: here are the latest commits."
-                    : "From the history of the repo, at every indexing run."}
+                    ? t.nothingSinceYesterday
+                    : t.fromHistory}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -233,21 +231,17 @@ export default async function Today({ params }: { params: Promise<{ id: string }
 
           <Card>
             <CardHeader>
-              <CardTitle>{mine.length > 0 ? "Your tasks" : "Other open tasks"}</CardTitle>
-              <CardDescription>
-                {mine.length > 0
-                  ? `Where the owner names ${firstName}, by due date.`
-                  : `${taskList.length} without a near due date: the ones in progress first.`}
-              </CardDescription>
+              <CardTitle>{mine.length > 0 ? t.yourTasks : t.otherTasks}</CardTitle>
+              <CardDescription>{mine.length > 0 ? t.yourTasksNote(firstName!) : t.otherTasksNote(taskList.length)}</CardDescription>
               <CardAction>
-                <Link href={hrefWorkspace(id, "work")} className="text-sm font-medium text-primary hover:underline">Work →</Link>
+                <Link href={hrefWorkspace(id, "work")} className="text-sm font-medium text-primary hover:underline">{t.workLink}</Link>
               </CardAction>
             </CardHeader>
             <CardContent>
               {taskList.length ? (
-                <ul className="grid grid-cols-1">{taskList.slice(0, 12).map((t) => <TaskRow key={t.item.key} ws={id} entry={t} />)}</ul>
+                <ul className="grid grid-cols-1">{taskList.slice(0, 12).map((e) => <TaskRow key={e.item.key} ws={id} entry={e} lang={lang} />)}</ul>
               ) : (
-                <Empty>No open tasks.</Empty>
+                <Empty>{t.noOpenTasks}</Empty>
               )}
             </CardContent>
           </Card>
@@ -256,9 +250,9 @@ export default async function Today({ params }: { params: Promise<{ id: string }
         <div className="grid min-w-0 grid-cols-1 content-start gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Decisions to take</CardTitle>
+              <CardTitle>{t.decisionsToTake}</CardTitle>
               <CardAction>
-                <Link href={hrefWorkspace(id, "decisions")} className="text-sm font-medium text-primary hover:underline">All →</Link>
+                <Link href={hrefWorkspace(id, "decisions")} className="text-sm font-medium text-primary hover:underline">{t.allLink}</Link>
               </CardAction>
             </CardHeader>
             <CardContent>
@@ -274,14 +268,14 @@ export default async function Today({ params }: { params: Promise<{ id: string }
                   ))}
                 </ul>
               ) : (
-                <Empty>No open decisions.</Empty>
+                <Empty>{t.noOpenDecisions}</Empty>
               )}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>What blocks</CardTitle>
+              <CardTitle>{t.whatBlocks}</CardTitle>
             </CardHeader>
             <CardContent>
               {blockers.length ? (
@@ -297,7 +291,7 @@ export default async function Today({ params }: { params: Promise<{ id: string }
                   ))}
                 </ul>
               ) : (
-                <Empty>Nothing blocked.</Empty>
+                <Empty>{t.nothingBlocked}</Empty>
               )}
             </CardContent>
           </Card>

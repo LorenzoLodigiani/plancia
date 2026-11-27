@@ -9,14 +9,16 @@ import { GroupList } from "@/components/plancia/radius";
 import { ItemId, StatusBadge } from "@/components/plancia/status";
 import { typeName } from "@/components/plancia/type-icon";
 import { dataSource, latestOf } from "@/lib/data";
+import type { Dict, Lang } from "@/lib/i18n";
+import { getText, titled } from "@/lib/lang";
 import { plainTitle, withoutIdPrefix } from "@/lib/work";
-import { category, CATEGORY_COLOR, CATEGORY_NAME, countStatuses } from "@/lib/today";
+import { category, CATEGORY_COLOR, countStatuses } from "@/lib/today";
 import { hrefDocument, hrefItem, hrefWorkspace } from "@/lib/paths";
-import { homeOf, initialPhase, roadmapPhases, type Phase } from "@/lib/roadmap";
+import { ARCHIVED, homeOf, initialPhase, NO_SECTION, roadmapPhases, type Phase } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
 import { nodesByKey, outgoing, radius } from "@/lib/view";
 
-export const metadata = { title: "Roadmap · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.roadmap);
 
 const label = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
 
@@ -32,6 +34,8 @@ function href(ws: string, p: Query): string {
 export default async function Roadmap({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
   const query = await searchParams;
+  const { t: text, lang } = await getText();
+  const t = text.roadmap;
   const src = await dataSource();
   const [latest, items, documents, relations] = await Promise.all([latestOf(id), src.items(id), src.documents(id), src.relations(id)]);
   const views = (latest?.views ?? []).filter((v) => v.type === "roadmap");
@@ -39,12 +43,10 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   if (views.length === 0) {
     return (
       <>
-        <PageHeader title="Roadmap" description="The phases of the project, with their steps and everything that cites them." />
+        <PageHeader title={text.titles.roadmap} description={t.description} />
         <Empty>
-          The project&apos;s schema declares no roadmap. Add one in <code className="font-mono text-xs">.plancia/schema.yaml</code>:
-          <pre className="mx-auto mt-3 w-fit rounded-sm border bg-muted px-3 py-2 text-left font-mono text-xs text-foreground">
-            {"views:\n  - { name: Roadmap, type: roadmap, of: <type of the steps> }"}
-          </pre>
+          {t.noRoadmap} <code className="font-mono text-xs">.plancia/schema.yaml</code>:
+          <pre className="mx-auto mt-3 w-fit rounded-sm border bg-muted px-3 py-2 text-left font-mono text-xs text-foreground">{t.example}</pre>
         </Empty>
       </>
     );
@@ -61,14 +63,15 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   const nodes = nodesByKey(documents, items);
   const selected = query.k ? items.find((o) => o.key === query.k && homeOf(o) === phase?.path) : undefined;
   const docTitles = new Map(documents.map((d) => [d.path, d.title]));
-  const context = { labels, docTitles, subItems: countSubItems(relations) };
-  const stepTypes = view.of.map((t) => typeName(t, true, labels)).join(", ");
+  const context = { labels, docTitles, subItems: countSubItems(relations), lang };
+  const sectionName = (s: string) => (s === ARCHIVED ? t.archived : s === NO_SECTION ? t.noSection : s);
+  const stepTypes = view.of.map((x) => typeName(x, true, labels, lang)).join(", ");
 
   return (
     <>
       <PageHeader
         title={view.name}
-        description={`${phases.length} phases, ${total.total} steps (${stepTypes.toLowerCase()}): ${pct}% done. Pick a phase, then a step to see what cites it.`}
+        description={t.summary(phases.length, total.total, stepTypes.toLowerCase(), pct)}
         actions={
           views.length > 1 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -88,7 +91,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Path</CardTitle>
+          <CardTitle>{t.path}</CardTitle>
           <CardAction>
             <Legend className="justify-end" />
           </CardAction>
@@ -98,7 +101,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
           <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {phases.map((x) => (
               <li key={x.path} className="min-w-0">
-                <PhaseCard phase={x} active={x.path === phase?.path} href={href(id, { ...base, f: x.path })} />
+                <PhaseCard phase={x} active={x.path === phase?.path} href={href(id, { ...base, f: x.path })} t={text} />
               </li>
             ))}
           </ol>
@@ -109,16 +112,16 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <Card className="min-w-0 gap-4 py-5">
             <CardHeader className="px-5">
-              <div className={label}>{phase.tag ?? "Phase"}</div>
+              <div className={label}>{phase.tag ?? t.phase}</div>
               <CardTitle className="text-lg">{phase.name}</CardTitle>
               <CardDescription>
-                {phase.count.done} done out of {phase.count.total}
-                {phase.count.inProgress > 0 && ` · ${phase.count.inProgress} in progress`}
-                {phase.count.blocked > 0 && ` · ${phase.count.blocked} blocked`}
+                {t.doneOf(phase.count.done, phase.count.total)}
+                {phase.count.inProgress > 0 && t.inProgress(phase.count.inProgress)}
+                {phase.count.blocked > 0 && t.blocked(phase.count.blocked)}
               </CardDescription>
               <CardAction>
                 <Link href={hrefDocument(id, phase.path)} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">
-                  <FileText className="size-3.5" aria-hidden /> Document
+                  <FileText className="size-3.5" aria-hidden /> {t.document}
                 </Link>
               </CardAction>
             </CardHeader>
@@ -126,7 +129,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
               {phase.groups.map((g) => (
                 <section key={g.section} className="grid min-w-0 grid-cols-1 gap-2">
                   <div className="flex items-center justify-between gap-3 border-b pb-1.5">
-                    <h3 className="min-w-0 truncate text-sm font-semibold">{g.section}</h3>
+                    <h3 className="min-w-0 truncate text-sm font-semibold">{sectionName(g.section)}</h3>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
                         {g.count.done}/{g.count.total}
@@ -137,12 +140,12 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
                   <ul className="grid grid-cols-1">
                     {g.entries.map((v) => (
                       <li key={v.item.key} className="min-w-0">
-                        <StepRow o={v.item} links={v.links} active={selected?.key === v.item.key} href={href(id, { ...base, f: phase.path, k: v.item.key })} />
+                        <StepRow o={v.item} links={v.links} active={selected?.key === v.item.key} href={href(id, { ...base, f: phase.path, k: v.item.key })} t={text} />
                         {v.children.length > 0 && (
                           <ul className="ml-[0.4rem] grid grid-cols-1 border-l pl-3">
                             {v.children.map(({ item: c, level }) => (
                               <li key={c.key} className="min-w-0" style={{ paddingLeft: `${(level - 1) * 0.9}rem` }}>
-                                <StepRow o={c} small active={selected?.key === c.key} href={href(id, { ...base, f: phase.path, k: c.key })} />
+                                <StepRow o={c} small active={selected?.key === c.key} href={href(id, { ...base, f: phase.path, k: c.key })} t={text} />
                               </li>
                             ))}
                           </ul>
@@ -157,17 +160,17 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
 
           <div className="grid min-w-0 grid-cols-1 gap-6 lg:sticky lg:top-20">
             {selected ? (
-              <Detail ws={id} o={selected} close={href(id, { ...base, f: phase.path })} nodes={nodes} relations={relations} items={items} labels={labels} />
+              <Detail ws={id} o={selected} close={href(id, { ...base, f: phase.path })} nodes={nodes} relations={relations} items={items} labels={labels} t={text} lang={lang} />
             ) : (
               <Card className="min-w-0 gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle>What cites the phase</CardTitle>
-                  <CardDescription>Documents, tasks and decisions that mention the file of this phase. Pick a step to see its own.</CardDescription>
+                  <CardTitle>{t.citesPhase}</CardTitle>
+                  <CardDescription>{t.citesPhaseNote}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-4 px-5">
-                  <GroupList ws={id} groups={radius(`doc:${phase.path}`, relations, nodes)} empty="Nothing cites the document of this phase." />
+                  <GroupList ws={id} groups={radius(`doc:${phase.path}`, relations, nodes)} empty={t.nothingCitesPhase} />
                   <div className="grid grid-cols-1 gap-2 border-t pt-4">
-                    <span className={label}>All the steps</span>
+                    <span className={label}>{t.allSteps}</span>
                     <div className="flex flex-wrap gap-[3px]">
                       <SquareGroup>
                         {phase.groups.flatMap((g) => g.entries.flatMap((v) => [v.item, ...v.children.map((c) => c.item)])).map((o) => (
@@ -186,7 +189,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   );
 }
 
-function PhaseCard({ phase, active, href }: { phase: Phase; active: boolean; href: string }) {
+function PhaseCard({ phase, active, href, t }: { phase: Phase; active: boolean; href: string; t: Dict }) {
   const pct = phase.count.total ? Math.round((phase.count.done / phase.count.total) * 100) : 0;
   return (
     <Link
@@ -199,7 +202,7 @@ function PhaseCard({ phase, active, href }: { phase: Phase; active: boolean; hre
       <div className="flex items-center justify-between gap-2">
         <span className={cn(label, "flex items-center gap-1.5")}>
           <span className={cn("size-2 rounded-full", CATEGORY_COLOR[phase.category])} aria-hidden />
-          {phase.tag ?? CATEGORY_NAME[phase.category]}
+          {phase.tag ?? t.category[phase.category]}
         </span>
         <span className="text-sm font-semibold tabular-nums">{pct}%</span>
       </div>
@@ -207,14 +210,14 @@ function PhaseCard({ phase, active, href }: { phase: Phase; active: boolean; hre
       <SegmentBar count={phase.count} className="h-1.5" />
       <span className="text-xs text-muted-foreground tabular-nums">
         {phase.count.done}/{phase.count.total}
-        {phase.count.inProgress > 0 && ` · ${phase.count.inProgress} in progress`}
-        {phase.count.blocked > 0 && <span className="text-rose-600"> · {phase.count.blocked} blocked</span>}
+        {phase.count.inProgress > 0 && t.roadmap.inProgress(phase.count.inProgress)}
+        {phase.count.blocked > 0 && <span className="text-rose-600">{t.roadmap.blocked(phase.count.blocked)}</span>}
       </span>
     </Link>
   );
 }
 
-function StepRow({ o, links, active, href, small }: { o: Item; links?: number; active: boolean; href: string; small?: boolean }) {
+function StepRow({ o, links, active, href, small, t }: { o: Item; links?: number; active: boolean; href: string; small?: boolean; t: Dict }) {
   const title = withoutIdPrefix(plainTitle(o.title), o.id);
   return (
     <Link
@@ -226,7 +229,7 @@ function StepRow({ o, links, active, href, small }: { o: Item; links?: number; a
       {o.id && <ItemId id={o.id} className="mt-px shrink-0" />}
       <span className={cn("min-w-0 flex-1 line-clamp-2", small ? "text-xs text-muted-foreground" : "text-sm")}>{title}</span>
       {links ? (
-        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 font-mono text-[0.68rem] text-muted-foreground" title={`${links} links`}>
+        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 font-mono text-[0.68rem] text-muted-foreground" title={t.roadmap.links(links)}>
           <Link2 className="size-3" aria-hidden />
           {links}
         </span>
@@ -243,6 +246,8 @@ function Detail({
   relations,
   items,
   labels,
+  t: text,
+  lang,
 }: {
   ws: string;
   o: Item;
@@ -251,7 +256,10 @@ function Detail({
   relations: Parameters<typeof radius>[1];
   items: Item[];
   labels: Parameters<typeof typeName>[2];
+  t: Dict;
+  lang: Lang;
 }) {
+  const t = text.roadmap;
   const citedBy = radius(o.key, relations, nodes);
   const cites = outgoing(o.key, relations, nodes);
   const parent = relations.find((l) => l.kind === "contains" && l.to === o.key && !l.from.startsWith("doc:"));
@@ -261,7 +269,7 @@ function Detail({
     <Card className="min-w-0 gap-4 py-5">
       <CardHeader className="px-5">
         <div className={label}>
-          {typeName(o.type, false, labels)}
+          {typeName(o.type, false, labels, lang)}
           {o.section && ` · ${o.section}`}
         </div>
         <CardTitle className="text-base leading-snug">
@@ -269,7 +277,7 @@ function Detail({
           {withoutIdPrefix(plainTitle(o.title), o.id)}
         </CardTitle>
         <CardAction>
-          <Link href={close} scroll={false} className="inline-flex size-7 items-center justify-center rounded-sm hover:bg-accent" aria-label="Close">
+          <Link href={close} scroll={false} className="inline-flex size-7 items-center justify-center rounded-sm hover:bg-accent" aria-label={text.app.close}>
             <X className="size-4" />
           </Link>
         </CardAction>
@@ -278,13 +286,13 @@ function Detail({
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={o.status} kind={o.kind} />
           <Link href={hrefItem(ws, o.key)} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">
-            Full card <ArrowUpRight className="size-3" aria-hidden />
+            {t.fullCard} <ArrowUpRight className="size-3" aria-hidden />
           </Link>
-          <span className="font-mono text-[0.68rem] text-muted-foreground">line {o.line}</span>
+          <span className="font-mono text-[0.68rem] text-muted-foreground">{t.line(o.line)}</span>
         </div>
         {container && (
           <p className="text-xs text-muted-foreground">
-            Inside: <span className="text-foreground">{withoutIdPrefix(plainTitle(container.title), container.id)}</span>
+            {t.inside} <span className="text-foreground">{withoutIdPrefix(plainTitle(container.title), container.id)}</span>
           </p>
         )}
         {fields.length > 0 && (
@@ -298,12 +306,12 @@ function Detail({
           </dl>
         )}
         <section className="grid grid-cols-1 gap-2">
-          <span className={label}>What cites it</span>
-          <GroupList ws={ws} groups={citedBy} empty="Nothing cites it." />
+          <span className={label}>{t.citesIt}</span>
+          <GroupList ws={ws} groups={citedBy} empty={t.nothingCitesIt} />
         </section>
         <section className="grid grid-cols-1 gap-2">
-          <span className={label}>What it cites</span>
-          <GroupList ws={ws} groups={cites} empty="It cites nothing else." />
+          <span className={label}>{t.itCites}</span>
+          <GroupList ws={ws} groups={cites} empty={t.citesNothing} />
         </section>
       </CardContent>
     </Card>

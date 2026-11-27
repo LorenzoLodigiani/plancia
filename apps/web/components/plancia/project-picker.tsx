@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useText } from "./lang";
 
 /** The sections every project has: switching project keeps you in the same one. */
 const COMMON_SECTIONS = ["work", "roadmap", "decisions", "documents", "graph", "search", "indexing"];
@@ -21,6 +22,7 @@ const shortName = (name: string) => name.replace(/ \(.*\)$/, "");
 /** At the top of the sidebar: the current project, and the menu to switch to another one or to the overview. */
 export function ProjectPicker({ ws, name, repo, projects }: { ws: string; name: string; repo: string; projects: { id: string; name: string }[] }) {
   const path = usePathname();
+  const { t } = useText();
   const section = path.split("/")[3];
   const target = (id: string) => `/w/${id}${section && COMMON_SECTIONS.includes(section) ? `/${section}` : ""}`;
 
@@ -37,11 +39,11 @@ export function ProjectPicker({ ws, name, repo, projects }: { ws: string; name: 
       <DropdownMenuContent className="w-60">
         <DropdownMenuItem render={<Link href="/" />}>
           <LayoutGrid />
-          All projects
+          {t.app.allProjects}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-mono text-[0.65rem] tracking-wider uppercase">Projects</DropdownMenuLabel>
+          <DropdownMenuLabel className="font-mono text-[0.65rem] tracking-wider uppercase">{t.app.projects}</DropdownMenuLabel>
           {projects.map((p) => (
             <DropdownMenuItem key={p.id} render={<Link href={target(p.id)} />}>
               <span className="min-w-0 flex-1 truncate">{shortName(p.name)}</span>

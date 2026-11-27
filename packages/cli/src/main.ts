@@ -13,27 +13,39 @@
  *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
  *
  * Options for every command: --root <folder> (default: the git repo you are in), --schema <file>.
+ * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, parseSchema, pruner, SchemaError, type Index, type Schema } from "@plancia/core";
+import { buildIndex, isLang, parseSchema, pickLang, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { check, find, impact, impactText, itemsJson, map, radius, show, today } from "./commands.ts";
+import { TEXT } from "./text.ts";
 
-const HELP = `plancia: the repo as the indexer reads it, on the local files.
 
-  plancia today [--owner <text>] [--days 14]   due, blocked, to decide; notes left for you
-  plancia show <ID | path>                     an item or a document, with who cites it
-  plancia radius <ID | path>                   everything that cites it, with file and line
-  plancia find [<type>] [--where "field~text"] [--fields a,b] [--open]
-  plancia check [--file <path>] [--all]        problems to fix in the repo (exit 1 if any)
-  plancia map                                  the repo with the cost of every part
-  plancia impact <path>                        what an edit to the file touches elsewhere
-
-Options: --root <folder> (default: the git repo you are in), --schema <file>.`;
+/**
+ * The language: PLANCIA_LANG, then the locale of the environment, then (on macOS, where terminals often
+ * run with LANG=C) the language of the system settings. The same rule for the commands and for the hook.
+ */
+function systemLang(): Lang {
+  const env = process.env;
+  if (isLang(env.PLANCIA_LANG)) return env.PLANCIA_LANG;
+  const locale = [env.LC_ALL, env.LC_MESSAGES, env.LANG].find((v) => v && !/^(C|POSIX)([._@]|$)/i.test(v));
+  if (locale) return pickLang(locale);
+  if (process.platform === "darwin") {
+    try {
+      return pickLang(execFileSync("defaults", ["read", "-g", "AppleLocale"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 1000 }).trim());
+    } catch {
+      /* no setting: the default */
+    }
+  }
+  return pickLang();
+}
+const lang = systemLang();
+const t = TEXT[lang];
 
 // Through `npm run plancia --` the script runs inside packages/cli: paths resolve against where you called it from.
 const BASE = process.env.INIT_CWD ?? process.cwd();
@@ -134,7 +146,7 @@ async function impactOf(root: string, file: string, schemaFile: string | undefin
   if (rel.startsWith("..") || !loaded.index.documents.some((d) => d.path === rel)) return "";
   const before = git(root, "show", `HEAD:${rel}`);
   const result = impact(loaded.index, loaded.schema, rel, before);
-  return impactText(rel, once ? onlyNew(root, rel, result) : result);
+  return impactText(rel, once ? onlyNew(root, rel, result) : result, 8, lang);
 }
 
 async function main(): Promise<number> {
@@ -144,7 +156,7 @@ async function main(): Promise<number> {
   const rootOption = option("--root");
 
   if (!command || command === "help" || command === "--help" || command === "-h") {
-    console.log(HELP);
+    console.log(t.help);
     return 0;
   }
 
@@ -157,7 +169,7 @@ async function main(): Promise<number> {
       if (!file || !existsSync(file)) return 0;
       const root = rootOf(path.dirname(file));
       const text = await impactOf(root, file, undefined, true);
-      if (text) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `Plancia, after this edit:\n${text}` } }));
+      if (text) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `${t.afterEdit}\n${text}` } }));
     } catch {
       /* a hook that breaks the session is worse than a hook that says nothing */
     }
@@ -169,13 +181,13 @@ async function main(): Promise<number> {
     const file = args[0];
     if (!file) return usage("plancia impact <path>");
     const text = await impactOf(root, path.resolve(BASE, file), schemaFile, flag("--once"));
-    console.log(text || "Nothing to report for this file.");
+    console.log(text || t.nothingForFile);
     return 0;
   }
 
   const loaded = await load(root, schemaFile);
   if (!loaded) {
-    console.error(`No .plancia/schema.yaml in ${root}: this repo is not set up for Plancia.`);
+    console.error(t.noSchema(root));
     return 2;
   }
   const { index } = loaded;
@@ -183,7 +195,7 @@ async function main(): Promise<number> {
   switch (command) {
     case "today": {
       const days = Number(option("--days") ?? 14);
-      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root) }));
+      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), lang }));
       return 0;
     }
     case "show": {
@@ -199,39 +211,39 @@ async function main(): Promise<number> {
         }
         return cache.get(p);
       };
-      console.log(show(index, args[0], lines));
+      console.log(show(index, args[0], lines, lang));
       return 0;
     }
     case "radius":
       if (!args[0]) return usage("plancia radius <ID | path>");
-      console.log(radius(index, args[0]));
+      console.log(radius(index, args[0], 30, lang));
       return 0;
     case "find": {
       const where = option("--where");
       const fields = option("--fields")?.split(",").map((f) => f.trim()).filter(Boolean);
-      console.log(find(index, args.find((a) => !a.startsWith("--")), { where, fields, open: flag("--open") }));
+      console.log(find(index, args.find((a) => !a.startsWith("--")), { where, fields, open: flag("--open"), lang }));
       return 0;
     }
     case "check": {
       const file = option("--file");
-      const r = check(index, { file, all: flag("--all") });
+      const r = check(index, { file, all: flag("--all"), lang });
       console.log(r.text);
       return r.problems > 0 ? 1 : 0;
     }
     case "map":
-      console.log(map(index));
+      console.log(map(index, 12, lang));
       return 0;
     case "items":
       console.log(itemsJson(index));
       return 0;
     default:
-      console.error(`unknown command: ${command}\n\n${HELP}`);
+      console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
       return 2;
   }
 }
 
 function usage(text: string): number {
-  console.error(`usage: ${text}`);
+  console.error(`${t.usage}: ${text}`);
   return 2;
 }
 

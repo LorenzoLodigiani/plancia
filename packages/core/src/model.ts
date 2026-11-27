@@ -95,7 +95,9 @@ export type DiagnosticCode =
 export interface Diagnostic {
   level: "error" | "warning" | "info";
   code: DiagnosticCode;
+  /** In English; `params` let the screens and the CLI say it in another language (`diagnosticText`). */
   message: string;
+  params?: Record<string, string | number>;
   path?: string;
   line?: number;
 }

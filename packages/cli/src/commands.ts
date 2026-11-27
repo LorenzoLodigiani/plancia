@@ -10,14 +10,17 @@ import {
   parseMarkdown,
   readItems,
   roleOf,
+  diagnosticText,
   type Commit,
   type Diagnostic,
   type Index,
   type Item,
+  type Lang,
   type Relation,
   type Schema,
 } from "@plancia/core";
 import picomatch from "picomatch";
+import { count, TEXT, type Text } from "./text.ts";
 
 /**
  * What the `plancia` command prints. Pure functions on the index: no disk, no network, so they are tested.
@@ -28,25 +31,25 @@ const DAY = 86_400_000;
 const plain = (s: string) => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~]+/g, "").replace(/\s+/g, " ").trim();
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const where = (o: { path: string; line: number }) => `${o.path}:${o.line}`;
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const textOf = (lang: Lang = "en"): Text => TEXT[lang] ?? TEXT.en;
 
 /** The keys of the rows superseded by a newer row with the same ID. */
 function supersededKeys(ix: Index): Set<string> {
   return new Set(ix.relations.filter((l) => l.kind === "supersedes").map((l) => l.to));
 }
 
-function label(ix: Index, key: string): string {
+function label(ix: Index, key: string, t: Text): string {
   if (key.startsWith("doc:")) return key.slice(4);
-  if (key.startsWith("id:")) return `${key.slice(3)} (unresolved)`;
+  if (key.startsWith("id:")) return `${key.slice(3)} ${t.unresolvedSuffix}`;
   const o = ix.items.find((x) => x.key === key);
   if (!o) return key;
   return `${o.type} ${o.id ?? ""} ${cut(plain(o.title), 60)}`.replace(/\s+/g, " ").trim();
 }
 
-function line(o: Item): string {
+function line(o: Item, t: Text): string {
   const due = dueOf(o);
   const owner = typeof o.fields.owner === "string" ? ` — ${o.fields.owner}` : "";
-  return `  ${(o.id ?? "·").padEnd(6)} ${(o.status ?? "").padEnd(12)} ${cut(plain(o.title), 70)}${owner}${typeof due === "string" ? ` · due ${due}` : ""}  ${where(o)}`;
+  return `  ${(o.id ?? "·").padEnd(6)} ${(o.status ?? "").padEnd(12)} ${cut(plain(o.title), 70)}${owner}${typeof due === "string" ? ` · ${t.due} ${due}` : ""}  ${where(o)}`;
 }
 
 // ---------------------------------------------------------------- resolve
@@ -79,49 +82,51 @@ export function citers(ix: Index, key: string): Relation[] {
   return ix.relations.filter((l) => l.to === key && CITING.includes(l.kind));
 }
 
-function radiusLines(ix: Index, key: string, max: number): string[] {
+function radiusLines(ix: Index, key: string, max: number, t: Text): string[] {
   const list = citers(ix, key);
-  if (list.length === 0) return ["  nothing cites it"];
+  if (list.length === 0) return [t.nothingCites];
   const bySource = new Map<string, Relation[]>();
   for (const l of list) bySource.set(l.from, [...(bySource.get(l.from) ?? []), l]);
   const sources = [...bySource].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const out = sources.slice(0, max).map(([from, ls]) => {
     const places = ls.slice(0, 3).map((l) => `${l.path}:${l.line}`).join(", ");
-    return `  ${places}${ls.length > 3 ? ` (+${ls.length - 3})` : ""}  ${from.startsWith("doc:") ? "" : label(ix, from)}`.trimEnd();
+    return `  ${places}${ls.length > 3 ? ` (+${ls.length - 3})` : ""}  ${from.startsWith("doc:") ? "" : label(ix, from, t)}`.trimEnd();
   });
-  if (sources.length > max) out.push(`  … and ${sources.length - max} more sources`);
+  if (sources.length > max) out.push(t.moreSources(sources.length - max));
   return out;
 }
 
-export function radius(ix: Index, ref: string, max = 30): string {
+export function radius(ix: Index, ref: string, max = 30, lang?: Lang): string {
+  const t = textOf(lang);
   const r = resolveRef(ix, ref);
-  if (!r) return `${ref}: no item, document or cited ID with this name`;
+  if (!r) return t.noSuchRef(ref);
   const keys = r.kind === "item" ? r.items.map((o) => o.key) : [r.key];
   const out: string[] = [];
   for (const key of keys) {
     const list = citers(ix, key);
     const files = new Set(list.map((l) => l.path)).size;
-    out.push(`${label(ix, key)}: cited ${plural(list.length, "time")} in ${plural(files, "file")}`);
-    out.push(...radiusLines(ix, key, max));
+    out.push(t.cited(label(ix, key, t), count(t, list.length, "time"), count(t, files, "file")));
+    out.push(...radiusLines(ix, key, max, t));
   }
   return out.join("\n");
 }
 
 // ---------------------------------------------------------------- show
 
-export function show(ix: Index, ref: string, fileLines: (path: string) => string[] | undefined): string {
+export function show(ix: Index, ref: string, fileLines: (path: string) => string[] | undefined, lang?: Lang): string {
+  const t = textOf(lang);
   const r = resolveRef(ix, ref);
-  if (!r) return `${ref}: no item, document or cited ID with this name`;
-  if (r.kind === "unresolved") return `${ref} is cited but matches no item (closed and removed, mistyped, or of a type the schema does not declare).\n${radius(ix, ref, 10)}`;
+  if (!r) return t.noSuchRef(ref);
+  if (r.kind === "unresolved") return `${t.citedNoItem(ref)}\n${radius(ix, ref, 10, lang)}`;
   if (r.kind === "document") {
     const d = ix.documents.find((x) => x.path === r.path)!;
     const inside = ix.items.filter((o) => o.path === d.path);
     return [
-      `${d.path} · ${d.title} · ~${d.tokens} tokens${d.area ? ` · ${d.area}` : ""}`,
-      `Headings: ${d.headings.filter((h) => h.level <= 2).map((h) => h.text).slice(0, 12).join(" · ") || "—"}`,
-      `Items inside: ${inside.length}${inside.length ? ` (${[...new Set(inside.map((o) => o.type))].join(", ")})` : ""}`,
-      `Cited by ${plural(new Set(citers(ix, d.key).map((l) => l.from)).size, "source")}:`,
-      ...radiusLines(ix, d.key, 10),
+      `${d.path} · ${d.title} · ~${d.tokens} ${t.tokens}${d.area ? ` · ${d.area}` : ""}`,
+      `${t.headings}: ${d.headings.filter((h) => h.level <= 2).map((h) => h.text).slice(0, 12).join(" · ") || "—"}`,
+      `${t.itemsInside}: ${inside.length}${inside.length ? ` (${[...new Set(inside.map((o) => o.type))].join(", ")})` : ""}`,
+      t.citedBy(count(t, new Set(citers(ix, d.key).map((l) => l.from)).size, "source")),
+      ...radiusLines(ix, d.key, 10, t),
     ].join("\n");
   }
   const out: string[] = [];
@@ -130,13 +135,13 @@ export function show(ix: Index, ref: string, fileLines: (path: string) => string
     out.push(plain(o.title));
     const fields = Object.entries(o.fields).filter(([k, v]) => !["id", "title", "titolo", "status", "stato"].includes(k) && v !== null && v !== "" && plain(String(v)) !== plain(o.title));
     if (fields.length) out.push(fields.map(([k, v]) => `${k}: ${cut(plain(Array.isArray(v) ? v.join(", ") : String(v)), 160)}`).join(" · "));
-    for (const a of o.elsewhere ?? []) out.push(`also in ${where(a)}`);
+    for (const a of o.elsewhere ?? []) out.push(`${t.alsoIn} ${where(a)}`);
     const text = fileLines(o.path)?.slice(o.line, Math.min(o.endLine, o.line + 20));
-    if (text?.length) out.push(...text.map((t) => `  | ${t}`), ...(o.endLine - o.line > 20 ? [`  | … (${o.endLine - o.line - 20} more lines)`] : []));
+    if (text?.length) out.push(...text.map((t) => `  | ${t}`), ...(o.endLine - o.line > 20 ? [`  | ${t.moreLines(o.endLine - o.line - 20)}`] : []));
     const cites = ix.relations.filter((l) => l.from === o.key && CITING.includes(l.kind));
-    if (cites.length) out.push(`Cites: ${[...new Set(cites.map((l) => (l.to.startsWith("doc:") ? l.to.slice(4) : l.to.startsWith("id:") ? `${l.to.slice(3)}?` : (ix.items.find((x) => x.key === l.to)?.id ?? l.to))))].slice(0, 15).join(", ")}`);
+    if (cites.length) out.push(`${t.cites}: ${[...new Set(cites.map((l) => (l.to.startsWith("doc:") ? l.to.slice(4) : l.to.startsWith("id:") ? `${l.to.slice(3)}?` : (ix.items.find((x) => x.key === l.to)?.id ?? l.to))))].slice(0, 15).join(", ")}`);
     const list = citers(ix, o.key);
-    out.push(`Cited ${plural(list.length, "time")} in ${plural(new Set(list.map((l) => l.path)).size, "file")}:`, ...radiusLines(ix, o.key, 10));
+    out.push(t.citedIn(count(t, list.length, "time"), count(t, new Set(list.map((l) => l.path)).size, "file")), ...radiusLines(ix, o.key, 10, t));
     if (r.items.length > 1) out.push("");
   }
   return out.join("\n").trimEnd();
@@ -152,9 +157,11 @@ export interface TodayOptions {
   commits?: Commit[];
   /** Notes left for the agent in `.plancia/inbox/`: path and first line. */
   inbox?: { path: string; text: string }[];
+  lang?: Lang;
 }
 
-export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [] }: TodayOptions = {}): string {
+export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], lang }: TodayOptions = {}): string {
+  const t = textOf(lang);
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
   const mine = (o: Item) => !owner || String(o.fields.owner ?? "").toLowerCase().includes(owner.toLowerCase());
@@ -169,28 +176,28 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   const blockers = ix.items.filter((o) => blocks(o, roles) && mine(o));
   const decisions = ix.items.filter((o) => role(o) === "decision" && isOpen(o));
   const doing = tasks.filter((o) => isInProgress(o));
-  const dueLabel = (d: number) => (d < 0 ? `${-d}d overdue` : d === 0 ? "today" : `in ${d}d`);
+  const dueLabel = (d: number) => (d < 0 ? t.overdue(-d) : d === 0 ? t.today : t.inDays(d));
 
-  const out: string[] = [`${ix.project} · ${now.toISOString().slice(0, 10)}${owner ? ` · owner ~ ${owner}` : ""}`];
+  const out: string[] = [`${ix.project} · ${now.toISOString().slice(0, 10)}${owner ? ` · ${t.owner} ~ ${owner}` : ""}`];
   const section = (title: string, list: string[], max = 12) => {
     if (list.length === 0) return;
     out.push("", title, ...list.slice(0, max));
-    if (list.length > max) out.push(`  … and ${list.length - max} more`);
+    if (list.length > max) out.push(t.more(list.length - max));
   };
-  section(`Notes for you in .plancia/inbox (${inbox.length}): do them or turn them into tasks, then delete the file`, inbox.map((n) => `  ${n.path}  ${cut(n.text, 100)}`));
+  section(t.inbox(inbox.length), inbox.map((n) => `  ${n.path}  ${cut(n.text, 100)}`));
   section(
-    `Due within ${days} days (${due.length}, ${due.filter((x) => x.days < 0).length} overdue)`,
+    t.dueWithin(days, due.length, due.filter((x) => x.days < 0).length),
     due.map((x) => `  ${(x.o.id ?? "·").padEnd(6)} ${dueLabel(x.days).padEnd(12)} ${cut(plain(x.o.title), 70)}${typeof x.o.fields.owner === "string" ? ` — ${x.o.fields.owner}` : ""}  ${where(x.o)}`),
   );
-  section(`Blocked tasks and open blockers (${blockers.length})`, blockers.map(line));
-  section(`Decisions to take (${decisions.length})`, decisions.map(line));
-  section(`In progress (${doing.length})`, doing.map(line));
+  section(t.blocked(blockers.length), blockers.map((o) => line(o, t)));
+  section(t.decisions(decisions.length), decisions.map((o) => line(o, t)));
+  section(t.inProgress(doing.length), doing.map((o) => line(o, t)));
   const since = midnight - DAY;
   const recent = commits.filter((c) => new Date(c.date).getTime() >= since);
-  section(`Commits since yesterday (${recent.length})`, recent.map((c) => `  ${c.author}: ${cut(c.message, 100)}`), 8);
+  section(t.commits(recent.length), recent.map((c) => `  ${c.author}: ${cut(c.message, 100)}`), 8);
   const problems = ix.diagnostics.filter((d) => d.level !== "info").length;
-  if (problems) out.push("", `Check: ${plural(problems, "problem")} to fix in the repo (plancia check)`);
-  if (out.length === 1) out.push("", "Nothing due, blocked or to decide.");
+  if (problems) out.push("", t.checkLine(count(t, problems, "problem")));
+  if (out.length === 1) out.push("", t.nothingToday);
   return out.join("\n");
 }
 
@@ -201,39 +208,43 @@ export interface FindOptions {
   fields?: string[];
   /** Only the items that are not closed. */
   open?: boolean;
+  lang?: Lang;
 }
 
-export function find(ix: Index, type: string | undefined, { where: filter, fields, open }: FindOptions = {}): string {
+export function find(ix: Index, type: string | undefined, { where: filter, fields, open, lang }: FindOptions = {}): string {
+  const t = textOf(lang);
   const types = [...new Set(ix.items.map((o) => o.type))];
-  if (!type) return `Types: ${types.map((t) => `${t} (${ix.items.filter((o) => o.type === t).length})`).join(", ")}`;
-  if (!types.includes(type)) return `No items of type "${type}". Types: ${types.join(", ")}`;
+  if (!type) return `${t.types}: ${types.map((x) => `${x} (${ix.items.filter((o) => o.type === x).length})`).join(", ")}`;
+  if (!types.includes(type)) return t.noType(type, types.join(", "));
   const superseded = supersededKeys(ix);
   const list = ix.items.filter((o) => o.type === type && !superseded.has(o.key) && matches(o, filter) && (!open || !isClosed(o)));
-  if (list.length === 0) return `No ${type} matches.`;
+  if (list.length === 0) return t.noMatch(type);
   const cols = fields?.map(fieldKey);
   const rows = list.map((o) => {
     const extra = cols ? cols.map((c) => cut(plain(String(o.fields[c] ?? "—")), 50)) : [];
     return [o.id ?? "·", o.status ?? "—", cut(plain(o.title), cols ? 50 : 80), ...extra, where(o)].join(" | ");
   });
-  return [`${plural(list.length, type)}${filter ? ` where ${filter}` : ""}${open ? ", open" : ""}`, ["id", "status", "title", ...(cols ?? []), "where"].join(" | "), ...rows].join("\n");
+  const [id, status, title, place] = t.columns;
+  return [t.findHead(count(t, list.length, type), filter, Boolean(open)), [id, status, title, ...(cols ?? []), place].join(" | "), ...rows].join("\n");
 }
 
 // ---------------------------------------------------------------- check
 
-export function check(ix: Index, { file, all = false }: { file?: string; all?: boolean } = {}): { text: string; problems: number } {
+export function check(ix: Index, { file, all = false, lang }: { file?: string; all?: boolean; lang?: Lang } = {}): { text: string; problems: number } {
+  const t = textOf(lang);
   const list = ix.diagnostics.filter((d) => !file || d.path === file);
   const problems = list.filter((d) => d.level !== "info");
   const notes = list.filter((d) => d.level === "info");
   const out: string[] = [];
-  const row = (d: Diagnostic) => `  ${d.level === "info" ? "note" : d.level.toUpperCase()}  ${d.code}  ${d.path ? `${d.path}:${d.line ?? 1}  ` : ""}${d.message}`;
-  out.push(`${plural(problems.length, "problem")}, ${plural(notes.length, "note")}${file ? ` in ${file}` : ""} · ${ix.items.length} items, ${ix.documents.length} documents`);
+  const row = (d: Diagnostic) => `  ${t.levels[d.level] ?? d.level}  ${d.code}  ${d.path ? `${d.path}:${d.line ?? 1}  ` : ""}${diagnosticText(d, lang ?? "en")}`;
+  out.push(t.checkHead(count(t, problems.length, "problem"), count(t, notes.length, "note"), file, ix.items.length, ix.documents.length));
   out.push(...problems.map(row));
   const byCode = new Map<string, Diagnostic[]>();
   for (const d of notes) byCode.set(d.code, [...(byCode.get(d.code) ?? []), d]);
   for (const [, ds] of byCode) {
     const max = all ? ds.length : 8;
     out.push(...ds.slice(0, max).map(row));
-    if (ds.length > max) out.push(`  … and ${ds.length - max} more ${ds[0]!.code} (--all)`);
+    if (ds.length > max) out.push(t.moreCode(ds.length - max, ds[0]!.code));
   }
   return { text: out.join("\n"), problems: problems.length };
 }
@@ -241,20 +252,21 @@ export function check(ix: Index, { file, all = false }: { file?: string; all?: b
 // ---------------------------------------------------------------- map
 
 /** The repo as a map with the cost of every part: where things are and what it costs to read them. */
-export function map(ix: Index, top = 12): string {
+export function map(ix: Index, top = 12, lang?: Lang): string {
+  const t = textOf(lang);
   const total = ix.documents.reduce((s, d) => s + d.tokens, 0);
   const byArea = new Map<string, { docs: number; tokens: number }>();
   for (const d of ix.documents) {
-    const a = byArea.get(d.area ?? "(no area)") ?? { docs: 0, tokens: 0 };
-    byArea.set(d.area ?? "(no area)", { docs: a.docs + 1, tokens: a.tokens + d.tokens });
+    const a = byArea.get(d.area ?? t.noArea) ?? { docs: 0, tokens: 0 };
+    byArea.set(d.area ?? t.noArea, { docs: a.docs + 1, tokens: a.tokens + d.tokens });
   }
   const k = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`);
   const cited = new Map<string, Set<string>>();
   for (const l of ix.relations) if (CITING.includes(l.kind)) cited.set(l.to, (cited.get(l.to) ?? new Set()).add(l.from));
-  const out = [`${ix.project}: ${ix.documents.length} documents, ~${k(total)} tokens to read everything`, "", "By area"];
-  for (const [a, v] of [...byArea].sort((x, y) => y[1].tokens - x[1].tokens)) out.push(`  ${a.padEnd(14)} ${String(v.docs).padStart(4)} docs  ~${k(v.tokens)} tokens`);
-  out.push("", "Items", `  ${[...new Set(ix.items.map((o) => o.type))].map((t) => `${t} ${ix.items.filter((o) => o.type === t).length}`).join(" · ")}`);
-  out.push("", `Heaviest documents (cost in tokens · sources that cite it)`);
+  const out = [t.mapHead(ix.project, ix.documents.length, k(total)), "", t.byArea];
+  for (const [a, v] of [...byArea].sort((x, y) => y[1].tokens - x[1].tokens)) out.push(`  ${a.padEnd(14)} ${String(v.docs).padStart(4)} ${t.docs}  ~${k(v.tokens)} ${t.tokens}`);
+  out.push("", t.items, `  ${[...new Set(ix.items.map((o) => o.type))].map((x) => `${x} ${ix.items.filter((o) => o.type === x).length}`).join(" · ")}`);
+  out.push("", t.heaviest);
   for (const d of [...ix.documents].sort((a, b) => b.tokens - a.tokens).slice(0, top)) out.push(`  ~${k(d.tokens).padStart(5)} · ${String(cited.get(d.key)?.size ?? 0).padStart(3)}  ${d.path}`);
   return out.join("\n");
 }
@@ -309,22 +321,24 @@ export function impact(ix: Index, schema: Schema, path: string, before: string |
 }
 
 /** The impact as a short text for the agent; empty when there is nothing to say. */
-export function impactText(path: string, i: Impact, max = 8): string {
+export function impactText(path: string, i: Impact, max = 8, lang?: Lang): string {
+  const t = textOf(lang);
   const out: string[] = [];
   for (const c of i.changes) {
     const others = c.cited.filter((l) => l.path !== path);
-    const what = c.removed ? `${c.id} (${c.type}) is no longer in ${path} nor anywhere else` : `${c.id} (${c.type}) went from "${c.before ?? "no status"}" to "${c.after ?? "no status"}"${c.movedTo ? ` (now in ${c.movedTo})` : ""}`;
+    const what = c.removed ? t.goneEverywhere(c.id, c.type, path) : t.wentFrom(c.id, c.type, c.before ?? t.noStatus, c.after ?? t.noStatus, c.movedTo);
     if (others.length === 0) {
-      if (c.removed) out.push(`${what}; nothing else cites it.`);
+      if (c.removed) out.push(`${what}${t.nothingElse}`);
       continue;
     }
     const places = [...new Set(others.map((l) => `${l.path}:${l.line}`))];
-    out.push(`${what}. It is cited in ${plural(places.length, "place")} outside this file: ${places.slice(0, max).join(", ")}${places.length > max ? ` (+${places.length - max}, see: plancia radius ${c.id})` : ""}. Check whether they still hold.`);
+    out.push(`${what}${t.citedOutside(count(t, places.length, "place"), places.slice(0, max).join(", "), places.length > max ? t.seeRadius(places.length - max, c.id) : "")}`);
   }
   if (i.unresolved.length) {
-    out.push(`${path} cites ${plural(i.unresolved.length, "ID")} that ${i.unresolved.length === 1 ? "matches" : "match"} no item: ${i.unresolved.slice(0, max).map((u) => `${u.id} (line ${u.line})`).join(", ")}${i.unresolved.length > max ? ` (+${i.unresolved.length - max})` : ""}. Closed and archived, mistyped, or missing from the schema.`);
+    const list = `${i.unresolved.slice(0, max).map((u) => `${u.id} (${t.line} ${u.line})`).join(", ")}${i.unresolved.length > max ? ` (+${i.unresolved.length - max})` : ""}`;
+    out.push(t.unresolvedIds(path, count(t, i.unresolved.length, "id"), i.unresolved.length === 1, list));
   }
-  for (const d of i.problems.slice(0, max)) out.push(`${d.code} at ${path}:${d.line ?? 1}: ${d.message}`);
+  for (const d of i.problems.slice(0, max)) out.push(`${d.code} ${t.at} ${path}:${d.line ?? 1}: ${diagnosticText(d, lang ?? "en")}`);
   return out.join("\n");
 }
 

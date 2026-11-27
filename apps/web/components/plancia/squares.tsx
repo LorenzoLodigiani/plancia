@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { cn } from "@/lib/utils";
 import { CATEGORY_COLOR, type Category } from "@/lib/today";
+import { useText } from "./lang";
 
 /**
  * Squares with a card on hover. One tooltip per group, shared by every square (a Base UI handle):
@@ -54,6 +55,8 @@ export function SquareGroup({ children }: { children: ReactNode }) {
 }
 
 function Card({ info }: { info: SquareInfo }) {
+  const { t } = useText();
+  const s = t.square;
   return (
     <div className="grid grid-cols-1 gap-2">
       <div className="flex items-center justify-between gap-2 font-mono text-[0.65rem] tracking-wider text-muted-foreground uppercase">
@@ -62,39 +65,39 @@ function Card({ info }: { info: SquareInfo }) {
       </div>
       <p className="line-clamp-4 text-sm leading-snug font-medium">{info.title}</p>
       <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs">
-        <dt className="text-muted-foreground">Status</dt>
+        <dt className="text-muted-foreground">{s.status}</dt>
         <dd className="flex items-center gap-1.5">
           <span className={cn("size-2 rounded-[1px]", CATEGORY_COLOR[info.category])} aria-hidden />
-          {info.status ?? "no status"}
+          {info.status ?? s.noStatus}
         </dd>
         {info.section && (
           <>
-            <dt className="text-muted-foreground">Group</dt>
+            <dt className="text-muted-foreground">{s.group}</dt>
             <dd className="truncate">{info.section}</dd>
           </>
         )}
-        <dt className="text-muted-foreground">In</dt>
+        <dt className="text-muted-foreground">{s.in}</dt>
         <dd className="truncate">{info.document}</dd>
         {info.owner && (
           <>
-            <dt className="text-muted-foreground">Owner</dt>
+            <dt className="text-muted-foreground">{s.owner}</dt>
             <dd className="truncate">{info.owner}</dd>
           </>
         )}
         {info.due && (
           <>
-            <dt className="text-muted-foreground">Due</dt>
+            <dt className="text-muted-foreground">{s.due}</dt>
             <dd className="truncate">{info.due}</dd>
           </>
         )}
         {info.subItems ? (
           <>
-            <dt className="text-muted-foreground">Contains</dt>
-            <dd>{info.subItems} sub-items</dd>
+            <dt className="text-muted-foreground">{s.contains}</dt>
+            <dd>{s.subItems(info.subItems)}</dd>
           </>
         ) : null}
       </dl>
-      <p className="border-t pt-1.5 font-mono text-[0.62rem] tracking-wider text-muted-foreground uppercase">Click to open the card</p>
+      <p className="border-t pt-1.5 font-mono text-[0.62rem] tracking-wider text-muted-foreground uppercase">{s.open}</p>
     </div>
   );
 }

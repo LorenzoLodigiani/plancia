@@ -7,17 +7,20 @@ import { StatusBadge } from "@/components/plancia/status";
 import { typeName } from "@/components/plancia/type-icon";
 import { isClosed, roleOf } from "@/lib/conventions";
 import { dataSource, latestOf } from "@/lib/data";
+import { getText, titled } from "@/lib/lang";
 import { columns, distinct, filter, matches, workItems } from "@/lib/work";
 import { people } from "@/lib/view";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Work · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.work);
 
 type Query = { view?: string; type?: string; owner?: string; area?: string; closed?: string };
 
 export default async function Work({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
   const query = await searchParams;
+  const { t: text, lang } = await getText();
+  const t = text.work;
   const src = await dataSource();
   const [items, latest] = await Promise.all([src.items(id), latestOf(id)]);
   const role = (type: string) => roleOf(type, latest?.roles);
@@ -64,47 +67,47 @@ export default async function Work({ params, searchParams }: { params: Promise<{
   return (
     <>
       <PageHeader
-        title={view ? view.name : "Work"}
+        title={view ? view.name : text.titles.work}
         description={
           view
-            ? `${visible.length} items · columns by ${view.columns}${view.where ? ` · ${view.where}` : ""}${suffix}. A view declared in the project's schema.`
-            : `${open} open out of ${visible.length}${type ? ` · ${typeName(type, true, latest?.labels).toLowerCase()}` : ""}${suffix}. Read-only: changes are made in the repo.`
+            ? t.viewDescription(visible.length, view.columns, view.where ?? "", suffix)
+            : t.description(open, visible.length, type ? typeName(type, true, latest?.labels, lang).toLowerCase() : "", suffix)
         }
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl bg-card p-3 ring-1 ring-foreground/8 sm:p-4">
         {views.length > 0 && (
           <FilterRow
-            label="View"
+            label={t.view}
             options={[
-              { name: "All the work", href: href({ view: null, type: null, owner: null, area: null }), active: view === null },
+              { name: t.allWork, href: href({ view: null, type: null, owner: null, area: null }), active: view === null },
               ...views.map((v, i) => ({ name: v.name, href: href({ view: String(i), type: null, owner: null, area: null }), active: view === v })),
             ]}
           />
         )}
         {!view && types.length > 1 && (
           <FilterRow
-            label="Type"
+            label={t.type}
             options={[
-              { name: "All", href: href({ type: "all", owner: null, area: null }), active: type === null, count: all.length },
-              ...types.map((t) => ({ name: typeName(t, true, latest?.labels), href: href({ type: t, owner: null, area: null }), active: type === t, count: all.filter((o) => o.type === t).length })),
+              { name: text.app.all, href: href({ type: "all", owner: null, area: null }), active: type === null, count: all.length },
+              ...types.map((x) => ({ name: typeName(x, true, latest?.labels, lang), href: href({ type: x, owner: null, area: null }), active: type === x, count: all.filter((o) => o.type === x).length })),
             ]}
           />
         )}
         {owners.length > 0 && (
           <FilterRow
-            label="Owner"
+            label={t.owner}
             options={[
-              { name: "All", href: href({ owner: null }), active: owner === null },
+              { name: text.app.all, href: href({ owner: null }), active: owner === null },
               ...owners.map((p) => ({ name: p, href: href({ owner: p }), active: owner?.toLowerCase() === p.toLowerCase() })),
             ]}
           />
         )}
         {areas.length > 1 && (
           <FilterRow
-            label="Area"
+            label={t.area}
             options={[
-              { name: "All", href: href({ area: null }), active: area === null },
+              { name: text.app.all, href: href({ area: null }), active: area === null },
               ...areas.map((a) => ({ name: a, href: href({ area: a }), active: area === a })),
             ]}
           />
@@ -112,7 +115,7 @@ export default async function Work({ params, searchParams }: { params: Promise<{
       </div>
 
       {cols.length === 0 ? (
-        <Empty>No items with these filters.</Empty>
+        <Empty>{t.noItems}</Empty>
       ) : (
         <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:-mx-8 md:scroll-px-8 md:px-8">
           {cols.map((c) => {
@@ -137,7 +140,7 @@ export default async function Work({ params, searchParams }: { params: Promise<{
                       <span className="font-semibold text-foreground tabular-nums">{c.items.length}</span> {c.status}
                     </span>
                     <span className="inline-flex items-center">
-                      Show <ChevronRight className="size-3.5" aria-hidden />
+                      {t.show} <ChevronRight className="size-3.5" aria-hidden />
                     </span>
                   </Link>
                 ) : (
@@ -153,7 +156,7 @@ export default async function Work({ params, searchParams }: { params: Promise<{
           {showClosed && cols.some((c) => c.closed) && (
             <div className="shrink-0 self-start pt-0.5">
               <Link href={href({ closed: null })} scroll={false} className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-                Collapse the closed ones
+                {t.collapse}
               </Link>
             </div>
           )}

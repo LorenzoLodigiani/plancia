@@ -4,33 +4,33 @@ import { Card } from "@/components/ui/card";
 import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
 import { TypeIcon } from "@/components/plancia/type-icon";
 import { dataSource } from "@/lib/data";
+import { getText, titled } from "@/lib/lang";
 import { compact, formatTokens } from "@/lib/documents";
 import { hrefDocument } from "@/lib/paths";
 import { countCitations } from "@/lib/view";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Documents · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.documents);
 
-const ORDERS = [
-  { value: "path", label: "Path" },
-  { value: "weight", label: "Weight" },
-  { value: "citations", label: "Citations" },
-] as const;
-type Order = (typeof ORDERS)[number]["value"];
+const ORDERS = ["path", "weight", "citations"] as const;
+type Order = (typeof ORDERS)[number];
 
-const OTHER = "Other";
+/** The group of the documents without an area: a key, named on screen. */
+const OTHER = "\u0000other";
 
 export default async function Documents({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ order?: string }> }) {
   const [{ id }, { order: o }] = await Promise.all([params, searchParams]);
-  const order: Order = ORDERS.some((x) => x.value === o) ? (o as Order) : "path";
+  const order: Order = ORDERS.includes(o as Order) ? (o as Order) : "path";
+  const { t: text, lang, locale } = await getText();
+  const t = text.documents;
   const src = await dataSource();
   const [documents, items, relations] = await Promise.all([src.documents(id), src.items(id), src.relations(id)]);
 
   if (documents.length === 0) {
     return (
       <>
-        <PageHeader title="Documents" />
-        <Empty>No documents in the index. They appear after the first indexing run of the repo.</Empty>
+        <PageHeader title={text.titles.documents} />
+        <Empty>{t.empty}</Empty>
       </>
     );
   }
@@ -57,21 +57,21 @@ export default async function Documents({ params, searchParams }: { params: Prom
   return (
     <>
       <PageHeader
-        title="Documents"
-        description="The repo laid out, read-only. To change a document, ask the agent."
+        title={text.titles.documents}
+        description={t.description}
         actions={
-          <nav className="inline-flex rounded-lg border bg-card p-0.5 text-sm" aria-label="Sort">
+          <nav className="inline-flex rounded-lg border bg-card p-0.5 text-sm" aria-label={t.sort}>
             {ORDERS.map((x) => (
               <Link
-                key={x.value}
-                href={x.value === "path" ? "?" : `?order=${x.value}`}
-                aria-current={order === x.value ? "true" : undefined}
+                key={x}
+                href={x === "path" ? "?" : `?order=${x}`}
+                aria-current={order === x ? "true" : undefined}
                 className={cn(
                   "rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground",
-                  order === x.value && "bg-accent font-medium text-accent-foreground",
+                  order === x && "bg-accent font-medium text-accent-foreground",
                 )}
               >
-                {x.label}
+                {t.orders[x]}
               </Link>
             ))}
           </nav>
@@ -79,12 +79,12 @@ export default async function Documents({ params, searchParams }: { params: Prom
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Figure label="Documents" value={rows.length.toLocaleString("en-US")} note={`in ${areas.length} ${areas.length === 1 ? "area" : "areas"}`} icon={FileText} tone="grey" />
-        <Figure label="Total weight" value={compact(totalTokens)} note="tokens to read everything" icon={Layers} tone="grey" />
+        <Figure label={t.documents} value={rows.length.toLocaleString(locale)} note={t.inAreas(areas.length)} icon={FileText} tone="grey" />
+        <Figure label={t.totalWeight} value={compact(totalTokens, lang)} note={t.toReadAll} icon={Layers} tone="grey" />
         <Figure
-          label="Most cited"
+          label={t.mostCited}
           value={<span className="block truncate text-lg leading-8">{mostCited.title}</span>}
-          note={`cited by ${mostCited.citedBy} sources`}
+          note={t.citedBySources(mostCited.citedBy)}
           icon={Quote}
           tone="amber"
         />
@@ -93,7 +93,7 @@ export default async function Documents({ params, searchParams }: { params: Prom
       {areas.map(([area, list]) => (
         <section key={area} className="grid min-w-0 grid-cols-1 gap-2">
           <h2 className="flex items-baseline gap-2 px-1 text-sm font-medium">
-            <span className="capitalize">{area}</span>
+            <span className="capitalize">{area === OTHER ? t.other : area}</span>
             <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
           </h2>
           <Card className="gap-0 py-1">
@@ -108,31 +108,31 @@ export default async function Documents({ params, searchParams }: { params: Prom
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-medium group-hover:text-accent-foreground">{d.title}</span>
                           {central && (
-                            <span className="hidden shrink-0 rounded-sm px-1.5 py-px font-mono text-[0.65rem] tracking-wide text-amber-700 uppercase ring-1 ring-amber-300 ring-inset sm:inline" title="Heavy and much cited: worth keeping up to date">
-                              central
+                            <span className="hidden shrink-0 rounded-sm px-1.5 py-px font-mono text-[0.65rem] tracking-wide text-amber-700 uppercase ring-1 ring-amber-300 ring-inset sm:inline" title={t.centralNote}>
+                              {t.central}
                             </span>
                           )}
                         </div>
                         <div className="truncate font-mono text-[0.7rem] text-muted-foreground">{d.path}</div>
                         <div className="mt-1 flex gap-3 text-xs text-muted-foreground sm:hidden">
-                          <span>{formatTokens(d.tokens)}</span>
-                          <span>cited by {d.citedBy}</span>
-                          {d.items > 0 && <span>{d.items} items</span>}
+                          <span>{formatTokens(d.tokens, lang)}</span>
+                          <span>{t.citedByN(d.citedBy)}</span>
+                          {d.items > 0 && <span>{t.itemsN(d.items)}</span>}
                         </div>
                       </div>
-                      <div className="hidden w-32 shrink-0 sm:block" title={formatTokens(d.tokens)}>
-                        <div className="text-right text-xs text-muted-foreground tabular-nums">{formatTokens(d.tokens)}</div>
+                      <div className="hidden w-32 shrink-0 sm:block" title={formatTokens(d.tokens, lang)}>
+                        <div className="text-right text-xs text-muted-foreground tabular-nums">{formatTokens(d.tokens, lang)}</div>
                         <div className="mt-1 h-1 bg-muted">
                           <div className="h-1 bg-primary/70" style={{ width: `${Math.max(3, (d.tokens / maxWeight) * 100)}%` }} />
                         </div>
                       </div>
                       <div className="hidden w-20 shrink-0 text-right sm:block">
                         <div className={cn("text-sm tabular-nums", d.citedBy >= highlyCited ? "font-semibold text-primary" : "text-muted-foreground")}>{d.citedBy}</div>
-                        <div className="text-[0.7rem] text-muted-foreground">cited by</div>
+                        <div className="text-[0.7rem] text-muted-foreground">{t.citedBy}</div>
                       </div>
                       <div className="hidden w-16 shrink-0 text-right md:block">
                         <div className="text-sm text-muted-foreground tabular-nums">{d.items || "—"}</div>
-                        <div className="text-[0.7rem] text-muted-foreground">items</div>
+                        <div className="text-[0.7rem] text-muted-foreground">{t.items}</div>
                       </div>
                     </Link>
                   </li>

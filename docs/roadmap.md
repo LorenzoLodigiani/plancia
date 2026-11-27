@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The `plancia` command exists and the radius hook is written; the plugin's checks still run on their own Python reader |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | The English version is in production and CI is on; plugin and template still live in their own repos, and there is no release yet |
+| [2](roadmap/phase-2.md) | Open source release | 🟡 | The English version is in production and CI is on; the EN/IT switch (2.12) waits for the push; plugin and template still live in their own repos, and there is no release yet |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | ⬜ | After editing |
 

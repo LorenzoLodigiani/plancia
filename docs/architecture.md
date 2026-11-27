@@ -78,6 +78,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 - `/` is the **overview** of all the user's projects, by category, from the summary of the last run and the recent commits; never from the items.
 - `/w/[id]/` are the screens of a project: Today, Work (kanban, with the schema's kanban views as tabs), Roadmap (the `roadmap` view: phases, groups, the radius of a step), Decisions, Registries (one page per `registry` view), Documents (list and reader), Graph, Search, Index (the last run and what to fix), Item (`?k=<key>`, with its radius).
 - Pages read only through `dataSource()` (`lib/data.ts`), which has two implementations with the same shape: Supabase, and a JSON file written by `npm run inspect -- --json` (`PLANCIA_PREVIEW`, never active in production). Pure calculations are in `lib/view.ts`, `work.ts`, `today.ts`, `roadmap.ts`, `registry.ts`, `documents.ts`, `graph.ts`, `overview.ts`, each with its tests.
+- **Language** (D22): every text on screen is in `lib/i18n/en.ts` and `it.ts`, with the same keys (the type checks it, and a test). The language is the `plancia-lang` cookie (the EN/IT switch in the sidebar, the header and the sign-in page), otherwise the browser's `Accept-Language`, otherwise English. Server components call `getText()` (`lib/lang.ts`), client components `useText()`. Dates and numbers follow the language. Diagnostics carry their `params`, so `diagnosticText()` in core says them in either language; indexes built before keep their English text.
 - `POST /api/index` is `lib/receive.ts`: token, gzip, a check of the shape and of the format version, then `replace_index()`. The database is behind the `Store` interface, so the tests run it on PGlite.
 
 ## The CLI
@@ -96,6 +97,8 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `hook post-edit` | `impact` as a Claude Code PostToolUse hook: the event on stdin, the answer as JSON |
 
 `impact` compares the file with its last commit: for every item whose status changed, or that disappeared, it lists who cites it outside the file; then the IDs the file cites that match no item, and the file's broken links and duplicate IDs. As a hook it says each thing once per file and state, and nothing when there is nothing to say or the repo has no schema.
+
+**Language** (D22): the answers, the hook included, are in `PLANCIA_LANG` (`en` or `it`), otherwise in the language of the system (the locale, or on macOS the system setting), otherwise in English. Commands, options and IDs do not change.
 
 **Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.
 

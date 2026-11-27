@@ -1,0 +1,95 @@
+import type { Diagnostic, DiagnosticCode } from "./model.ts";
+
+/**
+ * The languages of what Plancia shows to people: the screens, the `plancia` command and its hook (D22).
+ * Code, documents and the index stay in English; only the text on screen changes.
+ * No Node imports here: the web app's client components use it too.
+ */
+export const LANGS = ["en", "it"] as const;
+export type Lang = (typeof LANGS)[number];
+export const DEFAULT_LANG: Lang = "en";
+
+export const isLang = (v: unknown): v is Lang => typeof v === "string" && (LANGS as readonly string[]).includes(v);
+
+/**
+ * The language from a list of preferences, best first: a cookie value, an `Accept-Language` header
+ * ("it-IT,it;q=0.9,en;q=0.8") or a locale ("it_IT.UTF-8"). The first one Plancia speaks wins.
+ */
+export function pickLang(...prefs: (string | null | undefined)[]): Lang {
+  for (const pref of prefs) {
+    if (!pref) continue;
+    const ranked = pref
+      .split(",")
+      .map((part, i) => {
+        const [tag = "", ...rest] = part.trim().split(";");
+        const q = Number(/q=([\d.]+)/.exec(rest.join(";"))?.[1] ?? 1);
+        return { lang: tag.trim().toLowerCase().split(/[-_.]/)[0], q: Number.isFinite(q) ? q : 0, i };
+      })
+      .filter((x) => x.q > 0)
+      .sort((a, b) => b.q - a.q || a.i - b.i);
+    const hit = ranked.find((x) => isLang(x.lang));
+    if (hit) return hit.lang as Lang;
+  }
+  return DEFAULT_LANG;
+}
+
+/** The locale for dates and numbers. */
+export const LOCALE: Record<Lang, string> = { en: "en-GB", it: "it-IT" };
+
+type Params = Record<string, string | number>;
+const n = (p: Params, k: string) => Number(p[k] ?? 0);
+
+/** The text of every diagnostic, by code and language. The index stores the code, the params and the English text. */
+const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> = {
+  "empty-source": {
+    en: (p) => `Type "${p.type}" finds no files in ${p.source}`,
+    it: (p) => `Il tipo "${p.type}" non trova file in ${p.source}`,
+  },
+  "source-not-indexed": {
+    en: (p) => `The files of type "${p.type}" are left out by index/exclude`,
+    it: (p) => `I file del tipo "${p.type}" sono esclusi da index/exclude`,
+  },
+  "invalid-yaml": {
+    en: (p) => String(p.error),
+    it: (p) => `YAML non leggibile: ${p.error}`,
+  },
+  "superseded-id": {
+    en: (p) => `${p.id}: line ${p.line} is current, superseded lines ${p.lines}`,
+    it: (p) => `${p.id}: vale la riga ${p.line}, superate le righe ${p.lines}`,
+  },
+  "duplicate-id": {
+    en: (p) => `${p.id} appears as ${p.type} in more than one file`,
+    it: (p) => `${p.id} compare come ${p.type} in più di un file`,
+  },
+  "item-without-id": {
+    en: (p) => `${p.type}: ${p.without} items out of ${p.total} without ID`,
+    it: (p) => `${p.type}: ${p.without} elementi su ${p.total} senza ID`,
+  },
+  "broken-link": {
+    en: (p) => `${p.url} does not exist`,
+    it: (p) => `${p.url} non esiste`,
+  },
+  "unresolved-citation": {
+    en: (p) => `${p.id} is cited ${n(p, "count") === 1 ? "once" : `${p.count} times`}${n(p, "files") > 1 ? ` in ${p.files} files` : ""} but matches no item`,
+    it: (p) => `${p.id} è citato ${n(p, "count") === 1 ? "una volta" : `${p.count} volte`}${n(p, "files") > 1 ? ` in ${p.files} file` : ""} ma non corrisponde a nessun elemento`,
+  },
+  "ambiguous-id": {
+    en: (p) => `${p.id} matches more than one item (${p.where}); unresolved citations: ${p.unresolved}`,
+    it: (p) => `${p.id} corrisponde a più di un elemento (${p.where}); citazioni non risolte: ${p.unresolved}`,
+  },
+  "registry-merged": {
+    en: (p) => `${p.title}: one card for ${p.count} rows (${p.places})`,
+    it: (p) => `${p.title}: una scheda per ${p.count} righe (${p.places})`,
+  },
+};
+
+/** A diagnostic with its text: what the indexer stores, in English, with the params to say it again in another language. */
+export function diagnostic(d: Omit<Diagnostic, "message" | "params"> & { params: Params }): Diagnostic {
+  return { ...d, message: DIAGNOSTICS[d.code].en(d.params) };
+}
+
+/** The text of a diagnostic in a language. An index written before the params existed keeps its English text. */
+export function diagnosticText(d: Pick<Diagnostic, "code" | "message" | "params">, lang: Lang): string {
+  const say = (DIAGNOSTICS as Partial<typeof DIAGNOSTICS>)[d.code]?.[lang];
+  return say && d.params ? say(d.params) : d.message;
+}

@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { Item, Relation } from "@plancia/core";
 import { dueOf } from "@plancia/core/conventions";
 import type { Labels } from "@/lib/data";
+import type { Lang } from "@/lib/i18n";
+import { getText } from "@/lib/lang";
 import { cn } from "@/lib/utils";
-import { category, CATEGORIES, CATEGORY_COLOR, CATEGORY_NAME, OUTSIDE_INDEX, type ActivityDay, type Count } from "@/lib/today";
+import { category, CATEGORIES, CATEGORY_COLOR, NO_OWNER, OTHER_AREA, OUTSIDE_INDEX, type ActivityDay, type Count } from "@/lib/today";
 import { hrefDocument, hrefItem } from "@/lib/paths";
 import { plain, TIME_ZONE } from "@/lib/view";
 import { Square, SquareGroup, type SquareInfo } from "./squares";
@@ -20,7 +22,7 @@ export const withoutTrailingStatus = (title: string) => title.replace(/\s*[—�
 export function squareInfo(
   ws: string,
   o: Item,
-  { labels, docTitles, subItems }: { labels?: Labels; docTitles: Map<string, string>; subItems?: Map<string, number> },
+  { labels, docTitles, subItems, lang }: { labels?: Labels; docTitles: Map<string, string>; subItems?: Map<string, number>; lang?: Lang },
 ): SquareInfo {
   const due = dueOf(o);
   return {
@@ -30,7 +32,7 @@ export function squareInfo(
     title: plain(o.title),
     status: o.status,
     category: category(o),
-    type: typeName(o.type, false, labels),
+    type: typeName(o.type, false, labels, lang),
     section: o.section ?? null,
     document: withoutTrailingStatus(docTitles.get(o.path) ?? o.path),
     owner: typeof o.fields.owner === "string" ? o.fields.owner : undefined,
@@ -47,27 +49,29 @@ export function countSubItems(relations: Relation[]): Map<string, number> {
 }
 
 /** A bar split by category, as wide as the total (or as `scale`, to compare several bars). */
-export function SegmentBar({ count, scale, className }: { count: Count; scale?: number; className?: string }) {
+export async function SegmentBar({ count, scale, className }: { count: Count; scale?: number; className?: string }) {
+  const { t } = await getText();
   const base = scale ?? count.total;
   return (
-    <div className={cn("flex h-2 overflow-hidden rounded-[2px] bg-zinc-100", className)} role="img" aria-label={CATEGORIES.map((c) => `${count[c]} ${CATEGORY_NAME[c]}`).join(", ")}>
+    <div className={cn("flex h-2 overflow-hidden rounded-[2px] bg-zinc-100", className)} role="img" aria-label={CATEGORIES.map((c) => `${count[c]} ${t.category[c]}`).join(", ")}>
       {base > 0 &&
         CATEGORIES.map((c) =>
           count[c] > 0 ? (
-            <span key={c} className={cn("h-full border-r border-card last:border-r-0", CATEGORY_COLOR[c])} style={{ width: `${(count[c] / base) * 100}%` }} title={`${count[c]} ${CATEGORY_NAME[c]}`} />
+            <span key={c} className={cn("h-full border-r border-card last:border-r-0", CATEGORY_COLOR[c])} style={{ width: `${(count[c] / base) * 100}%` }} title={`${count[c]} ${t.category[c]}`} />
           ) : null,
         )}
     </div>
   );
 }
 
-export function Legend({ className }: { className?: string }) {
+export async function Legend({ className }: { className?: string }) {
+  const { t } = await getText();
   return (
     <div className={cn("flex flex-wrap gap-x-3 gap-y-1", className)}>
       {CATEGORIES.map((c) => (
         <span key={c} className={cn(label, "flex items-center gap-1.5")}>
           <span className={cn("size-2 rounded-[1px]", CATEGORY_COLOR[c])} aria-hidden />
-          {CATEGORY_NAME[c]}
+          {t.category[c]}
         </span>
       ))}
     </div>
@@ -81,7 +85,8 @@ const FIGURE_TONE: Partial<Record<keyof Count, string>> = {
 };
 
 /** The status of a type: name, percentage done, bar and numbers by category. Compact. */
-export function TypeStatus({ name, count, href }: { name: string; count: Count; href?: string }) {
+export async function TypeStatus({ name, count, href }: { name: string; count: Count; href?: string }) {
+  const { t } = await getText();
   const pct = count.total ? Math.round((count.done / count.total) * 100) : 0;
   const title = <span className={label}>{name}</span>;
   return (
@@ -89,14 +94,14 @@ export function TypeStatus({ name, count, href }: { name: string; count: Count; 
       <div className="flex items-baseline justify-between gap-3">
         {href ? <Link href={href} className="hover:underline">{title}</Link> : title}
         <span className="text-xs text-muted-foreground tabular-nums">
-          <span className="text-lg font-semibold tracking-tight text-foreground">{pct}%</span> of {count.total}
+          <span className="text-lg font-semibold tracking-tight text-foreground">{pct}%</span> {t.of} {count.total}
         </span>
       </div>
       <SegmentBar count={count} className="h-2.5" />
       <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
         {CATEGORIES.map((c) => (
           <span key={c}>
-            <span className={cn("font-medium text-foreground", count[c] > 0 && FIGURE_TONE[c])}>{count[c]}</span> {CATEGORY_NAME[c]}
+            <span className={cn("font-medium text-foreground", count[c] > 0 && FIGURE_TONE[c])}>{count[c]}</span> {t.category[c]}
           </span>
         ))}
       </div>
@@ -126,7 +131,8 @@ export function FigureRow({ label: name, value, note, tone, href }: { label: str
 }
 
 /** One phase file per row: one square per step, in file order. */
-export function PhaseGrid({ ws, groups }: { ws: string; groups: { path: string; title: string; squares: SquareInfo[]; count: Count }[] }) {
+export async function PhaseGrid({ ws, groups }: { ws: string; groups: { path: string; title: string; squares: SquareInfo[]; count: Count }[] }) {
+  const { t } = await getText();
   return (
     <SquareGroup>
       <ul className="grid grid-cols-1 gap-4">
@@ -135,7 +141,7 @@ export function PhaseGrid({ ws, groups }: { ws: string; groups: { path: string; 
             <div className="flex items-baseline justify-between gap-3">
               <Link href={hrefDocument(ws, g.path)} className="truncate text-sm font-medium hover:underline">{g.title}</Link>
               <span className="shrink-0 font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-                {g.count.blocked > 0 && <span className="text-rose-600">{g.count.blocked} blocked · </span>}
+                {g.count.blocked > 0 && <span className="text-rose-600">{t.today.blockedCount(g.count.blocked)}</span>}
                 {g.count.done}/{g.count.total}
               </span>
             </div>
@@ -163,8 +169,9 @@ function Stack({ entries, overdue }: { entries: SquareInfo[]; overdue?: boolean 
 }
 
 /** The next two weeks: one column per day, tasks as squares, the overdue ones on the left. */
-export function DeadlineLine({ overdue, byDay, today }: { overdue: SquareInfo[]; byDay: SquareInfo[][]; today: Date }) {
-  const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { timeZone: TIME_ZONE, ...o });
+export async function DeadlineLine({ overdue, byDay, today }: { overdue: SquareInfo[]; byDay: SquareInfo[][]; today: Date }) {
+  const { t, locale } = await getText();
+  const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(locale, { timeZone: TIME_ZONE, ...o });
   const height = { minHeight: `${MAX_STACK * 1.1}rem` };
   return (
     <SquareGroup>
@@ -173,7 +180,7 @@ export function DeadlineLine({ overdue, byDay, today }: { overdue: SquareInfo[];
           <div className="flex items-end justify-center" style={height}>
             <Stack entries={overdue} overdue />
           </div>
-          <div className="text-center font-mono text-[0.6rem] text-rose-600 uppercase">late</div>
+          <div className="text-center font-mono text-[0.6rem] text-rose-600 uppercase">{t.days.late}</div>
         </div>
         <div className="grid gap-x-px" style={{ gridTemplateColumns: `repeat(${byDay.length}, minmax(0, 1fr))` }}>
           {byDay.map((entries, g) => {
@@ -185,7 +192,7 @@ export function DeadlineLine({ overdue, byDay, today }: { overdue: SquareInfo[];
                   <Stack entries={entries} />
                 </div>
                 <div className={cn("text-center font-mono text-[0.6rem] leading-tight text-muted-foreground tabular-nums", g === 0 && "font-semibold text-foreground")}>
-                  <div>{g === 0 ? "today" : fmt(d, { weekday: "narrow" })}</div>
+                  <div>{g === 0 ? t.days.today : fmt(d, { weekday: "narrow" })}</div>
                   <div>{fmt(d, { day: "numeric" })}</div>
                 </div>
               </div>
@@ -201,9 +208,11 @@ const AREA_COLORS = ["bg-zinc-800", "bg-sky-600", "bg-zinc-400", "bg-sky-300", "
 export const areaColor = (areas: string[], area: string) => (area === OUTSIDE_INDEX ? "bg-zinc-200" : AREA_COLORS[areas.filter((a) => a !== OUTSIDE_INDEX).indexOf(area) % AREA_COLORS.length]!);
 
 /** Commits per day, stacked by area. */
-export function ActivityChart({ days, areas }: { days: ActivityDay[]; areas: string[] }) {
+export async function ActivityChart({ days, areas }: { days: ActivityDay[]; areas: string[] }) {
+  const { t, locale } = await getText();
   const max = Math.max(1, ...days.map((g) => g.total));
-  const fmt = (g: string) => new Date(`${g}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const fmt = (g: string) => new Date(`${g}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const areaName = (a: string) => (a === OUTSIDE_INDEX ? t.today.outsideIndex : a === OTHER_AREA ? t.today.otherArea : a);
   return (
     <div className="grid grid-cols-1 gap-2">
       <div className="flex h-28 items-end gap-[2px] border-b">
@@ -211,7 +220,7 @@ export function ActivityChart({ days, areas }: { days: ActivityDay[]; areas: str
           <div
             key={g.day}
             className="flex h-full min-w-0 flex-1 flex-col-reverse"
-            title={`${fmt(g.day)}: ${g.total} commits${areas.filter((a) => g.byArea[a]).map((a) => `\n${a} ${g.byArea[a]}`).join("")}`}
+            title={`${fmt(g.day)}: ${t.today.commitsTitle(g.total)}${areas.filter((a) => g.byArea[a]).map((a) => `\n${areaName(a)} ${g.byArea[a]}`).join("")}`}
           >
             {areas.map((a) =>
               g.byArea[a] ? <span key={a} className={cn("w-full border-t border-card", areaColor(areas, a))} style={{ height: `${(g.byArea[a]! / max) * 100}%` }} /> : null,
@@ -222,14 +231,14 @@ export function ActivityChart({ days, areas }: { days: ActivityDay[]; areas: str
       <div className="flex justify-between font-mono text-[0.6rem] text-muted-foreground tabular-nums">
         <span>{fmt(days[0]!.day)}</span>
         <span>{fmt(days[Math.floor(days.length / 2)]!.day)}</span>
-        <span>today</span>
+        <span>{t.days.today}</span>
       </div>
       {areas.length > 0 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {areas.map((a) => (
             <span key={a} className={cn(label, "flex items-center gap-1.5")}>
               <span className={cn("size-2 rounded-[1px]", areaColor(areas, a))} aria-hidden />
-              {a}
+              {areaName(a)}
             </span>
           ))}
         </div>
@@ -239,13 +248,15 @@ export function ActivityChart({ days, areas }: { days: ActivityDay[]; areas: str
 }
 
 /** One row per person: their open tasks, bar scaled to the most loaded person. */
-export function Load({ rows }: { rows: { person: string; count: Count }[] }) {
+export async function Load({ rows }: { rows: { person: string; count: Count }[] }) {
+  const { t } = await getText();
+  const name = (p: string) => (p === NO_OWNER ? t.today.noOwner : p);
   const max = Math.max(1, ...rows.map((r) => r.count.total));
   return (
     <ul className="grid grid-cols-1 gap-3">
       {rows.map((r) => (
         <li key={r.person} className="grid min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)_2rem] items-center gap-3">
-          <span className="truncate text-sm" title={r.person}>{r.person}</span>
+          <span className="truncate text-sm" title={name(r.person)}>{name(r.person)}</span>
           <SegmentBar count={r.count} scale={max} />
           <span className="text-right text-xs text-muted-foreground tabular-nums">{r.count.total}</span>
         </li>

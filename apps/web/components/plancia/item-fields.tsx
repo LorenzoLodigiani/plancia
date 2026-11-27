@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fieldKey } from "@plancia/core";
+import { getText } from "@/lib/lang";
 import { hrefItem } from "@/lib/paths";
 import { plainTitle, splitIds } from "@/lib/work";
 
@@ -27,14 +28,15 @@ export function TextWithIds({ ws, text, idKey }: { ws: string; text: string; idK
 }
 
 /** An item's fields as a label/value list; arrays as chips, IDs as links. */
-export function ItemFields({ ws, fields, title, idKey }: { ws: string; fields: Record<string, unknown>; title: string; idKey: Map<string, string> }) {
+export async function ItemFields({ ws, fields, title, idKey }: { ws: string; fields: Record<string, unknown>; title: string; idKey: Map<string, string> }) {
   const hidden = new Set(["id", "title", "titolo", "status", "stato"]);
   const entries = Object.entries(fields).filter(([k, v]) => {
     if (hidden.has(k) || v === null || v === undefined || v === "") return false;
     // A column that repeats the title ("Decision" in a table, for example) adds nothing.
     return !(typeof v === "string" && plainTitle(v) === plainTitle(title)) && fieldKey(k) !== "";
   });
-  if (entries.length === 0) return <p className="text-sm text-muted-foreground">No other fields.</p>;
+  const { t } = await getText();
+  if (entries.length === 0) return <p className="text-sm text-muted-foreground">{t.item.noFields}</p>;
 
   return (
     <dl className="grid grid-cols-1 gap-3.5">

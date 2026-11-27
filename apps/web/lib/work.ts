@@ -1,5 +1,6 @@
 import type { Item, Relation } from "@plancia/core";
 import { isClosed, kindOf, sortStatuses, type StatusKind } from "./conventions";
+import { dict, LOCALE, type Lang } from "./i18n";
 import { people } from "./view";
 
 /** Pure helpers of the Work, Decisions and Item screens. */
@@ -108,11 +109,8 @@ export function dueTone(days: number): DueTone {
 }
 
 /** "today", "tomorrow", "in 5 days", "3 days ago". */
-export function when(days: number): string {
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
-  if (days === -1) return "yesterday";
-  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+export function when(days: number, lang?: Lang): string {
+  return dict(lang).days.when(days);
 }
 
 /** Supersessions: what is superseded by what, and what supersedes what (`supersedes` relations go from new to old). */
@@ -147,11 +145,11 @@ export function splitIds(text: string, ids: Set<string>): Piece[] {
 }
 
 /** A `date` field as readable text, when it holds an ISO date. */
-export function readableDate(v: unknown): string | null {
+export function readableDate(v: unknown, lang: Lang = "en"): string | null {
   if (typeof v !== "string") return null;
   const m = /(\d{4})-(\d{2})-(\d{2})/.exec(v);
   if (!m) return v.trim() || null;
   const d = new Date(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!));
-  const text = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const text = d.toLocaleDateString(LOCALE[lang], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   return v.replace(m[0], text).trim();
 }

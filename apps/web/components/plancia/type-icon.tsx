@@ -13,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import type { Labels } from "@/lib/data";
+import { dict, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -123,19 +124,11 @@ export function TypeIcon({ type, className, size = "md" }: { type: string; class
 }
 
 /** The name of a type on screen: the schema's label if any, otherwise "product-step" → "Product step". */
-export function typeName(type: string, plural = false, labels?: Labels): string {
+export function typeName(type: string, plural = false, labels?: Labels, lang?: Lang): string {
   const e = labels?.[type];
   if (e) return plural ? e.plural : e.singular;
-  const special: Record<string, [string, string]> = {
-    task: ["Task", "Tasks"],
-    decision: ["Decision", "Decisions"],
-    blocker: ["Blocker", "Blockers"],
-    person: ["Person", "People"],
-    document: ["Document", "Documents"],
-    log: ["Log", "Logs"],
-    id: ["Unresolved ID", "Unresolved IDs"],
-  };
-  if (special[type]) return special[type][plural ? 1 : 0];
+  const special = dict(lang).types[type];
+  if (special) return special[plural ? 1 : 0];
   const s = type.replace(/[-_]/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

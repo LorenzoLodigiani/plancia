@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { labelsOf } from "@/lib/data";
+import { getText } from "@/lib/lang";
 import { hrefKey } from "@/lib/paths";
 import type { Group, Node } from "@/lib/view";
 import { ItemId, StatusBadge } from "./status";
@@ -22,13 +23,13 @@ export function NodeRow({ ws, node, right }: { ws: string; node: Node; right?: R
 /** Relations grouped by the type of what points (or is pointed to), with the number of occurrences. */
 export async function GroupList({ ws, groups, empty }: { ws: string; groups: Group[]; empty: string }) {
   if (groups.length === 0) return <Empty>{empty}</Empty>;
-  const labels = await labelsOf(ws);
+  const [labels, { lang }] = await Promise.all([labelsOf(ws), getText()]);
   return (
     <div className="grid grid-cols-1 gap-5">
       {groups.map((g) => (
         <section key={g.type}>
           <h3 className="mb-1.5 flex items-center gap-2 font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">
-            {typeName(g.type, true, labels)} <span className="tabular-nums">{g.entries.length}</span>
+            {typeName(g.type, true, labels, lang)} <span className="tabular-nums">{g.entries.length}</span>
           </h3>
           <ul className="grid grid-cols-1">
             {g.entries.map(({ node, relations }) => (

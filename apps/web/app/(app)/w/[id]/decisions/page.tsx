@@ -6,11 +6,12 @@ import { DecisionRow } from "@/components/plancia/decision-row";
 import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
 import { field, isOpen, roleOf } from "@/lib/conventions";
 import { dataSource, rolesOf } from "@/lib/data";
+import { getText, titled } from "@/lib/lang";
 import { plainTitle, supersessions, withoutIdPrefix } from "@/lib/work";
 import { hrefItem } from "@/lib/paths";
 import { countCitations } from "@/lib/view";
 
-export const metadata = { title: "Decisions · Plancia" };
+export const generateMetadata = () => titled((t) => t.titles.decisions);
 
 const isoDate = (o: Item) => {
   const v = field(o.fields, "date", "data");
@@ -24,6 +25,8 @@ function newestFirst(a: Item, b: Item): number {
 
 export default async function Decisions({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const { t: text } = await getText();
+  const t = text.decisions;
   const src = await dataSource();
   const [items, relations, roles] = await Promise.all([src.items(id), src.relations(id), rolesOf(id)]);
 
@@ -55,29 +58,29 @@ export default async function Decisions({ params }: { params: Promise<{ id: stri
   if (decisions.length === 0) {
     return (
       <>
-        <PageHeader title="Decisions" />
-        <Empty>This project&apos;s schema has no &quot;decision&quot; type (or one with <code>role: decision</code>), or the register is empty.</Empty>
+        <PageHeader title={text.titles.decisions} />
+        <Empty>{t.noDecisions}</Empty>
       </>
     );
   }
 
   return (
     <>
-      <PageHeader title="Decisions" description="Open and taken, with how many sources cite them: the more a decision is cited, the more there is to review if it changes." />
+      <PageHeader title={text.titles.decisions} description={t.description} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <Figure label="To decide" value={open.length} icon={CircleDot} tone="amber" note={open.length === 1 ? "open decision" : "open decisions"} />
-        <Figure label="Taken" value={taken.length} icon={Scale} tone="green" note={superseded.length ? `${superseded.length} superseded by more recent decisions` : "none superseded"} />
+        <Figure label={t.toDecide} value={open.length} icon={CircleDot} tone="amber" note={t.openNote(open.length)} />
+        <Figure label={t.taken} value={taken.length} icon={Scale} tone="green" note={superseded.length ? t.supersededNote(superseded.length) : t.noneSuperseded} />
         {mostCited && (
           <Link href={hrefItem(id, mostCited.key)} className="col-span-2 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:col-span-1">
             <Figure
-              label="Most cited"
+              label={t.mostCited}
               value={mostCited.id ?? `${citations.get(mostCited.key) ?? 0}×`}
               icon={Quote}
               highlight
               note={
                 <span className="line-clamp-1">
-                  {citations.get(mostCited.key) ?? 0} sources · {withoutIdPrefix(plainTitle(mostCited.title), mostCited.id)}
+                  {t.sources(citations.get(mostCited.key) ?? 0)} · {withoutIdPrefix(plainTitle(mostCited.title), mostCited.id)}
                 </span>
               }
             />
@@ -87,21 +90,21 @@ export default async function Decisions({ params }: { params: Promise<{ id: stri
 
       <Card>
         <CardHeader>
-          <CardTitle>Open</CardTitle>
-          <CardDescription>In the order of the register.</CardDescription>
+          <CardTitle>{t.open}</CardTitle>
+          <CardDescription>{t.registerOrder}</CardDescription>
         </CardHeader>
         <CardContent className="px-2 sm:px-3">
-          {open.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{open.map(row)}</ul> : <Empty>No open decisions.</Empty>}
+          {open.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{open.map(row)}</ul> : <Empty>{t.noOpen}</Empty>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Taken</CardTitle>
-          <CardDescription>The most recent first.</CardDescription>
+          <CardTitle>{t.taken}</CardTitle>
+          <CardDescription>{t.newestFirst}</CardDescription>
         </CardHeader>
         <CardContent className="px-2 sm:px-3">
-          {taken.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{taken.map(row)}</ul> : <Empty>No decisions taken.</Empty>}
+          {taken.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{taken.map(row)}</ul> : <Empty>{t.noTaken}</Empty>}
         </CardContent>
       </Card>
 
@@ -109,9 +112,9 @@ export default async function Decisions({ params }: { params: Promise<{ id: stri
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <History className="size-4 text-muted-foreground" aria-hidden /> Superseded
+              <History className="size-4 text-muted-foreground" aria-hidden /> {t.superseded}
             </CardTitle>
-            <CardDescription>Earlier versions of decisions that were reopened or changed. They stay for the history.</CardDescription>
+            <CardDescription>{t.supersededDescription}</CardDescription>
           </CardHeader>
           <CardContent className="px-2 sm:px-3">
             <ul className="grid grid-cols-1 divide-y divide-border/60">{superseded.map(row)}</ul>

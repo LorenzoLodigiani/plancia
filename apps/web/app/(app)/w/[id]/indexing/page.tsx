@@ -1,31 +1,22 @@
 import Link from "next/link";
-import type { DiagnosticCode } from "@plancia/core";
+import { diagnosticText, type DiagnosticCode } from "@plancia/core";
 import { Clock, FileText, GitCommitHorizontal, Link2, Shapes } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
 import { dataSource, latestOf } from "@/lib/data";
+import { getText, titled } from "@/lib/lang";
 import { hrefDocument } from "@/lib/paths";
 import { TIME_ZONE } from "@/lib/view";
 
-export const metadata = { title: "Index · Plancia" };
-
-const EXPLANATIONS: Record<DiagnosticCode, string> = {
-  "broken-link": "A Markdown link to a file that does not exist in the repo.",
-  "ambiguous-id": "An ID that matches more than one item: its citations cannot be attributed.",
-  "duplicate-id": "The same ID in different files of the same type.",
-  "superseded-id": "The same ID several times in the same file: one row is current, the others are superseded.",
-  "item-without-id": "Items without an ID: they are read, but changing them from here will need stable identities.",
-  "empty-source": "A type of the schema that finds no files.",
-  "source-not-indexed": "The files of a type are left out by the indexed paths.",
-  "invalid-yaml": "A YAML front matter that cannot be read.",
-  "registry-merged": "Rows in different files that describe the same registry item: they are shown as one card.",
-  "unresolved-citation": "An ID cited in the text that matches no item: closed and removed, mistyped, or of a type the schema does not declare.",
-};
+export const generateMetadata = () => titled((t) => t.titles.index);
 
 export default async function Indexing({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const src = await dataSource();
+  const { t: text, lang, locale } = await getText();
+  const t = text.indexing;
+  const EXPLANATIONS = t.explanations;
   const [ws, latest, documents] = await Promise.all([src.workspace(id), latestOf(id), src.documents(id)]);
   const github = ws && !ws.repo.startsWith("preview/") ? `https://github.com/${ws.repo}` : null;
   const indexed = new Set(documents.map((d) => d.path));
@@ -37,12 +28,12 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
   return (
     <>
       <PageHeader
-        title="Index"
+        title={text.titles.index}
         description={
           <>
-            Rebuilt from scratch at every push to{" "}
+            {t.rebuilt}{" "}
             {github ? <a href={`${github}/tree/${ws!.branch}`} className="font-mono text-foreground hover:text-primary" target="_blank" rel="noreferrer">{ws!.repo}@{ws!.branch}</a> : <span className="font-mono">{ws?.repo}</span>}
-            . The repo stays the source of truth.
+            {t.truth}
           </>
         }
       />
@@ -50,13 +41,13 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
       {latest ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Figure label="Documents" value={latest.documents.toLocaleString("en-US")} icon={FileText} tone="grey" />
-            <Figure label="Items" value={latest.items.toLocaleString("en-US")} icon={Shapes} tone="blue" />
-            <Figure label="Relations" value={latest.relations.toLocaleString("en-US")} icon={Link2} tone="grey" />
+            <Figure label={t.documents} value={latest.documents.toLocaleString(locale)} icon={FileText} tone="grey" />
+            <Figure label={t.items} value={latest.items.toLocaleString(locale)} icon={Shapes} tone="blue" />
+            <Figure label={t.relations} value={latest.relations.toLocaleString(locale)} icon={Link2} tone="grey" />
             <Figure
-              label="Last indexing run"
-              value={new Date(latest.received_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE })}
-              note={latest.duration_ms !== null ? `read in ${latest.duration_ms.toLocaleString("en-US")} ms` : undefined}
+              label={t.last}
+              value={new Date(latest.received_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE })}
+              note={latest.duration_ms !== null ? t.readIn(latest.duration_ms.toLocaleString(locale)) : undefined}
               icon={Clock}
               tone="green"
             />
@@ -64,7 +55,7 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
           {latest.commit_sha && (
             <p className="-mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
               <GitCommitHorizontal className="size-4" aria-hidden />
-              commit{" "}
+              {t.commit}{" "}
               {github ? (
                 <a href={`${github}/commit/${latest.commit_sha}`} target="_blank" rel="noreferrer" className="font-mono text-foreground hover:text-primary">{latest.commit_sha.slice(0, 7)}</a>
               ) : (
@@ -74,17 +65,17 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
           )}
         </>
       ) : (
-        <Empty>Never indexed. It takes a push to the repo with the Plancia workflow, or “Run workflow” on GitHub.</Empty>
+        <Empty>{t.never}</Empty>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>To fix in the repo</CardTitle>
-          <CardDescription>What the indexer noticed. It is fixed in the files; at the next push it disappears from here.</CardDescription>
+          <CardTitle>{t.toFix}</CardTitle>
+          <CardDescription>{t.toFixNote}</CardDescription>
         </CardHeader>
         <CardContent>
           {groups.length === 0 ? (
-            <Empty>No problems.</Empty>
+            <Empty>{t.noProblems}</Empty>
           ) : (
             <div className="grid grid-cols-1 gap-6">
               {groups.map(([code, list]) => (
@@ -105,7 +96,7 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
                           ) : (
                             <span className="shrink-0 font-mono text-xs text-muted-foreground">{d.path}{d.line ? `:${d.line}` : ""}</span>
                           ))}
-                        <span className="min-w-0">{d.message}</span>
+                        <span className="min-w-0">{diagnosticText(d, lang)}</span>
                       </li>
                     ))}
                   </ul>
