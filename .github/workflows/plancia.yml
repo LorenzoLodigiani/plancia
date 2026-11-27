@@ -1,0 +1,21 @@
+# Plancia indexes itself, like any linked repo (actions/indicizza/workflow-example.yml).
+# Repo secrets: PLANCIA_URL and PLANCIA_TOKEN. Without them the Action skips with a warning.
+name: Plancia
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+concurrency:
+  group: plancia
+  cancel-in-progress: true
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: LorenzoLodigiani/plancia/actions/indicizza@main
+        with:
+          url: ${{ secrets.PLANCIA_URL }}
+          token: ${{ secrets.PLANCIA_TOKEN }}

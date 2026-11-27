@@ -1,32 +1,32 @@
 import { execFileSync } from "node:child_process";
-import type { Commit } from "./modello.ts";
+import type { Commit } from "./model.ts";
 
-const SEP_COMMIT = "\x1e";
-const SEP_CAMPO = "\x1f";
+const COMMIT_SEP = "\x1e";
+const FIELD_SEP = "\x1f";
 
 /**
- * Gli ultimi commit del repo in `radice`, dal più recente: autore, data, messaggio e file toccati.
- * Funziona anche su un clone parziale senza blob (`--filter=blob:none`): servono solo commit e alberi.
- * Se `radice` non è un repo git, o git non c'è, restituisce un elenco vuoto.
+ * The latest commits of the repo in `root`, newest first: author, date, message and files touched.
+ * Works on a partial clone without blobs too (`--filter=blob:none`): only commits and trees are needed.
+ * If `root` is not a git repo, or git is missing, returns an empty list.
  */
-export function commitRecenti(radice: string, { giorni = 14, massimo = 200 } = {}): Commit[] {
-  let uscita: string;
+export function recentCommits(root: string, { days = 14, max = 200 } = {}): Commit[] {
+  let output: string;
   try {
-    uscita = execFileSync(
+    output = execFileSync(
       "git",
-      ["log", `--since=${giorni}.days`, `-n${massimo}`, "--no-merges", "--no-renames", "--name-only", `--format=${SEP_COMMIT}%H${SEP_CAMPO}%an${SEP_CAMPO}%aI${SEP_CAMPO}%s`],
-      { cwd: radice, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
+      ["log", `--since=${days}.days`, `-n${max}`, "--no-merges", "--no-renames", "--name-only", `--format=${COMMIT_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%aI${FIELD_SEP}%s`],
+      { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
     );
   } catch {
     return [];
   }
-  return uscita
-    .split(SEP_COMMIT)
+  return output
+    .split(COMMIT_SEP)
     .filter((b) => b.trim())
-    .map((blocco) => {
-      const [testa = "", ...righe] = blocco.split("\n");
-      const [sha = "", autore = "", data = "", messaggio = ""] = testa.split(SEP_CAMPO);
-      return { sha, autore, data, messaggio, file: righe.map((r) => r.trim()).filter(Boolean).slice(0, 100) };
+    .map((block) => {
+      const [head = "", ...lines] = block.split("\n");
+      const [sha = "", author = "", date = "", message = ""] = head.split(FIELD_SEP);
+      return { sha, author, date, message, files: lines.map((r) => r.trim()).filter(Boolean).slice(0, 100) };
     })
     .filter((c) => c.sha);
 }

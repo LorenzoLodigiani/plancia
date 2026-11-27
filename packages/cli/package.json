@@ -1,0 +1,28 @@
+{
+  "name": "@plancia/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The `plancia` command for the agent: today, show, radius, find, check, map, on the local files and with no network.",
+  "bin": {
+    "plancia": "./dist/plancia.mjs"
+  },
+  "scripts": {
+    "plancia": "tsx src/main.ts",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/plancia.mjs --minify --legal-comments=none --banner:js=\"#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plancia/core": "*",
+    "picomatch": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12",
+    "@types/picomatch": "^4.0.0"
+  }
+}

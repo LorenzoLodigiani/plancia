@@ -1,21 +1,21 @@
-name: Plancia · indicizza
-description: Indicizza il repo secondo .plancia/schema.yaml e manda l'indice alla Plancia.
+name: Plancia · index
+description: Indexes the repo according to .plancia/schema.yaml and sends the index to Plancia.
 inputs:
   url:
-    description: Indirizzo della Plancia (per esempio https://plancia.vercel.app)
+    description: Address of your Plancia (for example https://plancia.example.com)
     required: true
   token:
-    description: Token di indicizzazione del workspace
+    description: Indexing token of the workspace
     required: true
   schema:
-    description: Percorso dello schema nel repo
+    description: Path of the schema in the repo
     default: .plancia/schema.yaml
 runs:
   using: composite
   steps:
-    # Un repo template (os-starter) o un repo senza segreti non ha un workspace: si salta con un
-    # avviso, senza far fallire il workflow (una X rossa a ogni push insegna a ignorare gli errori).
-    - id: controlla
+    # A template repo, or a repo without the secrets, has no workspace: skip with a notice instead of
+    # failing the workflow (a red X on every push teaches people to ignore failures).
+    - id: check
       shell: bash
       env:
         PLANCIA_URL: ${{ inputs.url }}
@@ -23,30 +23,30 @@ runs:
         TEMPLATE: ${{ github.event.repository.is_template }}
       run: |
         if [ "$TEMPLATE" = "true" ]; then
-          echo "::notice title=Plancia::Repo template: l'indicizzazione si salta."
-          echo "pronto=false" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Plancia::Template repo: indexing skipped."
+          echo "ready=false" >> "$GITHUB_OUTPUT"
         elif [ -z "$PLANCIA_URL" ] || [ -z "$PLANCIA_TOKEN" ]; then
-          echo "::warning title=Plancia::Mancano i segreti PLANCIA_URL o PLANCIA_TOKEN: repo non collegato, l'indicizzazione si salta."
-          echo "pronto=false" >> "$GITHUB_OUTPUT"
+          echo "::warning title=Plancia::PLANCIA_URL or PLANCIA_TOKEN secret missing: repo not linked, indexing skipped."
+          echo "ready=false" >> "$GITHUB_OUTPUT"
         else
-          echo "pronto=true" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
         fi
-    # Si scarica solo .plancia/; il resto lo decide lo schema (sparse-checkout), nel passo dopo.
-    # Tutta la storia ma senza contenuti (blob:none): bastano commit e alberi per "cosa è cambiato".
-    - if: steps.controlla.outputs.pronto == 'true'
+    # Only .plancia/ is downloaded; the schema decides the rest (sparse-checkout), in the next step.
+    # The whole history but no contents (blob:none): commits and trees are enough for "what changed".
+    - if: steps.check.outputs.ready == 'true'
       uses: actions/checkout@v7
       with:
         sparse-checkout: .plancia
         sparse-checkout-cone-mode: false
         fetch-depth: 0
         filter: blob:none
-    - if: steps.controlla.outputs.pronto == 'true'
+    - if: steps.check.outputs.ready == 'true'
       uses: actions/setup-node@v7
       with:
         node-version: 24
-    - if: steps.controlla.outputs.pronto == 'true'
+    - if: steps.check.outputs.ready == 'true'
       shell: bash
-      run: node "${{ github.action_path }}/dist/indicizza.mjs"
+      run: node "${{ github.action_path }}/dist/index.mjs"
       env:
         PLANCIA_URL: ${{ inputs.url }}
         PLANCIA_TOKEN: ${{ inputs.token }}

@@ -4,57 +4,57 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { costruisciIndice, leggiSchema, potatura } from "@plancia/core";
-import { sorgenteLocale } from "@plancia/core/locale";
+import { buildIndex, parseSchema, pruner } from "@plancia/core";
+import { localSource } from "@plancia/core/local";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applicaSparse, modelliSparse, sorgenteGit } from "../src/git.ts";
+import { applySparse, gitSource, sparsePatterns } from "../src/git.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const git = (cwd: string, ...args: string[]) =>
-  execFileSync("git", ["-c", "user.name=prova", "-c", "user.email=prova@esempio.it", ...args], { cwd, encoding: "utf8" });
+  execFileSync("git", ["-c", "user.name=test", "-c", "user.email=test@example.com", ...args], { cwd, encoding: "utf8" });
 
-describe("modelliSparse", () => {
-  it("traduce i glob dello schema in modelli sparse-checkout", () => {
-    const s = leggiSchema("progetto: P\nindicizza: ['docs/**', '*.md', '**/*.md']\nescludi: ['brain/**']\n");
-    expect(modelliSparse(s)).toEqual(["/.plancia/", "/docs/**", "/*.md", "**/*.md", "!/brain/**"]);
+describe("sparsePatterns", () => {
+  it("translates the schema's globs into sparse-checkout patterns", () => {
+    const s = parseSchema("project: P\nindex: ['docs/**', '*.md', '**/*.md']\nexclude: ['brain/**']\n");
+    expect(sparsePatterns(s)).toEqual(["/.plancia/", "/docs/**", "/*.md", "**/*.md", "!/brain/**"]);
   });
 
-  it("rinuncia se un glob non si traduce", () => {
-    expect(modelliSparse(leggiSchema("progetto: P\nindicizza: ['{a,b}/**']\n"))).toBeNull();
+  it("gives up when a glob does not translate", () => {
+    expect(sparsePatterns(parseSchema("project: P\nindex: ['{a,b}/**']\n"))).toBeNull();
   });
 });
 
-describe("checkout parziale, come nell'Action", () => {
+describe("partial checkout, as in the Action", () => {
   let tmp: string;
   let clone: string;
 
   beforeAll(async () => {
     tmp = await mkdtemp(path.join(tmpdir(), "plancia-"));
-    const origine = path.join(tmp, "origine");
-    await cp(DEMO, origine, { recursive: true });
-    git(origine, "init", "-q", "-b", "main");
-    git(origine, "add", "-A");
-    git(origine, "commit", "-q", "-m", "esempio");
+    const origin = path.join(tmp, "origin");
+    await cp(DEMO, origin, { recursive: true });
+    git(origin, "init", "-q", "-b", "main");
+    git(origin, "add", "-A");
+    git(origin, "commit", "-q", "-m", "example");
     clone = path.join(tmp, "clone");
-    // Come actions/checkout con sparse-checkout: .plancia
-    git(tmp, "clone", "-q", "--no-checkout", origine, clone);
+    // Like actions/checkout with sparse-checkout: .plancia
+    git(tmp, "clone", "-q", "--no-checkout", origin, clone);
     git(clone, "sparse-checkout", "set", "--no-cone", "/.plancia/");
     git(clone, "checkout", "-q", "main");
   });
 
   afterAll(() => rm(tmp, { recursive: true, force: true }));
 
-  it("scarica solo i percorsi dello schema e produce lo stesso indice del disco", async () => {
-    const schema = leggiSchema(await readFile(path.join(clone, ".plancia/schema.yaml"), "utf8"));
-    applicaSparse(clone, modelliSparse(schema));
-    expect(existsSync(path.join(clone, "lavoro/todo.md"))).toBe(true);
-    expect(existsSync(path.join(clone, "archivio/piano-2025.md"))).toBe(false);
+  it("downloads only the schema's paths and builds the same index as from disk", async () => {
+    const schema = parseSchema(await readFile(path.join(clone, ".plancia/schema.yaml"), "utf8"));
+    applySparse(clone, sparsePatterns(schema));
+    expect(existsSync(path.join(clone, "work/todo.md"))).toBe(true);
+    expect(existsSync(path.join(clone, "archive/plan-2025.md"))).toBe(false);
 
-    const daGit = await costruisciIndice(sorgenteGit(clone), schema);
-    const daDisco = await costruisciIndice(sorgenteLocale(DEMO, potatura(schema)), schema);
-    expect(daGit.documenti.map((d) => d.percorso)).toEqual(daDisco.documenti.map((d) => d.percorso));
-    expect(daGit.oggetti).toEqual(daDisco.oggetti);
-    expect(daGit.legami).toEqual(daDisco.legami);
-    expect(daGit.diagnostica).toEqual(daDisco.diagnostica);
+    const fromGit = await buildIndex(gitSource(clone), schema);
+    const fromDisk = await buildIndex(localSource(DEMO, pruner(schema)), schema);
+    expect(fromGit.documents.map((d) => d.path)).toEqual(fromDisk.documents.map((d) => d.path));
+    expect(fromGit.items).toEqual(fromDisk.items);
+    expect(fromGit.relations).toEqual(fromDisk.relations);
+    expect(fromGit.diagnostics).toEqual(fromDisk.diagnostics);
   });
 });

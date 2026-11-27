@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  // @plancia/core si importa come sorgente TypeScript, senza build.
+  // @plancia/core is imported as TypeScript source, with no build.
   transpilePackages: ["@plancia/core"],
   devIndicators: false,
 };

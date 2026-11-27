@@ -1,6 +1,6 @@
 node_modules
 dist
-# Il bundle dell'Action si committa: GitHub lo esegue così com'è.
+# The Action's bundle is committed: GitHub runs it as it is.
 !actions/indicizza/dist
 *.tsbuildinfo
 .next
@@ -15,5 +15,5 @@ next-env.d.ts
 supabase/.branches
 supabase/.temp
 
-# Token e password del progetto Supabase di Plancia (vedi docs/roadmap.md)
+# Token and password of the instance's Supabase project (see docs/operations.md)
 .env.supabase.local

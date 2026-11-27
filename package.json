@@ -10,8 +10,10 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "prova": "npm run prova -w @plancia/core --",
-    "build:action": "npm run build -w @plancia/azione-indicizza"
+    "inspect": "npm run inspect -w @plancia/core --",
+    "build:action": "npm run build -w @plancia/action-index",
+    "plancia": "npm run -s plancia -w @plancia/cli --",
+    "build:cli": "npm run build -w @plancia/cli"
   },
   "engines": {
     "node": ">=22"

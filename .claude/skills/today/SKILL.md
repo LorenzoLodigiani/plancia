@@ -1,41 +1,42 @@
 ---
 name: today
-description: Legge i log dei giorni precedenti nella cartella docs/logs/ e il file docs/roadmap.md del progetto per determinare cosa fare oggi. Usa questa skill quando l'utente scrive /today, chiede "cosa devo fare oggi", "cosa c'è in programma", vuole riprendere il lavoro da dove l'ha lasciato, o chiede un piano per la sessione corrente basato sui progressi passati e sulla roadmap.
+description: Opens the working day on this repo: what is due, blocked and to decide, the last log entry and the state of git, and proposes 2-4 things to do. Use it when the user writes /today, asks "what should I do today", "cosa devo fare oggi", "da dove riprendo", or wants to resume the work.
 ---
 
 # Today
 
-Ricostruisce lo stato del progetto leggendo i log recenti e la roadmap, poi propone cosa affrontare oggi. Solo lettura: non modifica né docs/logs/ né roadmap.md.
+Read-only. The repo is tracked with its own method: the answers come from the `plancia` command, not from reading the files.
 
-## Procedura
+## Procedure
 
-1. **Determina la data odierna**:
-   ```bash
-   date +%d-%m-%Y
+1. **In one go**, in parallel:
+   - `npm run -s plancia -- today` (deadlines, blockers, decisions to take, steps in progress, notes in `.plancia/inbox/`, problems to fix);
+   - the last entry of the most recent `log/*.md` (`ls log | tail -1`, then only from its last `## HH:MM`): its "Next steps" have priority;
+   - `git status -sb` and `git log --oneline -3`; the branch, and whether `main` is behind or ahead of GitHub.
+
+2. **Read the index only**: `docs/roadmap.md` ("Where we stand" and "Needs you"). Do not open the phase files: for one step, `npm run -s plancia -- show <ID>`.
+
+3. **Cross-check**: a "Next step" of the log that the roadmap does not have, a blocker that is no longer one, a decision open that the log says was taken. Report contradictions, do not pick one.
+
+4. **Answer** with this, and nothing else:
+
+   ```markdown
+   ## Today, <weekday> <date>
+
+   ## Where we are
+   <2-3 lines: the phase in progress, what just happened, what blocks>
+
+   ## Needs you
+   <the B rows still open, one line each; omit if none>
+
+   ## To fix
+   <only if `plancia today` or git reports something>
+
+   ## Proposal
+   1. [step ID] A concrete action, with the file it comes from
    ```
 
-2. **Leggi i log degli ultimi 3-5 giorni** in `./docs/logs/`.
-   ```bash
-   ls -1 ./docs/logs/ 2>/dev/null | sort -r | head -5
-   ```
-   Leggi i file trovati, dal più recente al meno recente. Se `./docs/logs/` non esiste o è vuota, procedi comunque alla roadmap e segnalalo nell'output (non è un errore bloccante).
+## Principles
 
-3. **Leggi `./docs/roadmap.md`.**
-   Se non esiste, segnalalo esplicitamente all'utente: non puoi dedurre priorità di progetto senza roadmap, quindi il tuo output si limiterà a un riepilogo dei log.
-
-4. **Incrocia le due fonti:**
-   - Cosa la roadmap definisce come step, milestone o task, in ordine.
-   - Cosa i log recenti mostrano come già completato o iniziato.
-   - Cosa risulta come "Prossimi passi" nell'ultima voce di log, se presente: ha priorità perché è l'ultima intenzione esplicita lasciata dall'utente.
-
-5. **Produci l'output**, in quest'ordine:
-   - **Stato**: dove si trova il progetto in 2-3 frasi, basate sui fatti letti (non impressioni).
-   - **Oggi**: 2-4 azioni concrete, in ordine di priorità. Ogni azione deve derivare da un nesso esplicito con roadmap o log, non da assunzioni generiche su "cosa avrebbe senso fare".
-   - **Attenzione**: solo se rilevante — task bloccati, dipendenze non risolte, discrepanze tra roadmap e log (es. la roadmap segna come "da fare" qualcosa che i log indicano già completato).
-
-## Principi
-
-- Non riscrivere la roadmap né i log. Skill di sola lettura.
-- Se roadmap e log si contraddicono, segnala la contraddizione invece di sceglierne uno arbitrariamente.
-- Non generare task che non hanno riscontro né in roadmap né in log: se manca informazione per capire le priorità, dillo invece di inventare un piano plausibile.
-- Se ci sono più giorni di log senza voci "Prossimi passi" e la roadmap è generica, l'output può essere più breve: meglio ammettere ambiguità che forzare 4 azioni quando ne emergono 2 con fondamento.
+- Every proposed action comes from the log, the roadmap or `plancia today`. If they give two, propose two.
+- New ideas are not today's work: they go to `docs/decisions.md` (open) or to the phase they belong to.

@@ -1,0 +1,93 @@
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+import { INDEX_FORMAT, RELATION_KINDS, STATUS_KINDS, type Index } from "@plancia/core";
+
+/**
+ * Receives the index from the Action of a linked repo and replaces the workspace's index with it.
+ * Kept apart from the route and the database so it can be tested without network.
+ */
+
+export interface Store {
+  /** The workspace of the token (given as SHA-256 hash), or null if it does not exist or was revoked. */
+  verifyToken(hash: string): Promise<string | null>;
+  replaceIndex(workspace: string, index: Index, commit: string | null, durationMs: number | null): Promise<number>;
+}
+
+/** The body the Action sends, as JSON, usually gzip-compressed. */
+export interface Upload {
+  index: Index;
+  commit?: string | null;
+  durationMs?: number | null;
+}
+
+/**
+ * Beyond this, uncompressed, the body is refused. The compressed body has a lower ceiling set by the host:
+ * Vercel refuses requests over 4.5 MB before they get here, and the Action warns when it gets close.
+ */
+export const MAX_BYTES = 64 * 1024 * 1024;
+/** Beyond these, the index is refused: a repo this large is not what Plancia is for. */
+export const LIMITS = { documents: 20_000, items: 100_000, relations: 500_000, commits: 2_000 };
+
+export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export async function receiveIndex(request: Request, store: Store): Promise<Response> {
+  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) return fail(401, "missing token");
+  const workspace = await store.verifyToken(hashToken(token));
+  if (!workspace) return fail(401, "invalid or revoked token");
+
+  let upload: Upload;
+  try {
+    const raw = Buffer.from(await request.arrayBuffer());
+    const gzip = raw[0] === 0x1f && raw[1] === 0x8b;
+    const text = (gzip ? gunzipSync(raw, { maxOutputLength: MAX_BYTES }) : raw).toString("utf8");
+    upload = JSON.parse(text) as Upload;
+  } catch {
+    return fail(400, "unreadable body: expected JSON, optionally gzip-compressed");
+  }
+
+  const problem = checkIndex(upload?.index);
+  if (problem) return fail(400, problem);
+
+  try {
+    const id = await store.replaceIndex(workspace, upload.index, typeof upload.commit === "string" ? upload.commit : null, Number.isFinite(upload.durationMs) ? upload.durationMs! : null);
+    const { documents, items, relations } = upload.index;
+    return Response.json({ indexing: id, documents: documents.length, items: items.length, relations: relations.length });
+  } catch (e) {
+    // The details go to the server log, not to the caller.
+    console.error("index not saved", e);
+    return fail(500, "index not saved");
+  }
+}
+
+/** The shape the database relies on: arrays of objects with the fields that are not nullable. */
+export function checkIndex(ix: unknown): string | null {
+  if (!ix || typeof ix !== "object") return "missing index";
+  const i = ix as Record<string, unknown>;
+  // An index without `format` comes from an indexer older than the field: same shape as format 1.
+  if (i.format !== undefined && i.format !== INDEX_FORMAT) {
+    return `index format ${String(i.format)} not supported (this Plancia reads format ${INDEX_FORMAT}): the Action and the web app are out of step, update the older one`;
+  }
+  for (const k of ["documents", "items", "relations"] as const) {
+    if (!Array.isArray(i[k])) return `index without ${k}`;
+    if ((i[k] as unknown[]).length > LIMITS[k]) return `too many ${k} (more than ${LIMITS[k]})`;
+  }
+  if (i.commits !== undefined && (!Array.isArray(i.commits) || i.commits.length > LIMITS.commits)) return "invalid commits";
+  const str = (v: unknown) => typeof v === "string";
+  const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  for (const d of i.documents as Record<string, unknown>[]) {
+    if (!d || !str(d.key) || !str(d.path) || !str(d.title) || !num(d.tokens) || !num(d.bytes) || !str(d.content)) return "invalid document";
+  }
+  for (const o of i.items as Record<string, unknown>[]) {
+    if (!o || !str(o.key) || !str(o.type) || !str(o.title) || !str(o.path) || !num(o.line) || !num(o.endLine)) return "invalid item";
+    if (o.kind !== undefined && o.kind !== null && !(STATUS_KINDS as readonly unknown[]).includes(o.kind)) return "invalid item";
+  }
+  for (const l of i.relations as Record<string, unknown>[]) {
+    if (!l || !str(l.from) || !str(l.to) || !(RELATION_KINDS as readonly unknown[]).includes(l.kind) || !str(l.path) || !num(l.line) || typeof l.resolved !== "boolean") return "invalid relation";
+  }
+  return null;
+}
+
+function fail(status: number, message: string): Response {
+  return Response.json({ error: message }, { status });
+}

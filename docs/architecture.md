@@ -1,0 +1,109 @@
+# Architecture
+
+How Plancia works, for who changes it. The rules that do not change are in [CLAUDE.md](../CLAUDE.md); the reasons behind the choices in [decisions.md](decisions.md).
+
+```
+Claude Code ── works on the files ──▶ local repo ── push ──┐
+     ▲                                                     ▼
+     │ plancia (CLI, hooks)                GitHub: the truth ── at every push ──▶ indexer (GitHub Action)
+     │ same core, local files                                                        │
+                                                                                     ▼
+Web app ◀──────────────── reads: fast, with filters and graph ◀──────────── database: the index
+```
+
+## The schema
+
+Everything specific to a project is in its `.plancia/schema.yaml`, validated by `packages/core/src/schema.ts` (zod; regular expressions are compiled with the `u` flag when possible, so `.` takes a whole emoji). The annotated example is [examples/demo/.plancia/schema.yaml](../examples/demo/.plancia/schema.yaml).
+
+| Key | What |
+|---|---|
+| `project`, `category` | The name, and a free text that groups projects in the overview |
+| `index`, `exclude` | Globs of what is read. Only Markdown is indexed; excluded folders are not even visited |
+| `areas` | Names for parts of the repo ("business", "product"), by glob |
+| `types` | The kinds of items: where they are (`source`) and how to read them (`format`) |
+| `citable_ids` | The regular expression of the IDs that count as a citation when written in the text |
+| `status_words` | The project's own status names: which count as `done`, `in_progress`, `blocked`, `open` |
+| `views` | Screens declared by the project: `kanban`, `roadmap`, `registry` |
+
+Four formats:
+
+| Format | Reads | Example |
+|---|---|---|
+| `lines` | One item per line that matches `pattern`, a regular expression with named groups (`id`, `status`, `title`, any other field). Indented lines below belong to the item | `- [~] **T5 · Align the deck** — owner: Ana · due: 2026-11-26` |
+| `table` | One item per row. `sections` keeps only the tables under those headings and gives their status; `tables`, `title_column`, `status_from` say which tables and columns; the ID is in the first cell or at the start of another | A table of decisions under "Decisions taken" |
+| `file-per-record` | One item per file, fields from the YAML front matter | One file per person |
+| `document` | No items: it only gives the type to the file | Logs |
+
+A type can also declare: `label` and `plural` (its name on screen), `statuses` (from the raw value, like `~`, to the name), `role` (`task`, `decision` or `blocker`: what the screens treat it as, whatever it is called), `registry: true` (people, companies: the ID comes from the title when missing, rows with the same ID in different files are one item, and the title is cited by name in the text).
+
+Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`…) are accepted as they are.
+
+## The index
+
+`buildIndex(source, schema)` in `packages/core/src/build.ts` reads the repo through a `Source` (local disk, memory, a git checkout) and returns the whole index, always from scratch:
+
+- **Documents**: path, area, title, headings, an estimate of the tokens to read it, the content.
+- **Items**: `key` (`<type>:<id>`; `<type>:<path>` for a record without ID; `<type>:<path>#<line>` otherwise, which changes with the file), status, fields, file and lines, the `section` above it, and:
+  - `kind`: what the status means (`done`, `inProgress`, `blocked`, `open`, `todo`), from `status_words` and the built-in English and Italian words. The screens colour and count by `kind`, never by the name;
+  - `home`: the file the item belongs to when it sits elsewhere. A done step moved to an archive, under a heading equal to the title of its phase file, stays in that phase;
+  - `elsewhere`: for a registry item, its rows in the other files.
+- **Relations**, never written by hand: `link` (a Markdown link), `cites` (an ID or a registry name in the text; from the innermost item that contains the line, otherwise from the document), `field` (a front-matter field that points to an item), `contains` (document → item, item → sub-item), `supersedes` (declared in a field, or derived when an ID is repeated). An ID that matches no item, or more than one, becomes `id:<ID>` with `resolved: false`.
+- **Diagnostics**: `broken-link`, `ambiguous-id`, `duplicate-id`, `empty-source`, `source-not-indexed`, `invalid-yaml` (problems); `superseded-id`, `item-without-id`, `registry-merged`, `unresolved-citation` (notes).
+- **Summary**, for the overview of all projects: statuses by type, blockers, deadlines, open decisions.
+- `format`: the version of the index format (`INDEX_FORMAT`). The API refuses a version it does not know.
+
+The same ID twice in the same type and file (a decision taken and then reopened): the row with the most recent date is current if all have one, otherwise the last; the others get the key `<type>:<id>@<path>#<line>` and a derived `supersedes`. Across files it stays ambiguous.
+
+Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links, tables, and the lines with code blocks emptied but line numbers kept), `formats.ts` (the four formats), `conventions.ts` (roles, status kinds, due dates; no Node imports, so client components can use it), `query.ts` (the `field~text` filter of views and of `plancia find`), `summary.ts`, `git.ts` (recent commits), `report.ts` (the text printed by `inspect` and by the Action).
+
+## The Action
+
+`actions/indicizza` is a composite Action. It downloads only `.plancia/`, translates the schema's `index` and `exclude` into a sparse checkout (whole history, no blobs), lists the files with `git ls-files` (so links to files it did not download are not broken), builds the index with core, adds the commits of the last 30 days and sends everything, gzip-compressed, to `POST <url>/api/index` with the workspace token. Problems become annotations on the commit. Without the secrets, or in a template repo, it skips with a notice instead of failing.
+
+`dist/index.mjs` is the esbuild bundle and is committed: GitHub runs it as it is, and CI fails when it is not the one the source builds. The folder keeps its Italian name, and linked repos call it at `@main`, until the first tagged release.
+
+## The database
+
+Supabase, schema only in `supabase/migrations/`. Tables: `workspace` (a repo and a branch), `profile`, `access`, `indexing_token` (the SHA-256 of the token), `indexing` (one row per run, the last 20 kept, with diagnostics, views, labels, roles and summary), `document`, `item`, `relation`, `commit_log` (90 days), `visit`.
+
+- Users read only the workspaces in `access` (row level security through `internal.has_access()`); there is no write policy: only the server writes, with the secret key.
+- `replace_index()` deletes and inserts the index of a workspace in one transaction (commits are added); `verify_token()` gives the workspace of a token.
+- `record_visit()` counts, per user and day, the entries into a workspace and into the overview. `admin usage` reads it: it is the number behind "is it used?".
+- The tests (`apps/web/test/database.test.ts`) run the real migrations on PGlite, starting without privileges on purpose.
+
+## The web app
+
+Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not signed in to `/sign-in` (outside: `/api/index`). `lib/supabase.ts` gives the client with the user's session and `requireSession()`; the secret key is used only in `lib/supabase-service.ts`.
+
+- `/` is the **overview** of all the user's projects, by category, from the summary of the last run and the recent commits; never from the items.
+- `/w/[id]/` are the screens of a project: Today, Work (kanban, with the schema's kanban views as tabs), Roadmap (the `roadmap` view: phases, groups, the radius of a step), Decisions, Registries (one page per `registry` view), Documents (list and reader), Graph, Search, Index (the last run and what to fix), Item (`?k=<key>`, with its radius).
+- Pages read only through `dataSource()` (`lib/data.ts`), which has two implementations with the same shape: Supabase, and a JSON file written by `npm run inspect -- --json` (`PLANCIA_PREVIEW`, never active in production). Pure calculations are in `lib/view.ts`, `work.ts`, `today.ts`, `roadmap.ts`, `registry.ts`, `documents.ts`, `graph.ts`, `overview.ts`, each with its tests.
+- `POST /api/index` is `lib/receive.ts`: token, gzip, a check of the shape and of the format version, then `replace_index()`. The database is behind the `Store` interface, so the tests run it on PGlite.
+
+## The CLI
+
+`packages/cli` is the `plancia` command: the same index, built on the working folder (uncommitted changes included), with no network. `npm run plancia -- <command>` here; `npm run build:cli` bundles it into one file, `dist/plancia.mjs`, which the plugin ships and its hooks call.
+
+| Command | Answers |
+|---|---|
+| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; the notes in the inbox; commits since yesterday |
+| `show <ID \| path>` | An item with its fields, its lines and who cites it; or a document |
+| `radius <ID \| path>` | Everything that cites it, with file and line |
+| `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | A type as a table |
+| `check [--file <path>] [--all]` | Problems and notes of the indexer; exit 1 when there are problems |
+| `map` | The repo with the cost in tokens of every part |
+| `impact <path>` | What an edit to the file touches elsewhere |
+| `hook post-edit` | `impact` as a Claude Code PostToolUse hook: the event on stdin, the answer as JSON |
+
+`impact` compares the file with its last commit: for every item whose status changed, or that disappeared, it lists who cites it outside the file; then the IDs the file cites that match no item, and the file's broken links and duplicate IDs. As a hook it says each thing once per file and state, and nothing when there is nothing to say or the repo has no schema.
+
+**Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.
+
+**Two readers, checked.** The plugin's Python hooks still read the formats with their own copy of the rules. `packages/cli/test/conformance.test.ts` runs both on the demo, and on the repos listed in `PLANCIA_CONFORMANCE_REPOS`, and fails when they do not give the same items.
+
+## Linking a repo
+
+1. `.plancia/schema.yaml` in the repo: try it first with `npm run inspect -- <folder> --schema <file>`, which writes nothing.
+2. `npm run admin -w @plancia/web -- link <name> <owner/repo> <email>` creates the workspace, gives access and prints the two secrets to set (`PLANCIA_URL`, `PLANCIA_TOKEN`). The workspace must exist before the first run.
+3. The workflow of [actions/indicizza/workflow-example.yml](../actions/indicizza/workflow-example.yml) in `.github/workflows/`. While this repo is private, the linked repo's owner must allow it in Settings → Actions → General → Access.
+4. A push, or "Run workflow". To unlink: revoke the token, delete the workspace; the repo stays as it was, apart from the schema and the workflow.

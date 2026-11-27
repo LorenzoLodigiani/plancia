@@ -1,229 +1,231 @@
 import Link from "next/link";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { BarraSegmenti, CifraRiga, Legenda } from "@/components/plancia/oggi";
-import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
-import { PaginaSemplice } from "@/components/plancia/testata-semplice";
-import { fonte, ultimaDi } from "@/lib/dati";
-import { daGuardare, fermo, GIORNI_FERMO, perCategoria, rigaProgetto, SENZA_CATEGORIA, totali, type Progetto, type RigaProgetto, type VoceDaGuardare } from "@/lib/panoramica";
-import { hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
-import { richiediSessione } from "@/lib/supabase";
+import { Empty, PageHeader } from "@/components/plancia/page-shell";
+import { FigureRow, Legend, SegmentBar } from "@/components/plancia/today";
+import { ItemId, StatusBadge } from "@/components/plancia/status";
+import { SimplePage } from "@/components/plancia/simple-header";
+import { isBlocked } from "@/lib/conventions";
+import { dataSource, latestOf } from "@/lib/data";
+import { byCategory, idle, IDLE_DAYS, NO_CATEGORY, projectRow, totals, toWatch, type Project, type ProjectRow, type WatchEntry } from "@/lib/overview";
+import { hrefItem, hrefWorkspace } from "@/lib/paths";
+import { requireSession } from "@/lib/supabase";
+import { recordVisit } from "@/lib/visits";
 import { cn } from "@/lib/utils";
-import { etichettaGiorni, giorniFa } from "@/lib/vista";
+import { daysAgo, daysLabel, TIME_ZONE } from "@/lib/view";
 
-export const metadata = { title: "Progetti · Plancia" };
+export const metadata = { title: "Projects · Plancia" };
 
-const GIORNI_COMMIT = 30;
-const etichetta = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
+const COMMIT_DAYS = 30;
+const label = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
 
-/** Il nome senza la nota tra parentesi in coda ("Officina (anteprima)" → "Officina"). */
-const nomeBreve = (nome: string) => nome.replace(/ \(.*\)$/, "");
+/** The name without the trailing note in parentheses ("Workshop (preview)" → "Workshop"). */
+const shortName = (name: string) => name.replace(/ \(.*\)$/, "");
 
-/** Un numero piccolo con etichetta, acceso solo se serve. */
-function Spia({ valore, nome, tono }: { valore: number; nome: string; tono: "rosso" | "ambra" | "neutro" }) {
-  const acceso = valore > 0 && tono !== "neutro";
+/** A small number with a label, lit only when it matters. */
+function Light({ value, name, tone }: { value: number; name: string; tone: "red" | "amber" | "neutral" }) {
+  const lit = value > 0 && tone !== "neutral";
   return (
     <span
       className={cn(
         "inline-flex h-5 items-center gap-1 rounded-sm px-1.5 font-mono text-[0.68rem] whitespace-nowrap ring-1 ring-inset tabular-nums",
-        !acceso && "text-muted-foreground ring-border",
-        acceso && tono === "rosso" && "text-rose-700 ring-rose-200",
-        acceso && tono === "ambra" && "text-amber-800 ring-amber-200",
+        !lit && "text-muted-foreground ring-border",
+        lit && tone === "red" && "text-rose-700 ring-rose-200",
+        lit && tone === "amber" && "text-amber-800 ring-amber-200",
       )}
     >
-      <span className={cn("font-semibold", valore > 0 && "text-foreground", acceso && "text-inherit")}>{valore}</span>
-      {nome}
+      <span className={cn("font-semibold", value > 0 && "text-foreground", lit && "text-inherit")}>{value}</span>
+      {name}
     </span>
   );
 }
 
-function CardProgetto({ r, oggi }: { r: RigaProgetto; oggi: Date }) {
-  const pct = r.task.totale ? Math.round((r.task.fatta / r.task.totale) * 100) : null;
-  const altro = r.task.totale === 0 ? r.altri[0] : undefined;
-  const conteggio = altro?.conteggio ?? r.task;
-  const attivita = !r.indicizzato
-    ? "non ancora indicizzato"
-    : r.ultimoCommit
-      ? `ultimo commit ${giorniFa(r.ultimoCommit, oggi)} · ${r.commitSettimana} in 7 giorni`
-      : `nessun commit in ${GIORNI_COMMIT} giorni`;
+function ProjectCard({ r, today }: { r: ProjectRow; today: Date }) {
+  const pct = r.tasks.total ? Math.round((r.tasks.done / r.tasks.total) * 100) : null;
+  const other = r.tasks.total === 0 ? r.others[0] : undefined;
+  const count = other?.count ?? r.tasks;
+  const activity = !r.indexed
+    ? "not indexed yet"
+    : r.lastCommit
+      ? `last commit ${daysAgo(r.lastCommit, today)} · ${r.commitsThisWeek} in 7 days`
+      : `no commits in ${COMMIT_DAYS} days`;
   return (
     <Link href={hrefWorkspace(r.ws.id)} className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Card className="h-full gap-4 py-4 transition-colors group-hover:bg-accent/40">
         <CardHeader className="px-4">
-          <CardTitle className="truncate">{nomeBreve(r.ws.nome)}</CardTitle>
+          <CardTitle className="truncate">{shortName(r.ws.name)}</CardTitle>
           <CardDescription className="truncate font-mono text-xs">{r.ws.repo}</CardDescription>
-          {fermo(r, oggi) && r.indicizzato && (
+          {idle(r, today) && r.indexed && (
             <CardAction>
-              <span className={cn(etichetta, "rounded-sm px-1.5 py-0.5 ring-1 ring-border ring-inset")}>fermo</span>
+              <span className={cn(label, "rounded-sm px-1.5 py-0.5 ring-1 ring-border ring-inset")}>idle</span>
             </CardAction>
           )}
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-3 px-4">
-          {r.senzaSintesi ? (
-            <p className="text-xs text-muted-foreground">I numeri arrivano alla prossima indicizzazione (un push sul repo).</p>
-          ) : conteggio.totale > 0 ? (
+          {r.noSummary ? (
+            <p className="text-xs text-muted-foreground">The numbers arrive with the next indexing run (a push to the repo).</p>
+          ) : count.total > 0 ? (
             <div className="grid grid-cols-1 gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
-                <span className={etichetta}>{altro ? altro.tipo : "task"}</span>
+                <span className={label}>{other ? other.type : "tasks"}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  <span className="text-base font-semibold text-foreground">{pct ?? Math.round((conteggio.fatta / conteggio.totale) * 100)}%</span> di {conteggio.totale}
+                  <span className="text-base font-semibold text-foreground">{pct ?? Math.round((count.done / count.total) * 100)}%</span> of {count.total}
                 </span>
               </div>
-              <BarraSegmenti conteggio={conteggio} className="h-2" />
+              <SegmentBar count={count} className="h-2" />
             </div>
           ) : (
-            r.indicizzato && <p className="text-xs text-muted-foreground">Niente con uno stato, per ora.</p>
+            r.indexed && <p className="text-xs text-muted-foreground">Nothing with a status, for now.</p>
           )}
           <div className="flex flex-wrap gap-1.5">
-            <Spia valore={r.blocchi} nome="blocchi" tono="rosso" />
-            <Spia valore={r.scadute} nome="scadute" tono="rosso" />
-            <Spia valore={r.imminenti} nome="in 14 gg" tono="ambra" />
-            <Spia valore={r.decisioni} nome="decisioni" tono="neutro" />
+            <Light value={r.blockers} name="blockers" tone="red" />
+            <Light value={r.overdue} name="overdue" tone="red" />
+            <Light value={r.upcoming} name="in 14 d" tone="amber" />
+            <Light value={r.decisions} name="decisions" tone="neutral" />
           </div>
-          <p className="truncate text-xs text-muted-foreground">{attivita}</p>
+          <p className="truncate text-xs text-muted-foreground">{activity}</p>
         </CardContent>
       </Card>
     </Link>
   );
 }
 
-function RigaDaGuardare({ v }: { v: VoceDaGuardare }) {
-  const tono = v.giorni !== null && v.giorni < 0 ? "text-rose-600" : "text-amber-700";
+function WatchRow({ v }: { v: WatchEntry }) {
+  const tone = v.days !== null && v.days < 0 ? "text-rose-600" : "text-amber-700";
   return (
     <li>
-      <Link href={hrefOggetto(v.ws.id, v.voce.chiave)} className="-mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent/60">
+      <Link href={hrefItem(v.ws.id, v.entry.key)} className="-mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 hover:bg-accent/60">
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <IdOggetto id={v.voce.id} />
-            <span className="truncate text-sm">{v.voce.titolo}</span>
+            <ItemId id={v.entry.id} />
+            <span className="truncate text-sm">{v.entry.title}</span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-            {nomeBreve(v.ws.nome)}
-            {v.voce.owner ? ` · ${v.voce.owner}` : ""}
+            {shortName(v.ws.name)}
+            {v.entry.owner ? ` · ${v.entry.owner}` : ""}
           </span>
         </span>
-        {v.bloccata ? (
-          <BadgeStato stato={v.voce.stato && /bloccat/i.test(v.voce.stato) ? v.voce.stato : "bloccato"} />
+        {v.blocked ? (
+          <StatusBadge status={isBlocked(v.entry) ? v.entry.status : "blocked"} kind="blocked" />
         ) : (
-          v.giorni !== null && <span className={cn("shrink-0 text-xs font-medium tabular-nums", tono)}>{etichettaGiorni(v.giorni)}</span>
+          v.days !== null && <span className={cn("shrink-0 text-xs font-medium tabular-nums", tone)}>{daysLabel(v.days)}</span>
         )}
       </Link>
     </li>
   );
 }
 
-export default async function Panoramica({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
-  const { utente } = await richiediSessione();
-  const sp = await searchParams;
-  const f = await fonte();
-  const oggi = new Date();
-  const lista = await f.workspaces();
-  const progetti: Progetto[] = await Promise.all(
-    lista.map(async (ws) => {
-      const [ultima, commit] = await Promise.all([ultimaDi(ws.id), f.commit(ws.id, new Date(oggi.getTime() - GIORNI_COMMIT * 86_400_000))]);
-      return { ws, ultima, commit };
+export default async function Overview({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
+  const { user } = await requireSession();
+  recordVisit(user.id, null);
+  const query = await searchParams;
+  const src = await dataSource();
+  const today = new Date();
+  const workspaces = await src.workspaces();
+  const projects: Project[] = await Promise.all(
+    workspaces.map(async (ws) => {
+      const [latest, commits] = await Promise.all([latestOf(ws.id), src.commits(ws.id, new Date(today.getTime() - COMMIT_DAYS * 86_400_000))]);
+      return { ws, latest, commits };
     }),
   );
 
-  const tutte = progetti.map((p) => rigaProgetto(p, oggi));
-  const gruppi = perCategoria(tutte);
-  const scelta = sp.categoria && gruppi.some(([c]) => c === sp.categoria) ? sp.categoria : null;
-  const nellaScelta = (categoria: string | null) => !scelta || (categoria ?? SENZA_CATEGORIA) === scelta;
-  const righe = tutte.filter((r) => nellaScelta(r.categoria));
-  const visibili = gruppi.filter(([c]) => !scelta || c === scelta);
-  const t = totali(righe, oggi);
-  const voci = daGuardare(progetti.filter((p) => nellaScelta(p.ultima?.categoria ?? null)), oggi);
-  const dataOggi = oggi.toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Rome" });
+  const all = projects.map((p) => projectRow(p, today));
+  const groups = byCategory(all);
+  const chosen = query.category && groups.some(([c]) => c === query.category) ? query.category : null;
+  const inChosen = (category: string | null) => !chosen || (category ?? NO_CATEGORY) === chosen;
+  const rows = all.filter((r) => inChosen(r.category));
+  const visible = groups.filter(([c]) => !chosen || c === chosen);
+  const t = totals(rows, today);
+  const entries = toWatch(projects.filter((p) => inChosen(p.latest?.category ?? null)), today);
+  const todayText = today.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TIME_ZONE });
 
-  if (lista.length === 0) {
+  if (workspaces.length === 0) {
     return (
-      <PaginaSemplice>
-        <h1 className="text-2xl font-semibold tracking-tight">Progetti</h1>
+      <SimplePage>
+        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
         <Card>
           <CardHeader>
-            <CardTitle>Nessun progetto, per ora</CardTitle>
+            <CardTitle>No projects yet</CardTitle>
             <CardDescription>
-              {utente.amministratore ? (
+              {user.isAdmin ? (
                 <>
-                  Crealo con lo script di amministrazione:{" "}
-                  <code className="rounded bg-muted px-1 py-0.5 text-xs">npm run admin -w @plancia/web -- crea-workspace &lt;nome&gt; &lt;owner/repo&gt;</code>
-                  , poi <code className="rounded bg-muted px-1 py-0.5 text-xs">dai-accesso</code>.
+                  Create one with the admin script:{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 text-xs">npm run admin -w @plancia/web -- link &lt;name&gt; &lt;owner/repo&gt; &lt;email&gt;</code>.
                 </>
               ) : (
-                "Chiedi all'amministratore di darti accesso a un progetto."
+                "Ask the administrator to give you access to a project."
               )}
             </CardDescription>
           </CardHeader>
         </Card>
-      </PaginaSemplice>
+      </SimplePage>
     );
   }
 
-  const filtro = (nome: string, valore: string | null) => (
+  const filter = (name: string, value: string | null) => (
     <Link
-      key={nome}
-      href={valore ? `/?categoria=${encodeURIComponent(valore)}` : "/"}
+      key={name}
+      href={value ? `/?category=${encodeURIComponent(value)}` : "/"}
       className={cn(
         "inline-flex h-7 items-center rounded-sm border px-2.5 font-mono text-[0.7rem] tracking-wider uppercase",
-        scelta === valore ? "border-foreground bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
+        chosen === value ? "border-foreground bg-foreground text-background" : "bg-background text-muted-foreground hover:bg-accent hover:text-foreground",
       )}
     >
-      {nome}
+      {name}
     </Link>
   );
 
   return (
-    <PaginaSemplice larga>
-      <Intestazione
-        sopra={`Ciao ${utente.nome.split(" ")[0]}, ${dataOggi}`}
-        titolo={righe.length === 1 ? "Il tuo progetto" : `I tuoi ${righe.length} progetti`}
-        descrizione="Dove sono, cosa blocca e cosa scade, per tutti i progetti insieme. Clicca un progetto per entrare."
+    <SimplePage wide>
+      <PageHeader
+        above={`Hi ${user.name.split(" ")[0]}, ${todayText}`}
+        title={rows.length === 1 ? "Your project" : `Your ${rows.length} projects`}
+        description="Where they stand, what blocks and what is due, for all projects together. Click a project to enter."
       />
 
-      {gruppi.length > 1 && (
+      {groups.length > 1 && (
         <div className="flex flex-wrap gap-1.5">
-          {filtro("tutti", null)}
-          {gruppi.map(([c]) => filtro(c, c))}
+          {filter("all", null)}
+          {groups.map(([c]) => filter(c, c))}
         </div>
       )}
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Insieme</CardTitle>
+          <CardTitle>Together</CardTitle>
           <CardAction>
-            <Legenda className="justify-end" />
+            <Legend className="justify-end" />
           </CardAction>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-x-8 gap-y-4 px-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="grid grid-cols-1 content-start gap-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className={etichetta}>Task di tutti i progetti</span>
+              <span className={label}>Tasks of all projects</span>
               <span className="text-xs text-muted-foreground tabular-nums">
-                <span className="text-lg font-semibold tracking-tight text-foreground">{t.task.totale ? Math.round((t.task.fatta / t.task.totale) * 100) : 0}%</span> di {t.task.totale}
+                <span className="text-lg font-semibold tracking-tight text-foreground">{t.tasks.total ? Math.round((t.tasks.done / t.tasks.total) * 100) : 0}%</span> of {t.tasks.total}
               </span>
             </div>
-            <BarraSegmenti conteggio={t.task} className="h-2.5" />
+            <SegmentBar count={t.tasks} className="h-2.5" />
             <p className="text-xs text-muted-foreground tabular-nums">
-              {t.task.totale - t.task.fatta} aperte · {t.task.inCorso} in corso
+              {t.tasks.total - t.tasks.done} open · {t.tasks.inProgress} in progress
             </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 border-t sm:grid-cols-3 lg:border-t-0 lg:border-l lg:pl-6">
-            <CifraRiga etichetta="Blocchi" valore={t.blocchi} nota="bloccate e bloccanti" tono="rosso" />
-            <CifraRiga etichetta="Scadute" valore={t.scadute} nota="task aperte" tono="rosso" />
-            <CifraRiga etichetta="In 14 giorni" valore={t.imminenti} nota="in scadenza" />
-            <CifraRiga etichetta="Decisioni" valore={t.decisioni} nota="da prendere" />
-            <CifraRiga etichetta="Fermi" valore={t.fermi} nota={`senza commit da ${GIORNI_FERMO} giorni`} />
+            <FigureRow label="Blockers" value={t.blockers} note="blocked tasks and blockers" tone="red" />
+            <FigureRow label="Overdue" value={t.overdue} note="open tasks" tone="red" />
+            <FigureRow label="In 14 days" value={t.upcoming} note="due" />
+            <FigureRow label="Decisions" value={t.decisions} note="to take" />
+            <FigureRow label="Idle" value={t.idle} note={`no commits for ${IDLE_DAYS} days`} />
           </div>
         </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="grid min-w-0 grid-cols-1 content-start gap-6 lg:col-span-2">
-          {visibili.map(([categoria, lista]) => (
-            <section key={categoria} className="grid grid-cols-1 gap-3">
-              {gruppi.length > 1 && <h2 className={etichetta}>{categoria} · {lista.length}</h2>}
+          {visible.map(([category, list]) => (
+            <section key={category} className="grid grid-cols-1 gap-3">
+              {groups.length > 1 && <h2 className={label}>{category} · {list.length}</h2>}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {lista.map((r) => <CardProgetto key={r.ws.id} r={r} oggi={oggi} />)}
+                {list.map((r) => <ProjectCard key={r.ws.id} r={r} today={today} />)}
               </div>
             </section>
           ))}
@@ -231,19 +233,19 @@ export default async function Panoramica({ searchParams }: { searchParams: Promi
 
         <Card className="min-w-0 content-start">
           <CardHeader>
-            <CardTitle>Da guardare</CardTitle>
-            <CardDescription>Prima cosa blocca, poi le scadenze delle prossime due settimane, già passate comprese.</CardDescription>
+            <CardTitle>To watch</CardTitle>
+            <CardDescription>First what blocks, then the deadlines of the next two weeks, the overdue ones included.</CardDescription>
           </CardHeader>
           <CardContent>
-            {voci.length ? (
-              <ul className="grid grid-cols-1">{voci.slice(0, 20).map((v) => <RigaDaGuardare key={`${v.ws.id}|${v.voce.chiave}`} v={v} />)}</ul>
+            {entries.length ? (
+              <ul className="grid grid-cols-1">{entries.slice(0, 20).map((v) => <WatchRow key={`${v.ws.id}|${v.entry.key}`} v={v} />)}</ul>
             ) : (
-              <Vuoto>Niente bloccato e niente in scadenza.</Vuoto>
+              <Empty>Nothing blocked and nothing due.</Empty>
             )}
-            {voci.length > 20 && <p className="mt-3 text-xs text-muted-foreground">E altre {voci.length - 20}: le trovi nell&apos;Oggi di ogni progetto.</p>}
+            {entries.length > 20 && <p className="mt-3 text-xs text-muted-foreground">And {entries.length - 20} more: you find them in each project&apos;s Today.</p>}
           </CardContent>
         </Card>
       </div>
-    </PaginaSemplice>
+    </SimplePage>
   );
 }

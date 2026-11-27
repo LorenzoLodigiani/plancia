@@ -1,0 +1,232 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { buildIndex, parseSchema, pruner, resolveLink, type Index } from "../src/index.ts";
+import { localSource } from "../src/local-source.ts";
+
+const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
+
+let ix: Index;
+beforeAll(async () => {
+  const schema = parseSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
+  ix = await buildIndex(localSource(DEMO, pruner(schema)), schema);
+});
+
+const item = (key: string) => ix.items.find((o) => o.key === key);
+const relations = (kind: string, from?: string) => ix.relations.filter((l) => l.kind === kind && (!from || l.from === from));
+const diagnostics = (code: string) => ix.diagnostics.filter((d) => d.code === code);
+
+describe("documents", () => {
+  it("indexes the declared Markdown files and skips the excluded ones", () => {
+    const paths = ix.documents.map((d) => d.path);
+    expect(paths).toContain("work/todo.md");
+    expect(paths).not.toContain("archive/plan-2025.md");
+  });
+
+  it("gives area and document type", () => {
+    const log = ix.documents.find((d) => d.path === "log/2026-11-10.md")!;
+    expect(log.type).toBe("log");
+    expect(ix.documents.find((d) => d.path === "work/todo.md")!.area).toBe("work");
+  });
+});
+
+describe("lines format", () => {
+  it("reads status, title and fields from the pattern", () => {
+    expect(item("task:T1")).toMatchObject({
+      status: "in progress",
+      title: "Buy the van",
+      fields: { owner: "Marta", due: "2026-12-01" },
+      line: 7,
+      endLine: 9, // the sub-items belong to the task
+    });
+    expect(item("task:T2")!.status).toBe("to do"); // "[ ]": the space is a status
+  });
+
+  it("gives a positional key to lines without ID and reports it", () => {
+    expect(item("product-step:product/phase-1.md#9")!.title).toBe("Price page, after D1");
+    expect(diagnostics("item-without-id")[0]!.message).toBe("product-step: 7 items out of 10 without ID");
+  });
+
+  it("gives every line its section: the nearest heading or bold paragraph", () => {
+    expect(item("product-step:1.1")!.section).toBe("Steps");
+    expect(item("product-step:2.1")!.section).toBe("Van");
+    expect(item("product-step:product/phase-2.md#14")).toMatchObject({ title: "Neighbourhood calendar, after T1", section: "Routes" });
+    expect(item("decision:D2")!.section).toBe("Decisions taken");
+  });
+
+  it("carries the labels of the types and the views of the schema", () => {
+    expect(ix.labels["product-step"]).toEqual({ singular: "Product step", plural: "Product step" });
+    expect(ix.labels["decision"]).toBeUndefined();
+    expect(ix.views.find((v) => v.type === "roadmap")).toMatchObject({ name: "Product roadmap", of: ["product-step"] });
+  });
+
+  it("nests indented lines under the line that contains them", () => {
+    const children = relations("contains", "product-step:1.2").map((l) => l.to);
+    expect(children).toEqual(["product-step:product/phase-1.md#7", "product-step:product/phase-1.md#8"]);
+  });
+});
+
+describe("table format", () => {
+  it("reads only the declared sections, with the section's status", () => {
+    const decisions = ix.items.filter((o) => o.type === "decision" && o.path === "work/decisions.md");
+    expect(decisions.map((d) => [d.id, d.status])).toEqual([
+      ["D1", "taken"],
+      ["D2", "taken"],
+      ["D5", "taken"],
+      ["D3", "open"],
+      ["D5", "open"],
+    ]);
+    expect(item("decision:D2")!.title).toBe("Van for home pick-up, by December");
+  });
+
+  it("turns the Supersedes column into a relation, without also counting it as a citation", () => {
+    expect(relations("supersedes", "decision:D2")).toMatchObject([{ to: "decision:D4", resolved: true }]);
+    expect(relations("cites", "decision:D2").filter((l) => l.to === "decision:D4")).toHaveLength(0);
+  });
+});
+
+describe("ID repeated in the same file", () => {
+  it("the reopened row is the current one and supersedes the taken one", () => {
+    expect(item("decision:D5")).toMatchObject({ status: "open", line: 16 });
+    expect(item("decision:D5@work/decisions.md#9")).toMatchObject({ id: "D5", status: "taken" });
+    expect(relations("supersedes", "decision:D5").map((l) => l.to)).toEqual(["decision:D5@work/decisions.md#9"]);
+  });
+
+  it("citations of the ID go to the current row, without ambiguity", () => {
+    expect(relations("cites", "doc:log/2026-11-10.md").find((l) => l.to.startsWith("decision:D5"))).toMatchObject({
+      to: "decision:D5",
+      resolved: true,
+    });
+    expect(diagnostics("superseded-id").map((d) => d.message)).toEqual(["D5: line 16 is current, superseded lines 9"]);
+    expect(diagnostics("ambiguous-id").map((d) => d.message.split(" ")[0])).toEqual(["D1"]);
+  });
+});
+
+describe("file-per-record format", () => {
+  it("reads the fields from the YAML front matter and uses the file as key", () => {
+    expect(item("person:people/tyre-co.md")).toMatchObject({
+      title: "Tyre Co",
+      fields: { roles: ["supplier"], stage: "first contact" },
+    });
+  });
+
+  it("creates field relations to the items it points to", () => {
+    expect(relations("field", "person:people/marta-rossi.md").map((l) => l.to)).toEqual(["task:T1", "task:T3"]);
+  });
+});
+
+describe("citations", () => {
+  it("attributes the citation to the item that contains the line", () => {
+    expect(relations("cites", "task:T3").map((l) => l.to).sort()).toEqual(["decision:D3", "task:T1"]);
+    expect(relations("cites", "doc:work/todo.md").map((l) => l.to)).toEqual(["task:T4"]);
+  });
+
+  it("does not cite inside code blocks, nor the item itself", () => {
+    expect(ix.relations.some((l) => l.to.endsWith("T9"))).toBe(false);
+    expect(ix.relations.some((l) => l.kind === "cites" && l.from === l.to)).toBe(false);
+  });
+
+  it("does not resolve an ID that belongs to more than one item, and reports it", () => {
+    expect(relations("cites").find((l) => l.to === "id:D1")).toMatchObject({ resolved: false });
+    expect(diagnostics("ambiguous-id")).toHaveLength(1);
+    expect(diagnostics("duplicate-id")).toHaveLength(1);
+  });
+});
+
+describe("links", () => {
+  it("links files and reports only the links that are really broken", () => {
+    expect(relations("link", "doc:README.md").map((l) => l.to)).toEqual(["doc:work/todo.md", "doc:work/decisions.md"]);
+    expect(diagnostics("broken-link").map((d) => d.message)).toEqual(["work/price-list.md does not exist"]);
+  });
+
+  it("resolves relative and absolute paths, ignores external links and anchors", () => {
+    expect(resolveLink("a/b.md", "../c.md#sec")).toBe("c.md");
+    expect(resolveLink("a/b.md", "/docs/x%20y.md")).toBe("docs/x y.md");
+    expect(resolveLink("a/b.md", "https://example.com")).toBeNull();
+    expect(resolveLink("a/b.md", "#anchor")).toBeNull();
+    expect(resolveLink("b.md", "../outside.md")).toBeNull();
+  });
+});
+
+describe("registries", () => {
+  it("gives the ID from the title, but not to two rows with the same title in the same file", () => {
+    expect(item("contact:paolo-neri")).toMatchObject({ id: "paolo-neri", title: "Paolo Neri", fields: { category: "customer" } });
+    const toFind = ix.items.filter((o) => o.type === "contact" && o.title === "To find");
+    expect(toFind.map((o) => [o.id, o.key])).toEqual([
+      [null, "contact:contacts/people.md#8"],
+      [null, "contact:contacts/people.md#9"],
+    ]);
+  });
+
+  it("reads only the declared tables and the status from the given column", () => {
+    expect(ix.items.filter((o) => o.type === "customer").map((o) => [o.key, o.status])).toEqual([
+      ["customer:central-cafe", "quote"],
+      ["customer:verdi-middle-school", "contact"],
+    ]);
+  });
+
+  it("merges the rows of the same item across files: the first source wins, each row keeps its fields", () => {
+    const g = item("contact:giulia-bianchi-fast-pedals")!;
+    expect(g).toMatchObject({ path: "contacts/people.md", status: "contact", fields: { category: "partner", next_step: "Introduced by Paolo Neri" } });
+    expect(g.fields["type"]).toBeUndefined();
+    expect(g.elsewhere).toEqual([expect.objectContaining({ path: "contacts/sponsors.md", line: 5, fields: expect.objectContaining({ type: "sponsor" }) })]);
+    expect(ix.items.filter((o) => o.title.startsWith("Giulia"))).toHaveLength(1);
+    expect(diagnostics("registry-merged")).toHaveLength(1);
+    expect(relations("contains").some((l) => l.from === "doc:contacts/sponsors.md" && l.to === g.key)).toBe(true);
+    // Citations in the row of the other file start from the merged item.
+    expect(relations("cites", g.key).map((l) => l.to)).toContain("task:T3");
+  });
+
+  it("recognises names in the text, also without the parenthesis, and links registries together", () => {
+    const from = (to: string) => relations("cites").filter((l) => l.to === to).map((l) => l.from);
+    expect(from("contact:paolo-neri")).toEqual(expect.arrayContaining(["customer:central-cafe", "contact:giulia-bianchi-fast-pedals", "doc:log/2026-11-10.md"]));
+    expect(from("customer:central-cafe")).toEqual(expect.arrayContaining(["contact:paolo-neri", "doc:log/2026-11-10.md"]));
+    // The "Notes from visits" table is not a registry, but the name cited there leads to the customer.
+    expect(relations("cites").some((l) => l.to === "customer:central-cafe" && l.line === 23)).toBe(true);
+    expect(relations("cites").every((l) => l.from !== l.to)).toBe(true);
+  });
+
+  it("carries registry views with fields and filters", () => {
+    expect(ix.views.filter((v) => v.type === "registry")).toEqual([
+      expect.objectContaining({ name: "Contacts", of: ["contact"], filters: ["category", "stage"] }),
+      expect.objectContaining({ name: "Customers", of: ["customer"], fields: ["sector", "contact_person", "via", "next_step"] }),
+    ]);
+  });
+});
+
+describe("status kinds", () => {
+  it("gives every item with a status its kind, from the built-in words", () => {
+    expect(item("task:T1")!.kind).toBe("inProgress");
+    expect(ix.items.filter((o) => o.type === "task" && o.status === "done").every((o) => o.kind === "done")).toBe(true);
+  });
+
+  it("uses the project's own words from status_words", () => {
+    expect(item("customer:central-cafe")).toMatchObject({ status: "quote", kind: "inProgress" });
+    // "contact" is in no list: it stays "to do".
+    expect(item("customer:verdi-middle-school")!.kind).toBe("todo");
+  });
+
+  it("leaves items without a status without a kind", () => {
+    expect(ix.items.filter((o) => o.status === null).every((o) => o.kind === undefined)).toBe(true);
+  });
+});
+
+describe("unresolved citations", () => {
+  it("reports an ID cited in the text that matches no item, once per ID", () => {
+    const list = diagnostics("unresolved-citation");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ level: "info", path: "log/2026-11-10.md" });
+    expect(list[0]!.message).toContain("T15");
+  });
+
+  it("does not repeat the ambiguous IDs, which have their own diagnostic", () => {
+    expect(diagnostics("unresolved-citation").some((d) => d.message.startsWith("D1 "))).toBe(false);
+  });
+});
+
+describe("format", () => {
+  it("stamps the index with the format version", () => {
+    expect(ix.format).toBe(1);
+  });
+});

@@ -3,21 +3,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { PGlite } from "@electric-sql/pglite";
-import { costruisciIndice, leggiSchema, potatura, type Indice } from "@plancia/core";
-import { sorgenteLocale } from "@plancia/core/locale";
+import { buildIndex, parseSchema, pruner, type Index } from "@plancia/core";
+import { localSource } from "@plancia/core/local";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { hashToken, riceviIndice, type Archivio } from "../lib/ricezione";
+import { hashToken, receiveIndex, type Store } from "../lib/receive";
 
 /**
- * La migrazione vera, su Postgres in WebAssembly. Di Supabase si simula solo il minimo:
- * i ruoli anon/authenticated/service_role, auth.users e auth.uid().
+ * The real migrations, on Postgres in WebAssembly. Of Supabase only the minimum is simulated:
+ * the anon/authenticated/service_role roles, auth.users and auth.uid().
  */
 
-const QUI = path.dirname(fileURLToPath(import.meta.url));
-const MIGRAZIONI = path.resolve(QUI, "../../../supabase/migrations");
-const DEMO = path.resolve(QUI, "../../../examples/demo");
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = path.resolve(HERE, "../../../supabase/migrations");
+const DEMO = path.resolve(HERE, "../../../examples/demo");
 
-const FINTO_SUPABASE = `
+const FAKE_SUPABASE = `
   create role anon nologin;
   create role authenticated nologin;
   create role service_role nologin bypassrls;
@@ -28,22 +28,21 @@ const FINTO_SUPABASE = `
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
 `;
-// Come i progetti Supabase nuovi: l'uso dello schema sì, nessun privilegio sulle tabelle.
-// I grant devono venire dalle migrazioni.
-const PRIVILEGI = `grant usage on schema public to anon, authenticated, service_role;`;
+// Like new Supabase projects: usage of the schema, no privileges on the tables. Grants must come from the migrations.
+const PRIVILEGES = `grant usage on schema public to anon, authenticated, service_role;`;
 
-const UTENTE_A = "00000000-0000-0000-0000-00000000000a";
-const UTENTE_B = "00000000-0000-0000-0000-00000000000b";
+const USER_A = "00000000-0000-0000-0000-00000000000a";
+const USER_B = "00000000-0000-0000-0000-00000000000b";
 
 let db: PGlite;
-let indice: Indice;
+let index: Index;
 let ws1: string;
 let ws2: string;
 
-/** Esegue come un ruolo (e un utente), poi torna superutente. */
-async function come<T>(ruolo: string, utente: string | null, fn: () => Promise<T>): Promise<T> {
-  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [utente ?? ""]);
-  await db.exec(`set role ${ruolo}`);
+/** Runs as a role (and a user), then goes back to superuser. */
+async function as<T>(role: string, user: string | null, fn: () => Promise<T>): Promise<T> {
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [user ?? ""]);
+  await db.exec(`set role ${role}`);
   try {
     return await fn();
   } finally {
@@ -51,181 +50,239 @@ async function come<T>(ruolo: string, utente: string | null, fn: () => Promise<T
   }
 }
 
-const archivioPglite: Archivio = {
-  verificaToken: (hash) =>
-    come("service_role", null, async () => (await db.query<{ ws: string | null }>("select public.verifica_token($1) as ws", [hash])).rows[0]!.ws),
-  sostituisciIndice: (workspace, ix, commit, durata) =>
-    come("service_role", null, async () => {
-      const r = await db.query<{ id: number }>("select public.sostituisci_indice($1, $2, $3, $4) as id", [workspace, JSON.stringify(ix), commit, durata]);
+const pgliteStore: Store = {
+  verifyToken: (hash) =>
+    as("service_role", null, async () => (await db.query<{ ws: string | null }>("select public.verify_token($1) as ws", [hash])).rows[0]!.ws),
+  replaceIndex: (workspace, ix, commit, duration) =>
+    as("service_role", null, async () => {
+      const r = await db.query<{ id: number }>("select public.replace_index($1, $2, $3, $4) as id", [workspace, JSON.stringify(ix), commit, duration]);
       return Number(r.rows[0]!.id);
     }),
 };
 
-const conta = async (tabella: string, ws: string) =>
-  Number((await db.query<{ n: number }>(`select count(*)::int as n from public.${tabella} where workspace_id = $1`, [ws])).rows[0]!.n);
+const count = async (table: string, ws: string) =>
+  Number((await db.query<{ n: number }>(`select count(*)::int as n from public.${table} where workspace_id = $1`, [ws])).rows[0]!.n);
 
 beforeAll(async () => {
   db = new PGlite();
-  await db.exec(FINTO_SUPABASE);
-  await db.exec(PRIVILEGI);
-  for (const f of (await readdir(MIGRAZIONI)).filter((f) => f.endsWith(".sql")).sort()) {
-    await db.exec(await readFile(path.join(MIGRAZIONI, f), "utf8"));
+  await db.exec(FAKE_SUPABASE);
+  await db.exec(PRIVILEGES);
+  for (const f of (await readdir(MIGRATIONS)).filter((f) => f.endsWith(".sql")).sort()) {
+    await db.exec(await readFile(path.join(MIGRATIONS, f), "utf8"));
   }
 
-  const schema = leggiSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
-  indice = await costruisciIndice(sorgenteLocale(DEMO, potatura(schema)), schema);
+  const schema = parseSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
+  index = await buildIndex(localSource(DEMO, pruner(schema)), schema);
 }, 30_000);
 
 beforeEach(async () => {
   await db.exec("truncate public.workspace, auth.users cascade");
-  await db.query("insert into auth.users (id, email) values ($1, 'a@esempio.it'), ($2, 'b@esempio.it')", [UTENTE_A, UTENTE_B]);
-  const r = await db.query<{ id: string }>(
-    "insert into public.workspace (nome, repo) values ('Uno', 'esempio/uno'), ('Due', 'esempio/due') returning id",
-  );
+  await db.query("insert into auth.users (id, email) values ($1, 'a@example.com'), ($2, 'b@example.com')", [USER_A, USER_B]);
+  const r = await db.query<{ id: string }>("insert into public.workspace (name, repo) values ('One', 'example/one'), ('Two', 'example/two') returning id");
   [ws1, ws2] = r.rows.map((x) => x.id) as [string, string];
-  await db.query("insert into public.accesso (workspace_id, utente_id) values ($1, $2)", [ws1, UTENTE_A]);
-  await db.query("insert into public.token_indicizzazione (workspace_id, hash) values ($1, $2)", [ws1, hashToken("plc_buono")]);
-  await db.query("insert into public.token_indicizzazione (workspace_id, hash, revocato_il) values ($1, $2, now())", [ws1, hashToken("plc_revocato")]);
+  await db.query("insert into public.access (workspace_id, user_id) values ($1, $2)", [ws1, USER_A]);
+  await db.query("insert into public.indexing_token (workspace_id, hash) values ($1, $2)", [ws1, hashToken("plc_good")]);
+  await db.query("insert into public.indexing_token (workspace_id, hash, revoked_at) values ($1, $2, now())", [ws1, hashToken("plc_revoked")]);
 });
 
-const invia = (corpo: unknown, token?: string, gzip = true) =>
-  riceviIndice(
-    new Request("http://localhost/api/indice", {
+const send = (body: unknown, token?: string, gzip = true) =>
+  receiveIndex(
+    new Request("http://localhost/api/index", {
       method: "POST",
       headers: token ? { authorization: `Bearer ${token}` } : {},
-      body: gzip ? gzipSync(JSON.stringify(corpo)) : JSON.stringify(corpo),
+      body: gzip ? gzipSync(JSON.stringify(body)) : JSON.stringify(body),
     }),
-    archivioPglite,
+    pgliteStore,
   );
 
-describe("ricezione dell'indice", () => {
-  it("salva l'indice compresso del workspace del token", async () => {
-    const r = await invia({ indice, commit: "abc123", durataMs: 42 }, "plc_buono");
+describe("receiving the index", () => {
+  it("saves the compressed index of the token's workspace", async () => {
+    const r = await send({ index, commit: "abc123", durationMs: 42 }, "plc_good");
     expect(r.status).toBe(200);
-    expect(await r.json()).toMatchObject({ documenti: indice.documenti.length, oggetti: indice.oggetti.length, legami: indice.legami.length });
-    expect(await conta("documento", ws1)).toBe(indice.documenti.length);
-    expect(await conta("oggetto", ws1)).toBe(indice.oggetti.length);
-    expect(await conta("legame", ws1)).toBe(indice.legami.length);
-    expect(await conta("documento", ws2)).toBe(0);
+    expect(await r.json()).toMatchObject({ documents: index.documents.length, items: index.items.length, relations: index.relations.length });
+    expect(await count("document", ws1)).toBe(index.documents.length);
+    expect(await count("item", ws1)).toBe(index.items.length);
+    expect(await count("relation", ws1)).toBe(index.relations.length);
+    expect(await count("document", ws2)).toBe(0);
 
-    const ix = await db.query<{ commit_sha: string; durata_ms: number }>("select commit_sha, durata_ms from public.indicizzazione");
-    expect(ix.rows).toEqual([{ commit_sha: "abc123", durata_ms: 42 }]);
-    const t = await db.query("select 1 from public.token_indicizzazione where usato_il is not null");
+    const ix = await db.query<{ commit_sha: string; duration_ms: number }>("select commit_sha, duration_ms from public.indexing");
+    expect(ix.rows).toEqual([{ commit_sha: "abc123", duration_ms: 42 }]);
+    const t = await db.query("select 1 from public.indexing_token where used_at is not null");
     expect(t.rows).toHaveLength(1);
   });
 
-  it("sostituisce l'indice invece di aggiungerlo", async () => {
-    await invia({ indice }, "plc_buono");
-    const ridotto: Indice = { ...indice, documenti: indice.documenti.slice(0, 2), oggetti: [], legami: [] };
-    expect((await invia({ indice: ridotto }, "plc_buono", false)).status).toBe(200);
-    expect(await conta("documento", ws1)).toBe(2);
-    expect(await conta("oggetto", ws1)).toBe(0);
-    expect(await conta("indicizzazione", ws1)).toBe(2);
+  it("replaces the index instead of adding to it", async () => {
+    await send({ index }, "plc_good");
+    const smaller: Index = { ...index, documents: index.documents.slice(0, 2), items: [], relations: [] };
+    expect((await send({ index: smaller }, "plc_good", false)).status).toBe(200);
+    expect(await count("document", ws1)).toBe(2);
+    expect(await count("item", ws1)).toBe(0);
+    expect(await count("indexing", ws1)).toBe(2);
   });
 
-  it("conserva i campi degli oggetti", async () => {
-    await invia({ indice }, "plc_buono");
-    const r = await db.query<{ stato: string; campi: Record<string, string>; riga_fine: number }>(
-      "select stato, campi, riga_fine from public.oggetto where workspace_id = $1 and chiave = 'task:T1'",
+  it("keeps only the last 20 indexing runs of a workspace", async () => {
+    const tiny: Index = { ...index, documents: [], items: [], relations: [] };
+    for (let i = 0; i < 23; i++) await pgliteStore.replaceIndex(ws1, tiny, `c${i}`, null);
+    expect(await count("indexing", ws1)).toBe(20);
+    const latest = await db.query<{ commit_sha: string }>("select commit_sha from public.indexing where workspace_id = $1 order by id desc limit 1", [ws1]);
+    expect(latest.rows[0]!.commit_sha).toBe("c22");
+  });
+
+  it("keeps the items' fields", async () => {
+    await send({ index }, "plc_good");
+    const r = await db.query<{ status: string; fields: Record<string, string>; end_line: number }>(
+      "select status, fields, end_line from public.item where workspace_id = $1 and key = 'task:T1'",
       [ws1],
     );
-    expect(r.rows[0]).toMatchObject({ stato: "in corso", campi: { owner: "Marta" }, riga_fine: 9 });
+    expect(r.rows[0]).toMatchObject({ status: "in progress", fields: { owner: "Marta" }, end_line: 9 });
   });
 
-  it("rifiuta token mancanti, sbagliati o revocati, e corpi non validi", async () => {
-    expect((await invia({ indice })).status).toBe(401);
-    expect((await invia({ indice }, "plc_sbagliato")).status).toBe(401);
-    expect((await invia({ indice }, "plc_revocato")).status).toBe(401);
-    expect((await invia({ indice: { documenti: [] } }, "plc_buono")).status).toBe(400);
-    expect(await conta("indicizzazione", ws1)).toBe(0);
+  it("refuses missing, wrong or revoked tokens, and invalid bodies, without leaking details", async () => {
+    expect((await send({ index })).status).toBe(401);
+    expect((await send({ index }, "plc_wrong")).status).toBe(401);
+    expect((await send({ index }, "plc_revoked")).status).toBe(401);
+    expect((await send({ index: { documents: [] } }, "plc_good")).status).toBe(400);
+    const badItem = await send({ index: { ...index, items: [{ key: "x" }] } }, "plc_good");
+    expect([badItem.status, await badItem.json()]).toEqual([400, { error: "invalid item" }]);
+    const badKind = await send({ index: { ...index, relations: [{ ...index.relations[0], kind: "drop table" }] } }, "plc_good");
+    expect(badKind.status).toBe(400);
+    expect(await count("indexing", ws1)).toBe(0);
   });
 });
 
-describe("commit e viste", () => {
-  const recente = new Date(Date.now() - 3_600_000).toISOString();
-  const vecchio = new Date(Date.now() - 120 * 86_400_000).toISOString();
-  // Una funzione: l'indice si carica in beforeAll, dopo che il describe è stato letto.
-  const conCommit = (): Indice => ({
-    ...indice,
-    commit: [
-      { sha: "a".repeat(40), autore: "Marta Rossi", data: recente, messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] },
-      { sha: "b".repeat(40), autore: "Luca", data: vecchio, messaggio: "Vecchio", file: [] },
+describe("commits and views", () => {
+  const recent = new Date(Date.now() - 3_600_000).toISOString();
+  const old = new Date(Date.now() - 120 * 86_400_000).toISOString();
+  // A function: the index is loaded in beforeAll, after the describe has been read.
+  const withCommits = (): Index => ({
+    ...index,
+    commits: [
+      { sha: "a".repeat(40), author: "Marta Rossi", date: recent, message: "Van: quotes", files: ["work/todo.md"] },
+      { sha: "b".repeat(40), author: "Luca", date: old, message: "Old", files: [] },
     ],
   });
 
-  it("tiene i commit degli ultimi 90 giorni, senza doppioni, e salva viste, etichette e sezioni", async () => {
-    await invia({ indice: conCommit() }, "plc_buono");
-    await invia({ indice: conCommit() }, "plc_buono");
-    const c = await db.query<{ messaggio: string; file: string[] }>("select messaggio, file from public.commit where workspace_id = $1", [ws1]);
-    expect(c.rows).toEqual([{ messaggio: "Furgone: preventivi", file: ["lavoro/todo.md"] }]);
-    const v = await db.query<{ viste: unknown[] }>("select viste from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
-    expect(v.rows[0]!.viste).toEqual(indice.viste);
-    expect(indice.viste.map((x) => x.nome)).toEqual(["Fornitori", "Lavoro", "Roadmap prodotto", "Contatti", "Clienti"]);
-    const e = await db.query<{ etichette: unknown }>("select etichette from public.indicizzazione where workspace_id = $1 order by id desc limit 1", [ws1]);
-    expect(e.rows[0]!.etichette).toEqual(indice.etichette);
-    const s = await db.query<{ sezione: string | null }>("select sezione from public.oggetto where workspace_id = $1 and chiave = 'fase-prodotto:2.1'", [ws1]);
-    expect(s.rows[0]!.sezione).toBe("Furgone");
-    const a = await db.query<{ altrove: { percorso: string }[] }>("select altrove from public.oggetto where workspace_id = $1 and chiave = 'contatto:giulia-bianchi-pedali-veloci'", [ws1]);
-    expect(a.rows[0]!.altrove.map((x) => x.percorso)).toEqual(["contatti/sponsor.md"]);
+  it("keeps the commits of the last 90 days, without duplicates, and saves views, labels and sections", async () => {
+    await send({ index: withCommits() }, "plc_good");
+    await send({ index: withCommits() }, "plc_good");
+    const c = await db.query<{ message: string; files: string[] }>("select message, files from public.commit_log where workspace_id = $1", [ws1]);
+    expect(c.rows).toEqual([{ message: "Van: quotes", files: ["work/todo.md"] }]);
+    const v = await db.query<{ views: unknown[] }>("select views from public.indexing where workspace_id = $1 order by id desc limit 1", [ws1]);
+    expect(v.rows[0]!.views).toEqual(index.views);
+    expect(index.views.map((x) => x.name)).toEqual(["Suppliers", "Work", "Product roadmap", "Contacts", "Customers"]);
+    const e = await db.query<{ labels: unknown }>("select labels from public.indexing where workspace_id = $1 order by id desc limit 1", [ws1]);
+    expect(e.rows[0]!.labels).toEqual(index.labels);
+    const s = await db.query<{ section: string | null }>("select section from public.item where workspace_id = $1 and key = 'product-step:2.1'", [ws1]);
+    expect(s.rows[0]!.section).toBe("Van");
+    const a = await db.query<{ elsewhere: { path: string }[] }>("select elsewhere from public.item where workspace_id = $1 and key = 'contact:giulia-bianchi-fast-pedals'", [ws1]);
+    expect(a.rows[0]!.elsewhere.map((x) => x.path)).toEqual(["contacts/sponsors.md"]);
   });
 
-  it("salva categoria, ruoli e sintesi per la panoramica", async () => {
-    await invia({ indice }, "plc_buono");
-    const r = await db.query<{ categoria: string | null; ruoli: unknown; sintesi: { blocchi: unknown[] } | null }>(
-      "select categoria, ruoli, sintesi from public.indicizzazione where workspace_id = $1 order by id desc limit 1",
+  it("saves category, roles and summary for the overview", async () => {
+    await send({ index }, "plc_good");
+    const r = await db.query<{ category: string | null; roles: unknown; summary: unknown }>(
+      "select category, roles, summary from public.indexing where workspace_id = $1 order by id desc limit 1",
       [ws1],
     );
-    expect(r.rows[0]).toEqual({ categoria: "business", ruoli: indice.ruoli, sintesi: indice.sintesi });
+    expect(r.rows[0]).toEqual({ category: "business", roles: index.roles, summary: index.summary });
   });
 
-  it("un indice senza sintesi (Action vecchia) si salva lo stesso", async () => {
-    const { sintesi: _s, categoria: _c, ruoli: _r, ...vecchio } = indice;
-    await invia({ indice: vecchio }, "plc_buono");
-    const r = await db.query<{ categoria: string | null; ruoli: unknown; sintesi: unknown }>(
-      "select categoria, ruoli, sintesi from public.indicizzazione where workspace_id = $1 order by id desc limit 1",
+  it("an index without summary is saved all the same", async () => {
+    const { summary: _s, category: _c, roles: _r, ...bare } = index;
+    await send({ index: bare }, "plc_good");
+    const r = await db.query<{ category: string | null; roles: unknown; summary: unknown }>(
+      "select category, roles, summary from public.indexing where workspace_id = $1 order by id desc limit 1",
       [ws1],
     );
-    expect(r.rows[0]).toEqual({ categoria: null, ruoli: {}, sintesi: null });
+    expect(r.rows[0]).toEqual({ category: null, roles: {}, summary: null });
   });
 
-  it("i commit si leggono solo con l'accesso al workspace", async () => {
-    await invia({ indice: conCommit() }, "plc_buono");
-    const a = await come("authenticated", UTENTE_A, async () => (await db.query("select 1 from public.commit")).rows.length);
-    const b = await come("authenticated", UTENTE_B, async () => (await db.query("select 1 from public.commit")).rows.length);
+  it("commits are readable only with access to the workspace", async () => {
+    await send({ index: withCommits() }, "plc_good");
+    const a = await as("authenticated", USER_A, async () => (await db.query("select 1 from public.commit_log")).rows.length);
+    const b = await as("authenticated", USER_B, async () => (await db.query("select 1 from public.commit_log")).rows.length);
     expect([a, b]).toEqual([1, 0]);
   });
 });
 
-describe("accesso per workspace (RLS)", () => {
+describe("access per workspace (RLS)", () => {
   beforeEach(async () => {
-    await invia({ indice }, "plc_buono");
-    await archivioPglite.sostituisciIndice(ws2, indice, null, null);
+    await send({ index }, "plc_good");
+    await pgliteStore.replaceIndex(ws2, index, null, null);
   });
 
-  it("un utente legge solo i workspace a cui ha accesso", async () => {
-    const visti = await come("authenticated", UTENTE_A, async () => ({
-      workspace: (await db.query<{ nome: string }>("select nome from public.workspace")).rows.map((r) => r.nome),
-      documenti: new Set((await db.query<{ workspace_id: string }>("select workspace_id from public.documento")).rows.map((r) => r.workspace_id)),
+  it("a user reads only the workspaces they have access to", async () => {
+    const seen = await as("authenticated", USER_A, async () => ({
+      workspaces: (await db.query<{ name: string }>("select name from public.workspace")).rows.map((r) => r.name),
+      documents: new Set((await db.query<{ workspace_id: string }>("select workspace_id from public.document")).rows.map((r) => r.workspace_id)),
     }));
-    expect(visti.workspace).toEqual(["Uno"]);
-    expect([...visti.documenti]).toEqual([ws1]);
+    expect(seen.workspaces).toEqual(["One"]);
+    expect([...seen.documents]).toEqual([ws1]);
   });
 
-  it("chi non ha accessi non vede niente, nemmeno da anonimo", async () => {
-    const b = await come("authenticated", UTENTE_B, async () => (await db.query("select 1 from public.oggetto")).rows.length);
+  it("someone without access sees nothing, nor does an anonymous user", async () => {
+    const b = await as("authenticated", USER_B, async () => (await db.query("select 1 from public.item")).rows.length);
     expect(b).toBe(0);
-    await come("anon", null, async () => {
-      await expect(db.query("select 1 from public.documento")).rejects.toThrow(/permission denied/);
+    await as("anon", null, async () => {
+      await expect(db.query("select 1 from public.document")).rejects.toThrow(/permission denied/);
     });
   });
 
-  it("nessun utente legge i token né scrive nell'indice", async () => {
-    await come("authenticated", UTENTE_A, async () => {
-      await expect(db.query("select 1 from public.token_indicizzazione")).rejects.toThrow(/permission denied/);
-      await expect(db.query("delete from public.documento")).rejects.toThrow(/permission denied/);
-      await expect(db.query("select public.sostituisci_indice($1, '{}'::jsonb)", [ws1])).rejects.toThrow(/permission denied/);
-      await expect(db.query("select public.verifica_token('x')")).rejects.toThrow(/permission denied/);
+  it("no user reads the tokens or writes to the index", async () => {
+    await as("authenticated", USER_A, async () => {
+      await expect(db.query("select 1 from public.indexing_token")).rejects.toThrow(/permission denied/);
+      await expect(db.query("delete from public.document")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.replace_index($1, '{}'::jsonb)", [ws1])).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.verify_token('x')")).rejects.toThrow(/permission denied/);
     });
-    expect(await conta("documento", ws1)).toBe(indice.documenti.length);
+    expect(await count("document", ws1)).toBe(index.documents.length);
+  });
+});
+
+describe("status kinds and index format", () => {
+  it("saves what each status means, as the indexer decided it", async () => {
+    expect((await send({ index }, "plc_good")).status).toBe(200);
+    const rows = (await db.query<{ key: string; kind: string | null }>("select key, kind from public.item where workspace_id = $1", [ws1])).rows;
+    const kind = (key: string) => rows.find((r) => r.key === key)?.kind;
+    expect(kind("task:T1")).toBe("inProgress");
+    // "quote" is one of the project's own words (status_words in the demo schema).
+    expect(kind("customer:central-cafe")).toBe("inProgress");
+    expect(rows.filter((r) => r.kind === null).length).toBeGreaterThan(0);
+  });
+
+  it("refuses an index in a format it does not know, saying why, and accepts one without a format", async () => {
+    const newer = await send({ index: { ...index, format: 99 } }, "plc_good");
+    expect(newer.status).toBe(400);
+    expect(((await newer.json()) as { error: string }).error).toMatch(/format 99 not supported/);
+    const { format: _f, ...older } = index;
+    expect((await send({ index: older }, "plc_good")).status).toBe(200);
+  });
+
+  it("refuses an item with a kind that does not exist", async () => {
+    const items = [{ ...index.items[0]!, kind: "finished" }, ...index.items.slice(1)];
+    expect((await send({ index: { ...index, items } }, "plc_good")).status).toBe(400);
+  });
+});
+
+describe("visits", () => {
+  const visit = (user: string, ws: string | null) => as("service_role", null, () => db.query("select public.record_visit($1, $2)", [user, ws]));
+
+  it("counts one row per user, day and workspace, and the overview apart", async () => {
+    await visit(USER_A, ws1);
+    await visit(USER_A, ws1);
+    await visit(USER_A, null);
+    await visit(USER_A, null);
+    await visit(USER_B, ws1);
+    const rows = (await db.query<{ user_id: string; workspace_id: string | null; views: number }>("select user_id, workspace_id, views from public.visit order by user_id, workspace_id nulls first")).rows;
+    expect(rows).toEqual([
+      { user_id: USER_A, workspace_id: null, views: 2 },
+      { user_id: USER_A, workspace_id: ws1, views: 2 },
+      { user_id: USER_B, workspace_id: ws1, views: 1 },
+    ]);
+  });
+
+  it("no user reads or writes the visits", async () => {
+    await expect(as("authenticated", USER_A, () => db.query("select * from public.visit"))).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", USER_A, () => db.query("select public.record_visit($1, null)", [USER_A]))).rejects.toThrow(/permission denied/);
   });
 });

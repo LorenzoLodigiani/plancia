@@ -1,0 +1,208 @@
+import { field } from "./conventions.ts";
+import { sectionOf, type ParsedMarkdown } from "./markdown.ts";
+import type { Item } from "./model.ts";
+import { compile, type TypeConfig } from "./schema.ts";
+
+/** An item read from a file, before the index gives it its final key. */
+export type ParsedItem = Omit<Item, "key" | "area"> & {
+  /** Indentation of the line (`lines` only): tells which item contains another. */
+  indent: number;
+};
+
+/** Named groups and front-matter fields with a meaning, in English and in Italian (older schemas). */
+const STATUS = ["status", "stato"];
+const TITLE = ["title", "titolo"];
+
+export function readItems(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem[] {
+  switch (cfg.format) {
+    case "lines":
+      return readLines(type, cfg, path, parsed);
+    case "table":
+      return readTables(type, cfg, path, parsed);
+    case "file-per-record":
+      return [readRecord(type, cfg, path, parsed)];
+    case "document":
+      return [];
+  }
+}
+
+// ---------------------------------------------------------------- lines
+
+function readLines(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem[] {
+  const re = compile(cfg.pattern!);
+  const idRe = cfg.id ? compile(cfg.id) : null;
+  const lines = parsed.textLines;
+  const found: ParsedItem[] = [];
+
+  lines.forEach((text, i) => {
+    const m = re.exec(text);
+    if (!m) return;
+    const fields: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(m.groups ?? {})) {
+      if (v === undefined) continue;
+      // The status is kept raw: in `- [ ]` the space is the value "to do".
+      if (STATUS.includes(k)) fields[k] = v;
+      else if (v.trim() !== "") fields[k] = v.trim();
+    }
+    const id = typeof fields["id"] === "string" ? fields["id"] : (idRe?.exec(text)?.[0] ?? null);
+    const title = field(fields, ...TITLE);
+    found.push({
+      type,
+      id,
+      title: typeof title === "string" ? title : text.trim(),
+      status: statusFrom(field(fields, ...STATUS), cfg),
+      fields,
+      path,
+      line: i + 1,
+      endLine: i + 1,
+      section: sectionOf(parsed, i + 1),
+      indent: indentOf(text),
+    });
+  });
+
+  // An item extends over the lines below it (its sub-items) up to the first non-empty line
+  // with equal or smaller indentation, or a heading.
+  for (const o of found) {
+    let end = o.line;
+    for (let j = o.line; j < lines.length; j++) {
+      const l = lines[j] ?? "";
+      if (l.trim() === "") continue;
+      if (indentOf(l) <= o.indent || /^#{1,6}\s/.test(l)) break;
+      end = j + 1;
+    }
+    o.endLine = end;
+  }
+  return found;
+}
+
+function indentOf(line: string): number {
+  const m = /^[ \t]*/.exec(line)?.[0] ?? "";
+  return m.replace(/\t/g, "    ").length;
+}
+
+// ---------------------------------------------------------------- table
+
+function readTables(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem[] {
+  const idRe = cfg.id ? compile(cfg.id) : null;
+  const sections = cfg.sections ? Object.entries(cfg.sections).map(([k, v]) => [normalize(k), v] as const) : null;
+  const titleColumn = cfg.title_column ? fieldKey(cfg.title_column) : null;
+  const statusColumns = cfg.status_from ? [fieldKey(cfg.status_from)] : STATUS;
+  const only = cfg.tables?.map(normalize);
+  const found: ParsedItem[] = [];
+
+  for (const t of parsed.tables) {
+    if (only && !only.some((k) => withoutSymbols(normalize(t.section ?? "")).startsWith(k))) continue;
+    const columns = t.columns.map(fieldKey);
+    // A table without the title column is not of this type (a summary in the same file, for example).
+    if (titleColumn && !columns.includes(titleColumn)) continue;
+    let sectionStatus: string | null = null;
+    if (sections) {
+      const s = withoutSymbols(normalize(t.section ?? ""));
+      const hit = sections.find(([k]) => s.startsWith(k));
+      if (!hit) continue;
+      sectionStatus = hit[1];
+    }
+    for (const r of t.rows) {
+      const fields: Record<string, unknown> = {};
+      columns.forEach((c, i) => {
+        const v = r.cells[i]?.trim();
+        if (c && v) fields[c] = v;
+      });
+      const first = r.cells[0]?.trim() ?? "";
+      const id = idRe ? idOfRow(r.cells, idRe) : null;
+      let title = titleColumn ? fields[titleColumn] : undefined;
+      if (typeof title !== "string") {
+        title = r.cells.map((c) => c.trim()).find((c) => c && c !== id && !looksLikeDate(c)) ?? first;
+      }
+      found.push({
+        type,
+        id,
+        title: title as string,
+        status: statusFrom(field(fields, ...statusColumns), cfg) ?? sectionStatus,
+        fields,
+        path,
+        line: r.line,
+        endLine: r.line,
+        section: t.section,
+        indent: 0,
+      });
+    }
+  }
+  return found;
+}
+
+/**
+ * The ID of a row: in the first cell, or at the start of another cell
+ * ("| 2026-11-10 | D1: the minimum contract… |"). An ID cited in the middle of the text does not count.
+ */
+function idOfRow(cells: string[], idRe: RegExp): string | null {
+  const first = idRe.exec(cells[0]?.trim() ?? "");
+  if (first) return first[0];
+  const after = idRe.flags.includes("u") ? "(?![\\p{L}\\p{N}])" : "(?![A-Za-z0-9])";
+  const start = new RegExp(`^(?:${idRe.source})${after}`, idRe.flags);
+  for (const c of cells.slice(1)) {
+    const m = start.exec(c.trim());
+    if (m) return m[0];
+  }
+  return null;
+}
+
+function looksLikeDate(c: string): boolean {
+  return c.length <= 24 && /\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}(\/\d{2,4})?/.test(c);
+}
+
+// ---------------------------------------------------------------- file-per-record
+
+function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem {
+  const fields = { ...(parsed.frontMatter ?? {}) };
+  const fileName = path.split("/").pop()!.replace(/\.md$/i, "");
+  const title = [fields["name"], fields["title"], fields["nome"], fields["titolo"], parsed.title].find((v) => typeof v === "string" && v.trim());
+  return {
+    type,
+    id: fields["id"] !== undefined && fields["id"] !== null ? String(fields["id"]) : null,
+    title: (title as string | undefined) ?? fileName,
+    status: statusFrom(cfg.status_from ? fields[cfg.status_from] : field(fields, ...STATUS), cfg),
+    fields,
+    path,
+    line: 1,
+    endLine: Math.max(1, parsed.textLines.length),
+    section: null,
+    indent: 0,
+  };
+}
+
+// ---------------------------------------------------------------- shared
+
+function statusFrom(raw: unknown, cfg: TypeConfig): string | null {
+  if (raw === undefined || raw === null) return null;
+  const s = String(raw);
+  return cfg.statuses?.[s] ?? cfg.statuses?.[s.trim()] ?? s.trim();
+}
+
+/** "Why" → "why", "Start date" → "start_date", "Perché" → "perche". */
+export function fieldKey(s: string): string {
+  return normalize(s).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+}
+
+/** Headings can start with an emoji ("⛔ Needs you"): skip it. */
+const withoutSymbols = (s: string) => s.replace(/^[^\p{L}\p{N}]+/u, "");
+
+/** The text of a cell without Markdown syntax: `[Name](url)` → "Name", no asterisks or backticks. */
+export function plainText(s: string): string {
+  return s
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`~]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** "Jane Doe" → "jane-doe": the ID of a registry row that has none. */
+export function idFromTitle(title: string): string {
+  return normalize(plainText(title))
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function normalize(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}

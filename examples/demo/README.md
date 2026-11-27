@@ -1,10 +1,10 @@
-# Ciclofficina Aurora: pannello
+# Aurora Bike Workshop: panel
 
-Il lavoro aperto sta in [lavoro/todo.md](lavoro/todo.md), le decisioni in [lavoro/decisioni.md](lavoro/decisioni.md).
-La priorità del mese è il furgone (D2). Il vecchio piano è in [archivio](archivio/piano-2025.md).
-Il listino non esiste ancora: [listino](lavoro/listino.md).
+Open work is in [work/todo.md](work/todo.md), decisions in [work/decisions.md](work/decisions.md).
+This month's priority is the van (D2). The old plan is in the [archive](archive/plan-2025.md).
+The price list does not exist yet: [price list](work/price-list.md).
 
 ```bash
-# un esempio di codice: T9 qui non è una citazione
-plancia raggio D2
+# an example of code: T9 here is not a citation
+plancia radius D2
 ```

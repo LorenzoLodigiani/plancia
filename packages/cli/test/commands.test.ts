@@ -1,0 +1,146 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+import { buildIndex, parseSchema, pruner, type Index, type Schema } from "@plancia/core";
+import { localSource } from "@plancia/core/local";
+import { check, find, impact, impactText, itemsJson, map, radius, resolveRef, show, today } from "../src/commands.ts";
+
+const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
+const NOW = new Date("2026-11-27T10:00:00Z");
+
+let ix: Index;
+let schema: Schema;
+const file = (p: string) => readFile(path.join(DEMO, p), "utf8");
+
+beforeAll(async () => {
+  schema = parseSchema(await file(".plancia/schema.yaml"));
+  ix = await buildIndex(localSource(DEMO, pruner(schema)), schema);
+});
+
+describe("resolveRef", () => {
+  it("finds an item by ID whatever the case, a document by path, and an ID that is only cited", () => {
+    expect(resolveRef(ix, "t1")).toMatchObject({ kind: "item", items: [{ key: "task:T1" }] });
+    expect(resolveRef(ix, "work/todo.md")).toMatchObject({ kind: "document", key: "doc:work/todo.md" });
+    expect(resolveRef(ix, "T15")).toEqual({ kind: "unresolved", key: "id:T15" });
+    expect(resolveRef(ix, "Z99")).toBeNull();
+  });
+
+  it("leads an ID to its current row, not to the superseded one", () => {
+    const r = resolveRef(ix, "D5");
+    expect(r).toMatchObject({ kind: "item", items: [{ status: "open" }] });
+    expect(r?.kind === "item" && r.items).toHaveLength(1);
+  });
+});
+
+describe("today", () => {
+  it("lists what is due, what blocks and what is to decide, with file and line", () => {
+    const text = today(ix, { now: NOW });
+    expect(text).toContain("Due within 14 days (1, 0 overdue)");
+    expect(text).toMatch(/T1\s+in 4d\s+Buy the van — Marta\s+work\/todo\.md:7/);
+    expect(text).toContain("Blocked tasks and open blockers (3)");
+    expect(text).toContain("Decisions to take (2)");
+    // A closed task is not due.
+    expect(text).not.toContain("T4");
+  });
+
+  it("keeps only one owner's tasks when asked, and shows the notes left in the inbox first", () => {
+    const text = today(ix, { now: NOW, owner: "luca", inbox: [{ path: ".plancia/inbox/2026-11-27-note.md", text: "Review section 3 after the call" }] });
+    expect(text).not.toContain("Buy the van");
+    expect(text.indexOf("Notes for you")).toBeLessThan(text.indexOf("Blocked"));
+    expect(text).toContain("Review section 3 after the call");
+  });
+});
+
+describe("show and radius", () => {
+  it("shows an item with its fields, its sub-lines and who cites it", () => {
+    const text = show(ix, "T1", () => ["", "", "", "", "", "", "- [~] **T1 · Buy the van**", "  - [ ] Three quotes", "  - [x] Budget approved"]);
+    expect(text).toContain("T1 · task · in progress · work/todo.md:7–9");
+    expect(text).toContain("owner: Marta · due: 2026-12-01");
+    expect(text).toContain("  |   - [ ] Three quotes");
+    expect(text).toContain("Cites: D2");
+    expect(text).toMatch(/Cited 5 times in 5 files/);
+  });
+
+  it("says where an ID that matches no item is cited", () => {
+    expect(show(ix, "T15", () => undefined)).toContain("log/2026-11-10.md:8");
+  });
+
+  it("lists every place that cites a decision", () => {
+    const text = radius(ix, "D2");
+    expect(text).toContain("cited 4 times in 4 files");
+    expect(text).toContain("work/todo.md:7  task T1 Buy the van");
+  });
+});
+
+describe("find", () => {
+  it("lists a type as a table, with the fields asked for", () => {
+    const text = find(ix, "customer", { fields: ["Next step"] });
+    expect(text.split("\n")[1]).toBe("id | status | title | next_step | where");
+    expect(text).toContain("central-cafe | quote | Central Café | Send the quote for the delivery bikes (T1) | contacts/customers.md:16");
+  });
+
+  it("filters with the same rule as the views, and can leave out the closed ones", () => {
+    expect(find(ix, "task", { where: "owner~luca" }).split("\n")[0]).toBe("3 tasks where owner~luca");
+    expect(find(ix, "task", { open: true })).not.toContain("| done |");
+    expect(find(ix, undefined)).toContain("task (4)");
+    expect(find(ix, "invoice")).toContain('No items of type "invoice"');
+  });
+});
+
+describe("check", () => {
+  it("counts the problems apart from the notes", () => {
+    const r = check(ix);
+    expect(r.problems).toBe(3);
+    expect(r.text.split("\n")[0]).toBe("3 problems, 5 notes · 31 items, 13 documents");
+    expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
+  });
+});
+
+describe("map", () => {
+  it("gives the cost of the repo by area and of its heaviest documents", () => {
+    const text = map(ix);
+    expect(text).toMatch(/^Aurora Bike Workshop: 13 documents/);
+    expect(text).toMatch(/work\s+3 docs/);
+  });
+});
+
+describe("impact", () => {
+  it("says who cites an item whose status changed since the last commit", async () => {
+    // At the last commit D2 was still open: now it is taken.
+    const before = (await file("work/decisions.md")).replace("## Decisions open", "## Decisions open\n\n| ID | Decision | Due |\n|---|---|---|\n| D2 | Van for home pick-up | |\n");
+    const i = impact(ix, schema, "work/decisions.md", before);
+    const d2 = i.changes.find((c) => c.id === "D2");
+    expect(d2).toMatchObject({ before: "open", after: "taken", removed: false });
+    const text = impactText("work/decisions.md", i);
+    expect(text).toContain('D2 (decision) went from "open" to "taken"');
+    expect(text).toContain("work/todo.md:7");
+  });
+
+  it("says when an item that is still cited has disappeared", async () => {
+    const before = `${await file("work/todo.md")}\n- [ ] **T15 · Order the tyres** — owner: Luca\n`;
+    const i = impact(ix, schema, "work/todo.md", before);
+    expect(i.changes).toMatchObject([{ id: "T15", removed: true }]);
+    expect(impactText("work/todo.md", i)).toContain("T15 (task) is no longer in work/todo.md nor anywhere else. It is cited in 1 place outside this file: log/2026-11-10.md:8");
+  });
+
+  it("reports the citations of the file that lead nowhere, and stays silent when there is nothing", async () => {
+    const log = impact(ix, schema, "log/2026-11-10.md", await file("log/2026-11-10.md"));
+    expect(log.unresolved).toEqual([{ id: "T15", line: 8 }]);
+    expect(impactText("log/2026-11-10.md", log)).toContain("cites 1 ID that matches no item: T15 (line 8)");
+    const quiet = impact(ix, schema, "work/incidents.md", await file("work/incidents.md"));
+    expect(impactText("work/incidents.md", quiet)).toBe("");
+  });
+
+  it("has nothing to compare for a new file", () => {
+    expect(impact(ix, schema, "work/incidents.md", null).changes).toEqual([]);
+  });
+});
+
+describe("items", () => {
+  it("lists the items as JSON, with what a second reader must agree on", () => {
+    const items = JSON.parse(itemsJson(ix)) as { type: string; id: string | null; status: string | null; path: string; line: number }[];
+    expect(items).toHaveLength(31);
+    expect(items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", path: "work/todo.md", line: 7 });
+  });
+});

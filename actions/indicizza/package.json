@@ -1,11 +1,11 @@
 {
-  "name": "@plancia/azione-indicizza",
+  "name": "@plancia/action-index",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "GitHub Action: indicizza il repo collegato con @plancia/core e manda l'indice alla Plancia.",
+  "description": "GitHub Action: indexes the linked repo with @plancia/core and sends the index to Plancia.",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/indicizza.mjs --minify --legal-comments=none --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/index.mjs --minify --legal-comments=none --banner:js=\"import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
