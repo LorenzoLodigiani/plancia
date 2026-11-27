@@ -51,7 +51,7 @@ Local preview, no network and no sign-in: `npm run inspect -- examples/demo --js
 - **Web app:** data only through `dataSource()` (`lib/data.ts`); pure calculations in `lib/*.ts`, with tests; addresses in `lib/paths.ts`. What a status means comes from the item (`kind`), not from its name: use `isClosed(item)`, `category(item)`.
 - **Design:** technical and minimal, light theme only. Small radii, cool neutrals, black accent, **no purple**. Statuses in four colours everywhere: green done, yellow in progress and open, red blocked, grey to do. Labels in small uppercase Geist Mono; square badges, no pills. Lists with truncated content use `grid grid-cols-1`, never `grid` alone.
 - **Interface** on shadcn/ui (Base UI, Tailwind 4, lucide icons). Components are in `apps/web/components/ui/`; add one with `npx shadcn@latest add <name>` from `apps/web`. To render a link as a button use `buttonVariants()`, not `asChild`.
-- **Database:** every table needs its `grant` in the migration (new Supabase projects give none); `security definer` functions go in the `internal` schema. No write policy for users: only the server writes. After a migration, `supabase db advisors --linked` must say "No issues found".
+- **Database:** every table needs its `grant` in the migration (new Supabase projects give none); `security definer` functions go in the `internal` schema. No write policy for users: only the server writes. After a migration, `supabase db advisors --linked` must report nothing about tables, policies or functions ([docs/operations.md](docs/operations.md)).
 - **A real repo** is tried without writing into it: `npm run inspect -- <folder> --schema <file>`. The trial schema of a real project is never committed here.
 
 ## How the work is tracked

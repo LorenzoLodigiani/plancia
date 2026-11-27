@@ -34,6 +34,7 @@
 - ✅ 0.30 `admin link`: workspace, access and token in one command, with the secrets to set
 - ✅ 0.31 `admin usage`: on how many days each user opened Plancia
 - ✅ 0.32 Archived steps stay in their phase (`item.home`): Roadmap and Today count them again
+- ✅ 0.33 This repo linked to its own instance: workspace, secrets and a first run
 
 ## Phase 1 · Agent side: CLI, hooks, method
 
@@ -47,3 +48,4 @@
 - ✅ 2.1 English: core, Action, database, web app, admin script (D12)
 - ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
 - ✅ 2.3 Version of the index format, checked by the API
+- ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
