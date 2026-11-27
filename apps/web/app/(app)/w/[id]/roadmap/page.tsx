@@ -12,7 +12,7 @@ import { dataSource, latestOf } from "@/lib/data";
 import { plainTitle, withoutIdPrefix } from "@/lib/work";
 import { category, CATEGORY_COLOR, CATEGORY_NAME, countStatuses } from "@/lib/today";
 import { hrefDocument, hrefItem, hrefWorkspace } from "@/lib/paths";
-import { initialPhase, roadmapPhases, type Phase } from "@/lib/roadmap";
+import { homeOf, initialPhase, roadmapPhases, type Phase } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
 import { nodesByKey, outgoing, radius } from "@/lib/view";
 
@@ -59,7 +59,7 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   const base: Query = { v: views.length > 1 ? view.name : undefined };
 
   const nodes = nodesByKey(documents, items);
-  const selected = query.k ? items.find((o) => o.key === query.k && o.path === phase?.path) : undefined;
+  const selected = query.k ? items.find((o) => o.key === query.k && homeOf(o) === phase?.path) : undefined;
   const docTitles = new Map(documents.map((d) => [d.path, d.title]));
   const context = { labels, docTitles, subItems: countSubItems(relations) };
   const stepTypes = view.of.map((t) => typeName(t, true, labels)).join(", ");

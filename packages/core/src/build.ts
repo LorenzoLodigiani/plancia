@@ -1,7 +1,7 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
 import { field, ROLES, statusKind, type Role } from "./conventions.ts";
-import { idFromTitle, plainText, readItems, type ParsedItem } from "./formats.ts";
+import { idFromTitle, normalize, plainText, readItems, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
 import { compile, type Schema, type TypeConfig } from "./schema.ts";
@@ -121,6 +121,21 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     const kind = rest.status === null ? {} : { kind: statusKind(rest.status, schema.status_words) };
     items.push({ key, ...rest, ...kind, area: areaOf(g.path), ...(elsewhere ? { elsewhere } : {}) });
   }
+  // An item whose section is the title of another file of the same type belongs to that file: it is how
+  // an archive of done steps keeps the phase each step came from ("## Phase 2 · Territory" in the archive).
+  const titleKey = (s: string) => normalize(plainText(s).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, ""));
+  for (const t of types) {
+    if (t.cfg.format === "document" || t.cfg.registry) continue;
+    const homes = new Map<string, string | null>();
+    // Two files with the same title: the section does not say which one, so neither.
+    for (const d of documents) if (t.source(d.path)) homes.set(titleKey(d.title), homes.has(titleKey(d.title)) ? null : d.path);
+    for (const o of items) {
+      if (o.type !== t.name || !o.section) continue;
+      const home = homes.get(titleKey(o.section));
+      if (home && home !== o.path) o.home = home;
+    }
+  }
+
   for (const t of types) {
     const without = items.filter((o) => o.type === t.name && !o.id).length;
     if (without > 0 && t.cfg.format !== "file-per-record") {

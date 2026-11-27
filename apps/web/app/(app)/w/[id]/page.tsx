@@ -10,6 +10,7 @@ import { blocks, dueOf, isClosed, isInProgress, isOpen, roleOf } from "@/lib/con
 import { dataSource, latestOf } from "@/lib/data";
 import { activityByDay, countStatuses, deadlineColumns, loadByOwner } from "@/lib/today";
 import { hrefItem, hrefWorkspace } from "@/lib/paths";
+import { homeOf } from "@/lib/roadmap";
 import { requireSession } from "@/lib/supabase";
 import { daysLabel, daysTo, names, parseDueDate, startOfYesterday, TIME_ZONE } from "@/lib/view";
 
@@ -88,7 +89,8 @@ export default async function Today({ params }: { params: Promise<{ id: string }
   // decisions, blockers or registries. By file.
   const isStep = (o: Item) => Boolean(o.status) && !role(o.type) && (roadmapTypes.size > 0 ? roadmapTypes.has(o.type) : !registryTypes.has(o.type));
   const byFile = new Map<string, Item[]>();
-  for (const o of items) if (isStep(o)) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
+  // A step archived elsewhere counts in the phase it came from.
+  for (const o of items) if (isStep(o)) byFile.set(homeOf(o), [...(byFile.get(homeOf(o)) ?? []), o]);
   const titles = new Map(documents.map((d) => [d.path, d.title]));
   const labels = latest?.labels ?? {};
   const context = { labels, docTitles: titles, subItems: countSubItems(relations) };

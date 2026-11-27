@@ -48,3 +48,30 @@ describe("roadmap", () => {
     expect(phaseCategory({ ...c, blocked: 1, todo: 1, total: 2 })).toBe("blocked");
   });
 });
+
+describe("steps moved to an archive", () => {
+  it("stay in their phase, in a group at the end, and a phase with nothing left is still there", async () => {
+    const { memorySource } = await import("@plancia/core");
+    const schema = parseSchema(
+      "project: P\ntypes:\n  step: { source: [roadmap/phase-*.md, roadmap/archive/done.md], format: lines, pattern: '^\\s*- (?<status>⬜|✅) (?:(?<id>\\d+\\.\\d+) )?(?<title>.+)', statuses: { '⬜': to do, '✅': done } }\nviews:\n  - { name: Roadmap, type: roadmap, of: step }\n",
+    );
+    const ix = await buildIndex(
+      memorySource({
+        "roadmap/phase-0.md": "# Phase 0 · Prototype\n\nAll done.\n",
+        "roadmap/phase-1.md": "# Phase 1 · Engine\n\n## Steps\n\n- ⬜ 1.3 Third step\n",
+        "roadmap/archive/done.md": "# Done steps\n\n## Phase 0 · Prototype\n\n- ✅ 0.1 Only step\n\n## Phase 1 · Engine\n\n- ✅ 1.1 First step\n- ✅ 1.2 Second step\n",
+      }),
+      schema,
+    );
+    const list = roadmapPhases(ix.views[0]!, ix.items, ix.documents, ix.relations);
+    expect(list.map((p) => [p.path, p.name, p.count.done, p.count.total])).toEqual([
+      ["roadmap/phase-0.md", "Prototype", 1, 1],
+      ["roadmap/phase-1.md", "Engine", 2, 3],
+    ]);
+    expect(list[1]!.groups.map((g) => [g.section, g.entries.map((v) => v.item.id)])).toEqual([
+      ["Steps", ["1.3"]],
+      ["Done (archived)", ["1.1", "1.2"]],
+    ]);
+    expect(list[0]!.category).toBe("done");
+  });
+});

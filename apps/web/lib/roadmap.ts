@@ -4,8 +4,15 @@ import { countStatuses, type Category, type Count } from "./today";
 
 /**
  * The schema's `roadmap` view: one file per phase, steps grouped by section of the file,
- * sub-items under the item that contains them.
+ * sub-items under the item that contains them. Steps moved to an archive stay in their phase
+ * (`home`, from the index), in a group of their own at the end.
  */
+
+/** The group of the steps of a phase that sit in another file. */
+export const ARCHIVED = "Done (archived)";
+
+/** The file an item belongs to: its own, or the phase it was archived from. */
+export const homeOf = (o: Item) => o.home ?? o.path;
 
 export interface Entry {
   item: Item;
@@ -68,12 +75,13 @@ export function roadmapPhases(view: View, items: Item[], documents: DocumentSumm
   const titles = new Map(documents.map((d) => [d.path, d.title]));
 
   const byFile = new Map<string, Item[]>();
-  for (const o of own) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
+  for (const o of own) byFile.set(homeOf(o), [...(byFile.get(homeOf(o)) ?? []), o]);
 
   return [...byFile]
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
     .map(([path, list]) => {
-      list.sort((a, b) => a.line - b.line);
+      // The steps still in the phase file first, in file order; then the archived ones.
+      list.sort((a, b) => (a.path === path ? 0 : 1) - (b.path === path ? 0 : 1) || a.path.localeCompare(b.path) || a.line - b.line);
       const childrenOf = new Map<string, Item[]>();
       for (const o of list) {
         const p = parentOf.get(o.key);
@@ -82,7 +90,7 @@ export function roadmapPhases(view: View, items: Item[], documents: DocumentSumm
       const groups: PhaseGroup[] = [];
       for (const o of list) {
         if (parentOf.has(o.key) && byKey.has(parentOf.get(o.key)!)) continue;
-        const section = o.section ?? "No section";
+        const section = o.path !== path ? ARCHIVED : (o.section ?? "No section");
         let g = groups.at(-1);
         if (!g || g.section !== section) groups.push((g = { section, entries: [], count: countStatuses([]) }));
         const descendants: Entry["children"] = [];

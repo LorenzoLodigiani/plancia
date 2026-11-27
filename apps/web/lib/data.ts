@@ -127,7 +127,7 @@ async function supabaseSource(): Promise<DataSource> {
     },
     async items(id) {
       const rows = await all<ItemRow>((from, to) =>
-        db.from("item").select("key, type, id, title, status, kind, fields, path, line, end_line, area, section, elsewhere").eq("workspace_id", id).order("path").order("line").range(from, to),
+        db.from("item").select("key, type, id, title, status, kind, fields, path, line, end_line, area, section, home, elsewhere").eq("workspace_id", id).order("path").order("line").range(from, to),
       );
       return rows.map(fromItemRow);
     },

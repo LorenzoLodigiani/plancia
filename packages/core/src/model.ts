@@ -45,6 +45,12 @@ export interface Item {
   area: string | null;
   /** The nearest heading or bold paragraph above the item (null for file-per-record). */
   section: string | null;
+  /**
+   * The document the item belongs to when it sits in another file: a done step moved to an archive keeps
+   * the phase it came from, because its section there is the title of that phase's file (same type).
+   * Absent when the item is at home.
+   */
+  home?: string | null;
   /** Registries: the other rows, in other files, that describe the same item. */
   elsewhere?: Location[];
 }

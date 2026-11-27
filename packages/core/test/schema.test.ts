@@ -144,3 +144,28 @@ describe("status_words", () => {
     expect(ix.items.map((o) => o.kind)).toEqual(["done", "blocked", "todo", "open", "blocked"]);
   });
 });
+
+describe("archived items", () => {
+  const schema = parseSchema(
+    "project: P\ntypes:\n  step: { source: [roadmap/phase-*.md, roadmap/archive/done.md], format: lines, pattern: '^\\s*- (?<status>⬜|✅) (?:(?<id>\\d+\\.\\d+) )?(?<title>.+)', statuses: { '⬜': to do, '✅': done } }\n",
+  );
+  const files = {
+    "roadmap/phase-1.md": "# Phase 1 · Engine — 🟡\n\n## Steps\n\n- ⬜ 1.2 Second step\n",
+    "roadmap/phase-2.md": "# Phase 2 · Screens\n\n- ⬜ 2.1 First screen\n",
+    "roadmap/archive/done.md": "# Done steps\n\n## Phase 1 · Engine — ⬜\n\n- ✅ 1.1 First step\n\n## Something else\n\n- ✅ 9.1 A step of no phase\n",
+  };
+
+  it("keep the phase they came from: the section of the archive is the title of the phase file", async () => {
+    const ix = await buildIndex(memorySource(files), schema);
+    const home = (id: string) => ix.items.find((o) => o.id === id)!.home;
+    // The trailing status of the title does not count: it changes while the phase goes on.
+    expect(home("1.1")).toBe("roadmap/phase-1.md");
+    expect(home("1.2")).toBeUndefined();
+    expect(home("9.1")).toBeUndefined();
+  });
+
+  it("stay where they are when two files have the same title", async () => {
+    const ix = await buildIndex(memorySource({ ...files, "roadmap/phase-9.md": "# Phase 1 · Engine\n\n- ⬜ 9.2 Another\n" }), schema);
+    expect(ix.items.find((o) => o.id === "1.1")!.home).toBeUndefined();
+  });
+});
