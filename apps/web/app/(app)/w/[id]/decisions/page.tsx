@@ -1,80 +1,83 @@
 import Link from "next/link";
-import type { Oggetto } from "@plancia/core";
+import type { Item } from "@plancia/core";
 import { CircleDot, History, Quote, Scale } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { RigaDecisione } from "@/components/plancia/decisioni-riga";
-import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { ruoloDi, statoAperto } from "@/lib/convenzioni";
-import { fonte, ruoliDi } from "@/lib/dati";
-import { senzaPrefissoId, sostituzioni, testoPiano } from "@/lib/lavoro";
-import { hrefOggetto } from "@/lib/percorsi";
-import { contaCitazioni } from "@/lib/vista";
+import { DecisionRow } from "@/components/plancia/decision-row";
+import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
+import { field, isOpen, roleOf } from "@/lib/conventions";
+import { dataSource, rolesOf } from "@/lib/data";
+import { plainTitle, supersessions, withoutIdPrefix } from "@/lib/work";
+import { hrefItem } from "@/lib/paths";
+import { countCitations } from "@/lib/view";
 
-export const metadata = { title: "Decisioni · Plancia" };
+export const metadata = { title: "Decisions · Plancia" };
 
-/** Le più recenti in alto: data se c'è, altrimenti l'ordine nel file al contrario. */
-function recentiPrima(a: Oggetto, b: Oggetto): number {
-  const da = typeof a.campi["data"] === "string" ? (/\d{4}-\d{2}-\d{2}/.exec(a.campi["data"])?.[0] ?? "") : "";
-  const db = typeof b.campi["data"] === "string" ? (/\d{4}-\d{2}-\d{2}/.exec(b.campi["data"])?.[0] ?? "") : "";
-  return db.localeCompare(da) || b.riga - a.riga;
+const isoDate = (o: Item) => {
+  const v = field(o.fields, "date", "data");
+  return typeof v === "string" ? (/\d{4}-\d{2}-\d{2}/.exec(v)?.[0] ?? "") : "";
+};
+
+/** The most recent first: by date if there is one, otherwise the file order reversed. */
+function newestFirst(a: Item, b: Item): number {
+  return isoDate(b).localeCompare(isoDate(a)) || b.line - a.line;
 }
 
-export default async function Decisioni({ params }: { params: Promise<{ id: string }> }) {
+export default async function Decisions({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const f = await fonte();
-  const [oggetti, legami, ruoli] = await Promise.all([f.oggetti(id), f.legami(id), ruoliDi(id)]);
+  const src = await dataSource();
+  const [items, relations, roles] = await Promise.all([src.items(id), src.relations(id), rolesOf(id)]);
 
-  const decisioni = oggetti.filter((o) => ruoloDi(o.tipo, ruoli) === "decisione");
-  const perChiave = new Map(oggetti.map((o) => [o.chiave, o]));
-  const citazioni = contaCitazioni(legami);
-  const { superataDa, sostituisce } = sostituzioni(legami);
+  const decisions = items.filter((o) => roleOf(o.type, roles) === "decision");
+  const byKey = new Map(items.map((o) => [o.key, o]));
+  const citations = countCitations(relations);
+  const { supersededBy, supersedes } = supersessions(relations);
 
-  const superate = decisioni.filter((d) => superataDa.has(d.chiave)).sort(recentiPrima);
-  const correnti = decisioni.filter((d) => !superataDa.has(d.chiave));
-  const aperte = correnti.filter((d) => statoAperto(d.stato));
-  const prese = correnti.filter((d) => !statoAperto(d.stato)).sort(recentiPrima);
-  // Le aperte nell'ordine del file: di solito è l'ordine di urgenza.
-  aperte.sort((a, b) => a.riga - b.riga);
+  const superseded = decisions.filter((d) => supersededBy.has(d.key)).sort(newestFirst);
+  const current = decisions.filter((d) => !supersededBy.has(d.key));
+  const open = current.filter((d) => isOpen(d));
+  const taken = current.filter((d) => !isOpen(d)).sort(newestFirst);
+  // The open ones in file order: it usually is the order of urgency.
+  open.sort((a, b) => a.line - b.line);
 
-  const piuCitata = [...correnti].sort((a, b) => (citazioni.get(b.chiave) ?? 0) - (citazioni.get(a.chiave) ?? 0))[0];
+  const mostCited = [...current].sort((a, b) => (citations.get(b.key) ?? 0) - (citations.get(a.key) ?? 0))[0];
 
-  const riga = (d: Oggetto) => (
-    <RigaDecisione
-      key={d.chiave}
+  const row = (d: Item) => (
+    <DecisionRow
+      key={d.key}
       ws={id}
-      decisione={d}
-      citazioni={citazioni.get(d.chiave) ?? 0}
-      superataDa={superataDa.has(d.chiave) ? perChiave.get(superataDa.get(d.chiave)!) : undefined}
-      sostituisce={(sostituisce.get(d.chiave) ?? []).map((k) => perChiave.get(k)).filter((x): x is Oggetto => Boolean(x))}
+      decision={d}
+      citations={citations.get(d.key) ?? 0}
+      supersededBy={supersededBy.has(d.key) ? byKey.get(supersededBy.get(d.key)!) : undefined}
+      supersedes={(supersedes.get(d.key) ?? []).map((k) => byKey.get(k)).filter((x): x is Item => Boolean(x))}
     />
   );
 
-  if (decisioni.length === 0) {
+  if (decisions.length === 0) {
     return (
       <>
-        <Intestazione titolo="Decisioni" />
-        <Vuoto>Lo schema di questo progetto non ha un tipo &quot;decisione&quot; (o con <code>ruolo: decisione</code>), oppure il registro è vuoto.</Vuoto>
+        <PageHeader title="Decisions" />
+        <Empty>This project&apos;s schema has no &quot;decision&quot; type (or one with <code>role: decision</code>), or the register is empty.</Empty>
       </>
     );
   }
 
   return (
     <>
-      <Intestazione titolo="Decisioni" descrizione="Aperte e prese, con quante fonti le citano: più è citata, più cose andrebbero riviste se cambia." />
+      <PageHeader title="Decisions" description="Open and taken, with how many sources cite them: the more a decision is cited, the more there is to review if it changes." />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <Cifra etichetta="Da decidere" valore={aperte.length} icona={CircleDot} tono="ambra" nota={aperte.length === 1 ? "decisione aperta" : "decisioni aperte"} />
-        <Cifra etichetta="Prese" valore={prese.length} icona={Scale} tono="verde" nota={superate.length ? `${superate.length} superate da decisioni più recenti` : "nessuna superata"} />
-        {piuCitata && (
-          <Link href={hrefOggetto(id, piuCitata.chiave)} className="col-span-2 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:col-span-1">
-            <Cifra
-              etichetta="La più citata"
-              valore={piuCitata.id ?? `${citazioni.get(piuCitata.chiave) ?? 0}×`}
-              icona={Quote}
-              evidenza
-              nota={
+        <Figure label="To decide" value={open.length} icon={CircleDot} tone="amber" note={open.length === 1 ? "open decision" : "open decisions"} />
+        <Figure label="Taken" value={taken.length} icon={Scale} tone="green" note={superseded.length ? `${superseded.length} superseded by more recent decisions` : "none superseded"} />
+        {mostCited && (
+          <Link href={hrefItem(id, mostCited.key)} className="col-span-2 min-w-0 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:col-span-1">
+            <Figure
+              label="Most cited"
+              value={mostCited.id ?? `${citations.get(mostCited.key) ?? 0}×`}
+              icon={Quote}
+              highlight
+              note={
                 <span className="line-clamp-1">
-                  {citazioni.get(piuCitata.chiave) ?? 0} fonti · {senzaPrefissoId(testoPiano(piuCitata.titolo), piuCitata.id)}
+                  {citations.get(mostCited.key) ?? 0} sources · {withoutIdPrefix(plainTitle(mostCited.title), mostCited.id)}
                 </span>
               }
             />
@@ -84,34 +87,34 @@ export default async function Decisioni({ params }: { params: Promise<{ id: stri
 
       <Card>
         <CardHeader>
-          <CardTitle>Aperte</CardTitle>
-          <CardDescription>Nell&apos;ordine del registro.</CardDescription>
+          <CardTitle>Open</CardTitle>
+          <CardDescription>In the order of the register.</CardDescription>
         </CardHeader>
         <CardContent className="px-2 sm:px-3">
-          {aperte.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{aperte.map(riga)}</ul> : <Vuoto>Nessuna decisione aperta.</Vuoto>}
+          {open.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{open.map(row)}</ul> : <Empty>No open decisions.</Empty>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Prese</CardTitle>
-          <CardDescription>Le più recenti in alto.</CardDescription>
+          <CardTitle>Taken</CardTitle>
+          <CardDescription>The most recent first.</CardDescription>
         </CardHeader>
         <CardContent className="px-2 sm:px-3">
-          {prese.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{prese.map(riga)}</ul> : <Vuoto>Nessuna decisione presa.</Vuoto>}
+          {taken.length ? <ul className="grid grid-cols-1 divide-y divide-border/60">{taken.map(row)}</ul> : <Empty>No decisions taken.</Empty>}
         </CardContent>
       </Card>
 
-      {superate.length > 0 && (
+      {superseded.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <History className="size-4 text-muted-foreground" aria-hidden /> Superate
+              <History className="size-4 text-muted-foreground" aria-hidden /> Superseded
             </CardTitle>
-            <CardDescription>Versioni precedenti di decisioni riaperte o cambiate. Restano per la storia.</CardDescription>
+            <CardDescription>Earlier versions of decisions that were reopened or changed. They stay for the history.</CardDescription>
           </CardHeader>
           <CardContent className="px-2 sm:px-3">
-            <ul className="grid grid-cols-1 divide-y divide-border/60">{superate.map(riga)}</ul>
+            <ul className="grid grid-cols-1 divide-y divide-border/60">{superseded.map(row)}</ul>
           </CardContent>
         </Card>
       )}

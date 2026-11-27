@@ -5,27 +5,27 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cambiaPassword } from "./azioni";
+import { changePassword } from "./actions";
 
-export function ModuloPassword() {
-  const [esito, invia, inCorso] = useActionState(cambiaPassword, null);
+export function PasswordForm() {
+  const [outcome, submit, pending] = useActionState(changePassword, null);
   return (
-    <form action={invia} className="grid max-w-sm gap-4">
+    <form action={submit} className="grid max-w-sm gap-4">
       <div className="grid gap-2">
-        <Label htmlFor="nuova">Nuova password</Label>
-        <Input id="nuova" name="nuova" type="password" autoComplete="new-password" minLength={12} required />
+        <Label htmlFor="password">New password</Label>
+        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="conferma">Ripeti la nuova password</Label>
-        <Input id="conferma" name="conferma" type="password" autoComplete="new-password" minLength={12} required />
+        <Label htmlFor="confirm">Repeat the new password</Label>
+        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={12} required />
       </div>
-      {esito && (
-        <Alert variant={esito.ok ? "default" : "destructive"}>
-          <AlertDescription>{esito.messaggio}</AlertDescription>
+      {outcome && (
+        <Alert variant={outcome.ok ? "default" : "destructive"}>
+          <AlertDescription>{outcome.message}</AlertDescription>
         </Alert>
       )}
-      <Button type="submit" disabled={inCorso} className="w-fit">
-        {inCorso ? "Salvataggio…" : "Cambia password"}
+      <Button type="submit" disabled={pending} className="w-fit">
+        {pending ? "Saving…" : "Change password"}
       </Button>
     </form>
   );

@@ -1,4 +1,4 @@
-import { blocks, countStatuses, dueOf, isClosed, isOpen, parseDueDate, roleOf, type Count, type Role } from "./conventions.ts";
+import { blocks, countStatuses, dueOf, isClosed, isOpen, parseDueDate, roleOf, type Count, type Role, type StatusKind } from "./conventions.ts";
 import type { Item } from "./model.ts";
 
 /**
@@ -13,6 +13,7 @@ export interface SummaryEntry {
   id: string | null;
   title: string;
   status: string | null;
+  kind?: StatusKind | null;
   owner: string | null;
   /** The due date read from the `due` field, as an ISO day ("2026-11-26"); null when there is no date. */
   due: string | null;
@@ -54,6 +55,7 @@ export function summarize(items: Item[], roles: Record<string, Role>, types?: st
       id: o.id,
       title: o.title,
       status: o.status,
+      ...(o.kind ? { kind: o.kind } : {}),
       owner: typeof o.fields.owner === "string" ? o.fields.owner : null,
       due: date ? date.toISOString().slice(0, 10) : null,
     };
@@ -61,12 +63,12 @@ export function summarize(items: Item[], roles: Record<string, Role>, types?: st
 
   const blockers = items.filter((o) => blocks(o, roles)).slice(0, MAX_ENTRIES).map(entry);
   const deadlines = items
-    .filter((o) => role(o) === "task" && !isClosed(o.status))
+    .filter((o) => role(o) === "task" && !isClosed(o))
     .map(entry)
     .filter((v) => v.due !== null)
     .sort((a, b) => a.due!.localeCompare(b.due!))
     .slice(0, MAX_ENTRIES);
-  const openDecisions = items.filter((o) => role(o) === "decision" && isOpen(o.status)).length;
+  const openDecisions = items.filter((o) => role(o) === "decision" && isOpen(o)).length;
 
   return { statuses, openDecisions, blockers, deadlines };
 }

@@ -238,3 +238,51 @@ describe("access per workspace (RLS)", () => {
     expect(await count("document", ws1)).toBe(index.documents.length);
   });
 });
+
+describe("status kinds and index format", () => {
+  it("saves what each status means, as the indexer decided it", async () => {
+    expect((await send({ index }, "plc_good")).status).toBe(200);
+    const rows = (await db.query<{ key: string; kind: string | null }>("select key, kind from public.item where workspace_id = $1", [ws1])).rows;
+    const kind = (key: string) => rows.find((r) => r.key === key)?.kind;
+    expect(kind("task:T1")).toBe("inProgress");
+    // "quote" is one of the project's own words (status_words in the demo schema).
+    expect(kind("customer:central-cafe")).toBe("inProgress");
+    expect(rows.filter((r) => r.kind === null).length).toBeGreaterThan(0);
+  });
+
+  it("refuses an index in a format it does not know, saying why, and accepts one without a format", async () => {
+    const newer = await send({ index: { ...index, format: 99 } }, "plc_good");
+    expect(newer.status).toBe(400);
+    expect(((await newer.json()) as { error: string }).error).toMatch(/format 99 not supported/);
+    const { format: _f, ...older } = index;
+    expect((await send({ index: older }, "plc_good")).status).toBe(200);
+  });
+
+  it("refuses an item with a kind that does not exist", async () => {
+    const items = [{ ...index.items[0]!, kind: "finished" }, ...index.items.slice(1)];
+    expect((await send({ index: { ...index, items } }, "plc_good")).status).toBe(400);
+  });
+});
+
+describe("visits", () => {
+  const visit = (user: string, ws: string | null) => as("service_role", null, () => db.query("select public.record_visit($1, $2)", [user, ws]));
+
+  it("counts one row per user, day and workspace, and the overview apart", async () => {
+    await visit(USER_A, ws1);
+    await visit(USER_A, ws1);
+    await visit(USER_A, null);
+    await visit(USER_A, null);
+    await visit(USER_B, ws1);
+    const rows = (await db.query<{ user_id: string; workspace_id: string | null; views: number }>("select user_id, workspace_id, views from public.visit order by user_id, workspace_id nulls first")).rows;
+    expect(rows).toEqual([
+      { user_id: USER_A, workspace_id: null, views: 2 },
+      { user_id: USER_A, workspace_id: ws1, views: 2 },
+      { user_id: USER_B, workspace_id: ws1, views: 1 },
+    ]);
+  });
+
+  it("no user reads or writes the visits", async () => {
+    await expect(as("authenticated", USER_A, () => db.query("select * from public.visit"))).rejects.toThrow(/permission denied/);
+    await expect(as("authenticated", USER_A, () => db.query("select public.record_visit($1, null)", [USER_A]))).rejects.toThrow(/permission denied/);
+  });
+});

@@ -1,85 +1,86 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { Filtri } from "@/components/plancia/lavoro-filtri";
-import { Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { BadgeStato } from "@/components/plancia/stato";
-import { IconaTipo, nomeTipo } from "@/components/plancia/tipo";
-import { fonte, ultimaDi, type Etichette } from "@/lib/dati";
-import { testoPiano } from "@/lib/lavoro";
-import { hrefOggetto } from "@/lib/percorsi";
-import { campoDi, colonneDelRegistro, collegamentiDelRegistro, filtraRegistro, filtriDelRegistro, oggettiDelRegistro, registriDi, type Collegamenti } from "@/lib/registro";
+import { FilterRow } from "@/components/plancia/work-filters";
+import { Empty, PageHeader } from "@/components/plancia/page-shell";
+import { StatusBadge } from "@/components/plancia/status";
+import { TypeIcon, typeName } from "@/components/plancia/type-icon";
+import { dataSource, latestOf, type Labels } from "@/lib/data";
+import { plainTitle } from "@/lib/work";
+import { hrefItem } from "@/lib/paths";
+import { fieldOf, filterRegistry, registriesOf, registryColumns, registryFilters, registryItems, registryLinks, type RegistryLinks } from "@/lib/registry";
 
-type Parametri = Record<string, string | string[] | undefined>;
+type Query = Record<string, string | string[] | undefined>;
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string; nome: string }> }) {
-  const { id, nome } = await params;
-  const r = registriDi((await ultimaDi(id))?.viste ?? []).find((x) => x.slug === nome);
-  return { title: `${r?.vista.nome ?? "Registro"} · Plancia` };
+export async function generateMetadata({ params }: { params: Promise<{ id: string; name: string }> }) {
+  const { id, name } = await params;
+  const r = registriesOf((await latestOf(id))?.views ?? []).find((x) => x.slug === name);
+  return { title: `${r?.view.name ?? "Registry"} · Plancia` };
 }
 
-/** "prossimo_passo" → "Prossimo passo". */
-const etichetta = (k: string) => {
+/** "next_step" → "Next step". */
+const label = (k: string) => {
   const s = k.replace(/[_-]+/g, " ").trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const testo = (v: unknown) => (v === undefined || v === null ? "" : testoPiano(Array.isArray(v) ? v.join(", ") : String(v)));
+const text = (v: unknown) => (v === undefined || v === null ? "" : plainTitle(Array.isArray(v) ? v.join(", ") : String(v)));
 
-export default async function Registro({ params, searchParams }: { params: Promise<{ id: string; nome: string }>; searchParams: Promise<Parametri> }) {
-  const { id, nome } = await params;
-  const sp = await searchParams;
-  const f = await fonte();
-  const [ultima, oggetti, legami] = await Promise.all([ultimaDi(id), f.oggetti(id), f.legami(id)]);
-  const registri = registriDi(ultima?.viste ?? []);
-  const registro = registri.find((r) => r.slug === nome);
-  if (!registro) notFound();
-  const { vista } = registro;
-  const etichette = ultima?.etichette ?? {};
+export default async function Registry({ params, searchParams }: { params: Promise<{ id: string; name: string }>; searchParams: Promise<Query> }) {
+  const { id, name } = await params;
+  const query = await searchParams;
+  const src = await dataSource();
+  const [latest, items, relations] = await Promise.all([latestOf(id), src.items(id), src.relations(id)]);
+  const registries = registriesOf(latest?.views ?? []);
+  const registry = registries.find((r) => r.slug === name);
+  if (!registry) notFound();
+  const { view } = registry;
+  const labels = latest?.labels ?? {};
 
-  const tutti = oggettiDelRegistro(vista, oggetti);
-  const colonne = colonneDelRegistro(vista, tutti);
-  const filtri = filtriDelRegistro(vista, tutti);
-  const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || null;
-  const q = uno(sp.q);
-  const scelti: Record<string, string> = {};
-  for (const fl of filtri) {
-    const v = uno(sp[`f_${fl.campo}`]);
-    if (v && fl.valori.some((x) => x.valore === v.toLowerCase())) scelti[fl.campo] = v.toLowerCase();
+  const all = registryItems(view, items);
+  const columns = registryColumns(view, all);
+  const filters = registryFilters(view, all);
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || null;
+  const q = one(query.q);
+  const chosen: Record<string, string> = {};
+  for (const fl of filters) {
+    const v = one(query[`f_${fl.field}`]);
+    if (v && fl.values.some((x) => x.value === v.toLowerCase())) chosen[fl.field] = v.toLowerCase();
   }
-  const visibili = filtraRegistro(tutti, q, scelti);
+  const visible = filterRegistry(all, q, chosen);
 
-  // I collegamenti con gli oggetti di tutti i registri (persone ↔ aziende), il resto contato.
-  const tipiRegistri = new Set(registri.flatMap((r) => r.vista.di));
-  const perChiave = new Map(oggetti.map((o) => [o.chiave, o]));
-  const chiaviRegistri = new Set(oggetti.filter((o) => tipiRegistri.has(o.tipo)).map((o) => o.chiave));
-  const collegamenti = collegamentiDelRegistro(
-    visibili.map((o) => o.chiave),
-    legami,
-    chiaviRegistri,
+  // The links with the items of every registry (people ↔ companies), the rest counted.
+  const registryTypes = new Set(registries.flatMap((r) => r.view.of));
+  const byKey = new Map(items.map((o) => [o.key, o]));
+  const registryKeys = new Set(items.filter((o) => registryTypes.has(o.type)).map((o) => o.key));
+  const links = registryLinks(
+    visible.map((o) => o.key),
+    relations,
+    registryKeys,
   );
 
-  const href = (cambia: Record<string, string | null>) => {
+  const base = `/w/${id}/registries/${name}`;
+  const href = (change: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    const stato: Record<string, string | null> = { q, ...Object.fromEntries(Object.entries(scelti).map(([k, v]) => [`f_${k}`, v])), ...cambia };
-    for (const [k, v] of Object.entries(stato)) if (v) p.set(k, v);
+    const state: Record<string, string | null> = { q, ...Object.fromEntries(Object.entries(chosen).map(([k, v]) => [`f_${k}`, v])), ...change };
+    for (const [k, v] of Object.entries(state)) if (v) p.set(k, v);
     const s = p.toString();
-    return `/w/${id}/registri/${nome}${s ? `?${s}` : ""}`;
+    return `${base}${s ? `?${s}` : ""}`;
   };
-  const tipi = [...new Set(tutti.map((o) => o.tipo))];
-  const mostraTipo = tipi.length > 1;
-  const filtrato = q !== null || Object.keys(scelti).length > 0;
+  const types = [...new Set(all.map((o) => o.type))];
+  const showType = types.length > 1;
+  const filtered = q !== null || Object.keys(chosen).length > 0;
 
   return (
     <>
-      <Intestazione
-        titolo={vista.nome}
-        descrizione={`${filtrato ? `${visibili.length} su ${tutti.length}` : tutti.length} ${tipi.map((t) => nomeTipo(t, true, etichette).toLowerCase()).join(", ")}. Si cerca anche nei campi; i collegamenti vengono dai nomi citati nel repo.`}
+      <PageHeader
+        title={view.name}
+        description={`${filtered ? `${visible.length} of ${all.length}` : all.length} ${types.map((t) => typeName(t, true, labels).toLowerCase()).join(", ")}. The search looks in the fields too; the links come from the names cited in the repo.`}
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2.5 rounded-xl bg-card p-3 ring-1 ring-foreground/8 sm:p-4">
-        <form action={`/w/${id}/registri/${nome}`} className="flex min-w-0 items-center gap-2" role="search">
-          {Object.entries(scelti).map(([k, v]) => (
+        <form action={base} className="flex min-w-0 items-center gap-2" role="search">
+          {Object.entries(chosen).map(([k, v]) => (
             <input key={k} type="hidden" name={`f_${k}`} value={v} />
           ))}
           <div className="relative min-w-0 flex-1">
@@ -87,102 +88,99 @@ export default async function Registro({ params, searchParams }: { params: Promi
             <input
               name="q"
               defaultValue={q ?? ""}
-              placeholder={`Cerca in ${vista.nome.toLowerCase()}: nome, ruolo, note…`}
-              aria-label={`Cerca in ${vista.nome}`}
+              placeholder={`Search in ${view.name.toLowerCase()}: name, role, notes…`}
+              aria-label={`Search in ${view.name}`}
               className="h-9 w-full rounded-md border bg-background pr-3 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20"
             />
           </div>
-          {filtrato && (
-            <Link href={`/w/${id}/registri/${nome}`} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs text-muted-foreground ring-1 ring-border ring-inset hover:bg-accent hover:text-foreground">
-              <X className="size-3.5" aria-hidden /> Azzera
+          {filtered && (
+            <Link href={base} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs text-muted-foreground ring-1 ring-border ring-inset hover:bg-accent hover:text-foreground">
+              <X className="size-3.5" aria-hidden /> Clear
             </Link>
           )}
         </form>
-        {filtri.map((fl) => (
-          <Filtri
-            key={fl.campo}
-            etichetta={etichetta(fl.campo)}
-            opzioni={[
-              { nome: "Tutti", href: href({ [`f_${fl.campo}`]: null }), attivo: !scelti[fl.campo] },
-              ...fl.valori.map((v) => ({ nome: v.nome, href: href({ [`f_${fl.campo}`]: v.valore }), attivo: scelti[fl.campo] === v.valore, conta: v.conta })),
+        {filters.map((fl) => (
+          <FilterRow
+            key={fl.field}
+            label={label(fl.field)}
+            options={[
+              { name: "All", href: href({ [`f_${fl.field}`]: null }), active: !chosen[fl.field] },
+              ...fl.values.map((v) => ({ name: v.name, href: href({ [`f_${fl.field}`]: v.value }), active: chosen[fl.field] === v.value, count: v.count })),
             ]}
           />
         ))}
       </div>
 
-      {visibili.length === 0 ? (
-        <Vuoto>{tutti.length === 0 ? "Il registro è vuoto: controlla fonte e tabelle nello schema." : "Nessun risultato con questa ricerca e questi filtri."}</Vuoto>
+      {visible.length === 0 ? (
+        <Empty>{all.length === 0 ? "The registry is empty: check source and tables in the schema." : "No results with this search and these filters."}</Empty>
       ) : (
         <>
-          {/* Da tablet in su: tabella. */}
+          {/* From tablet up: a table. */}
           <div className="hidden overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/8 md:block">
             <table className="w-full min-w-[48rem] text-sm">
               <thead>
                 <tr className="border-b text-left font-mono text-[0.65rem] tracking-wider text-muted-foreground uppercase">
-                  <th className="px-4 py-2.5 font-medium">Nome</th>
-                  {colonne.map((c) => (
+                  <th className="px-4 py-2.5 font-medium">Name</th>
+                  {columns.map((c) => (
                     <th key={c} className="px-3 py-2.5 font-medium">
-                      {etichetta(c)}
+                      {label(c)}
                     </th>
                   ))}
-                  <th className="px-4 py-2.5 font-medium">Collegati</th>
+                  <th className="px-4 py-2.5 font-medium">Linked</th>
                 </tr>
               </thead>
               <tbody>
-                {visibili.map((o) => {
-                  const c = collegamenti.get(o.chiave);
-                  return (
-                    <tr key={o.chiave} className="border-b align-top last:border-0 hover:bg-muted/40">
-                      <td className="max-w-[16rem] px-4 py-3">
-                        <Link href={hrefOggetto(id, o.chiave)} className="font-medium underline-offset-4 hover:underline">
-                          {testoPiano(o.titolo)}
-                        </Link>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          <BadgeStato stato={o.stato} />
-                          {mostraTipo && <span className="font-mono text-[0.65rem] text-muted-foreground uppercase">{nomeTipo(o.tipo, false, etichette)}</span>}
-                          {(o.altrove?.length ?? 0) > 0 && (
-                            <span className="font-mono text-[0.65rem] text-muted-foreground" title={o.altrove!.map((a) => a.percorso).join(", ")}>
-                              +{o.altrove!.length} {o.altrove!.length === 1 ? "registro" : "registri"}
-                            </span>
-                          )}
-                        </div>
+                {visible.map((o) => (
+                  <tr key={o.key} className="border-b align-top last:border-0 hover:bg-muted/40">
+                    <td className="max-w-[16rem] px-4 py-3">
+                      <Link href={hrefItem(id, o.key)} className="font-medium underline-offset-4 hover:underline">
+                        {plainTitle(o.title)}
+                      </Link>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <StatusBadge status={o.status} kind={o.kind} />
+                        {showType && <span className="font-mono text-[0.65rem] text-muted-foreground uppercase">{typeName(o.type, false, labels)}</span>}
+                        {(o.elsewhere?.length ?? 0) > 0 && (
+                          <span className="font-mono text-[0.65rem] text-muted-foreground" title={o.elsewhere!.map((a) => a.path).join(", ")}>
+                            +{o.elsewhere!.length} {o.elsewhere!.length === 1 ? "registry" : "registries"}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    {columns.map((k) => (
+                      <td key={k} className="max-w-[16rem] px-3 py-3 text-muted-foreground">
+                        <span className="line-clamp-3">{text(fieldOf(o, k)) || "—"}</span>
                       </td>
-                      {colonne.map((k) => (
-                        <td key={k} className="max-w-[16rem] px-3 py-3 text-muted-foreground">
-                          <span className="line-clamp-3">{testo(campoDi(o, k)) || "—"}</span>
-                        </td>
-                      ))}
-                      <td className="px-4 py-3">
-                        <Collegati ws={id} c={c} perChiave={perChiave} etichette={etichette} />
-                      </td>
-                    </tr>
-                  );
-                })}
+                    ))}
+                    <td className="px-4 py-3">
+                      <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} />
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
 
-          {/* Telefono: schede. */}
+          {/* Phone: cards. */}
           <ul className="grid grid-cols-1 gap-2.5 md:hidden">
-            {visibili.map((o) => (
-              <li key={o.chiave} className="grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-card p-3.5 ring-1 ring-foreground/8">
+            {visible.map((o) => (
+              <li key={o.key} className="grid min-w-0 grid-cols-1 gap-2 rounded-xl bg-card p-3.5 ring-1 ring-foreground/8">
                 <div className="flex min-w-0 items-start justify-between gap-2">
-                  <Link href={hrefOggetto(id, o.chiave)} className="min-w-0 font-medium underline-offset-4 hover:underline">
-                    {testoPiano(o.titolo)}
+                  <Link href={hrefItem(id, o.key)} className="min-w-0 font-medium underline-offset-4 hover:underline">
+                    {plainTitle(o.title)}
                   </Link>
-                  <BadgeStato stato={o.stato} />
+                  <StatusBadge status={o.status} kind={o.kind} />
                 </div>
                 <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs">
-                  {colonne
-                    .filter((k) => testo(campoDi(o, k)))
+                  {columns
+                    .filter((k) => text(fieldOf(o, k)))
                     .map((k) => (
                       <div key={k} className="contents">
-                        <dt className="text-muted-foreground">{etichetta(k)}</dt>
-                        <dd className="line-clamp-2">{testo(campoDi(o, k))}</dd>
+                        <dt className="text-muted-foreground">{label(k)}</dt>
+                        <dd className="line-clamp-2">{text(fieldOf(o, k))}</dd>
                       </div>
                     ))}
                 </dl>
-                <Collegati ws={id} c={collegamenti.get(o.chiave)} perChiave={perChiave} etichette={etichette} />
+                <Linked ws={id} c={links.get(o.key)} byKey={byKey} labels={labels} />
               </li>
             ))}
           </ul>
@@ -192,35 +190,35 @@ export default async function Registro({ params, searchParams }: { params: Promi
   );
 }
 
-function Collegati({
+function Linked({
   ws,
   c,
-  perChiave,
-  etichette,
+  byKey,
+  labels,
 }: {
   ws: string;
-  c: Collegamenti | undefined;
-  perChiave: Map<string, { titolo: string; tipo: string }>;
-  etichette: Etichette;
+  c: RegistryLinks | undefined;
+  byKey: Map<string, { title: string; type: string }>;
+  labels: Labels;
 }) {
-  if (!c || (c.registri.length === 0 && c.altri.length === 0)) return <span className="text-xs text-muted-foreground">—</span>;
-  const mostrati = c.registri.slice(0, 3);
+  if (!c || (c.registries.length === 0 && c.others.length === 0)) return <span className="text-xs text-muted-foreground">—</span>;
+  const shown = c.registries.slice(0, 3);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      {mostrati.map((k) => {
-        const o = perChiave.get(k);
+      {shown.map((k) => {
+        const o = byKey.get(k);
         if (!o) return null;
         return (
-          <Link key={k} href={hrefOggetto(ws, k)} className="inline-flex max-w-[12rem] items-center gap-1 rounded-sm border bg-background py-0.5 pr-1.5 pl-0.5 text-xs hover:bg-accent">
-            <IconaTipo tipo={o.tipo} dimensione="sm" className="size-4 [&_svg]:size-2.5" />
-            <span className="truncate">{testoPiano(o.titolo)}</span>
+          <Link key={k} href={hrefItem(ws, k)} className="inline-flex max-w-[12rem] items-center gap-1 rounded-sm border bg-background py-0.5 pr-1.5 pl-0.5 text-xs hover:bg-accent">
+            <TypeIcon type={o.type} size="sm" className="size-4 [&_svg]:size-2.5" />
+            <span className="truncate">{plainTitle(o.title)}</span>
           </Link>
         );
       })}
-      {c.registri.length > mostrati.length && <span className="text-xs text-muted-foreground">+{c.registri.length - mostrati.length}</span>}
-      {c.altri.length > 0 && (
+      {c.registries.length > shown.length && <span className="text-xs text-muted-foreground">+{c.registries.length - shown.length}</span>}
+      {c.others.length > 0 && (
         <span className="w-full text-xs text-muted-foreground">
-          {c.altri.map((a) => `${a.conta} ${nomeTipo(a.tipo, a.conta > 1, etichette).toLowerCase()}`).join(" · ")}
+          {c.others.map((a) => `${a.count} ${typeName(a.type, a.count > 1, labels).toLowerCase()}`).join(" · ")}
         </span>
       )}
     </div>

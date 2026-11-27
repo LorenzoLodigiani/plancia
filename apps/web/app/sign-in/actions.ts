@@ -1,18 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { clientUtente } from "@/lib/supabase";
+import { userClient } from "@/lib/supabase";
 
-export async function accedi(_prima: string | null, dati: FormData): Promise<string | null> {
-  const email = String(dati.get("email") ?? "").trim();
-  const password = String(dati.get("password") ?? "");
-  if (!email || !password) return "Inserisci email e password.";
+export async function signIn(_previous: string | null, form: FormData): Promise<string | null> {
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  if (!email || !password) return "Enter email and password.";
 
-  const db = await clientUtente();
+  const db = await userClient();
   const { error } = await db.auth.signInWithPassword({ email, password });
-  if (error) return error.status === 400 ? "Email o password non corretti." : `Accesso non riuscito: ${error.message}`;
+  if (error) return error.status === 400 ? "Wrong email or password." : `Sign-in failed: ${error.message}`;
 
-  const da = String(dati.get("da") ?? "");
-  // Solo percorsi interni: niente redirect verso altri siti.
-  redirect(da.startsWith("/") && !da.startsWith("//") ? da : "/");
+  const from = String(form.get("from") ?? "");
+  // Internal paths only: no redirects to other sites.
+  redirect(from.startsWith("/") && !from.startsWith("//") ? from : "/");
 }

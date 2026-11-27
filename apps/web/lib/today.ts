@@ -93,7 +93,7 @@ export function loadByOwner(tasks: Item[]): { person: string; count: Count }[] {
  * Within a column, the ones in progress first.
  */
 export function deadlineColumns<T extends { item: Item; days: number | null }>(entries: T[], days = 14): { overdue: T[]; byDay: T[][] } {
-  const sort = (a: T, b: T) => (isInProgress(b.item.status) ? 1 : 0) - (isInProgress(a.item.status) ? 1 : 0) || (a.days ?? 0) - (b.days ?? 0);
+  const sort = (a: T, b: T) => (isInProgress(b.item) ? 1 : 0) - (isInProgress(a.item) ? 1 : 0) || (a.days ?? 0) - (b.days ?? 0);
   const overdue = entries.filter((v) => v.days !== null && v.days < 0).sort(sort);
   const byDay = Array.from({ length: days + 1 }, (_, g) => entries.filter((v) => v.days === g).sort(sort));
   return { overdue, byDay };

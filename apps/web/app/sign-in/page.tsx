@@ -1,19 +1,19 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ModuloAccesso } from "./modulo";
+import { SignInForm } from "./form";
 
-export const metadata = { title: "Accedi · Plancia" };
+export const metadata = { title: "Sign in · Plancia" };
 
-export default async function Accedi({ searchParams }: { searchParams: Promise<{ da?: string }> }) {
-  const { da = "/" } = await searchParams;
+export default async function SignIn({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
+  const { from = "/" } = await searchParams;
   return (
     <main className="flex min-h-dvh items-center justify-center bg-muted/40 px-4 py-12">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-xl">Plancia</CardTitle>
-          <CardDescription>Gli account li crea l&apos;amministratore: non c&apos;è registrazione.</CardDescription>
+          <CardDescription>Accounts are created by the administrator: there is no sign-up.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ModuloAccesso da={da} />
+          <SignInForm from={from} />
         </CardContent>
       </Card>
     </main>

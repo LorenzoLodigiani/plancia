@@ -80,6 +80,15 @@ export const PlanciaSchema = z
     types: z.record(z.string(), TypeSchema).default({}),
     /** Regular expression of the IDs that can be cited in the text; group 1, if present, is the ID. */
     citable_ids: z.string().optional(),
+    /**
+     * The project's own status names, added to the built-in ones: which count as done, in progress, blocked
+     * or open (`status_words: { done: [shipped], in_progress: [review] }`). Everything else is "to do".
+     */
+    status_words: z
+      .object({ done: z.array(z.string()), in_progress: z.array(z.string()), blocked: z.array(z.string()), open: z.array(z.string()) })
+      .partial()
+      .strict()
+      .optional(),
     views: z.array(ViewSchema).default([]),
   })
   .strict();

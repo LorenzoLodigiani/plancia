@@ -1,34 +1,34 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { PaginaSemplice } from "@/components/plancia/testata-semplice";
-import { richiediSessione } from "@/lib/supabase";
-import { ModuloPassword } from "./modulo";
+import { SimplePage } from "@/components/plancia/simple-header";
+import { requireSession } from "@/lib/supabase";
+import { PasswordForm } from "./form";
 
-export const metadata = { title: "Profilo · Plancia" };
+export const metadata = { title: "Profile · Plancia" };
 
-export default async function Profilo() {
-  const { utente } = await richiediSessione();
+export default async function Profile() {
+  const { user } = await requireSession();
   return (
-    <PaginaSemplice>
-      <h1 className="text-2xl font-semibold tracking-tight">Profilo</h1>
+    <SimplePage>
+      <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            {utente.nome}
-            {utente.amministratore && <Badge variant="secondary">amministratore</Badge>}
+            {user.name}
+            {user.isAdmin && <Badge variant="secondary">administrator</Badge>}
           </CardTitle>
-          <CardDescription>{utente.email} · nome ed email sono anche l&apos;autore dei commit che farai dall&apos;interfaccia.</CardDescription>
+          <CardDescription>{user.email} · name and email are also the author of the commits you will make from the interface.</CardDescription>
         </CardHeader>
       </Card>
       <Card>
         <CardHeader>
           <CardTitle>Password</CardTitle>
-          <CardDescription>Almeno 12 caratteri.</CardDescription>
+          <CardDescription>At least 12 characters.</CardDescription>
         </CardHeader>
         <CardContent>
-          <ModuloPassword />
+          <PasswordForm />
         </CardContent>
       </Card>
-    </PaginaSemplice>
+    </SimplePage>
   );
 }

@@ -1,4 +1,4 @@
-import type { Item, Relation, RelationKind } from "@plancia/core";
+import type { Item, Relation, RelationKind, StatusKind } from "@plancia/core";
 import type { DocumentSummary } from "./data";
 
 /** Pure functions the screens use on the index data. No network: they are tested. */
@@ -10,6 +10,8 @@ export interface Node {
   title: string;
   id: string | null;
   status: string | null;
+  /** What the status means, from the index (items only). */
+  kind?: StatusKind | null;
   path: string | null;
   area: string | null;
 }
@@ -18,7 +20,7 @@ export interface Node {
 export function nodesByKey(documents: DocumentSummary[], items: Item[]): Map<string, Node> {
   const m = new Map<string, Node>();
   for (const d of documents) m.set(d.key, { key: d.key, type: d.type ?? "document", title: d.title, id: null, status: null, path: d.path, area: d.area });
-  for (const o of items) m.set(o.key, { key: o.key, type: o.type, title: o.title, id: o.id, status: o.status, path: o.path, area: o.area });
+  for (const o of items) m.set(o.key, { key: o.key, type: o.type, title: o.title, id: o.id, status: o.status, kind: o.kind, path: o.path, area: o.area });
   return m;
 }
 

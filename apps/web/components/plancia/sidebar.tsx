@@ -27,75 +27,75 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { SceltaProgetto } from "./scelta-progetto";
+import { ProjectPicker } from "./project-picker";
 
-/** Voce attiva: fondo neutro e un filo nero a sinistra. */
-const ATTIVA = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
+/** Active entry: neutral background and a black line on the left. */
+const ACTIVE = "data-active:shadow-[inset_2px_0_0_var(--primary)] data-active:rounded-l-none";
 
-const SEZIONI = [
+const SECTIONS = [
   {
-    etichetta: "Panoramica",
-    voci: [
-      { href: "", nome: "Oggi", icona: CalendarCheck },
-      { href: "cerca", nome: "Cerca", icona: Search },
+    label: "Overview",
+    entries: [
+      { href: "", name: "Today", icon: CalendarCheck },
+      { href: "search", name: "Search", icon: Search },
     ],
   },
   {
-    etichetta: "Lavoro",
-    voci: [
-      { href: "lavoro", nome: "Lavoro", icona: KanbanSquare },
-      { href: "roadmap", nome: "Roadmap", icona: Milestone },
-      { href: "decisioni", nome: "Decisioni", icona: Scale },
+    label: "Work",
+    entries: [
+      { href: "work", name: "Work", icon: KanbanSquare },
+      { href: "roadmap", name: "Roadmap", icon: Milestone },
+      { href: "decisions", name: "Decisions", icon: Scale },
     ],
   },
   {
-    etichetta: "Conoscenza",
-    voci: [
-      { href: "documenti", nome: "Documenti", icona: FileText },
-      { href: "grafo", nome: "Grafo", icona: Network },
+    label: "Knowledge",
+    entries: [
+      { href: "documents", name: "Documents", icon: FileText },
+      { href: "graph", name: "Graph", icon: Network },
     ],
   },
 ];
 
-export function BarraLaterale({
+export function AppSidebar({
   ws,
-  nomeWorkspace,
+  workspaceName,
   repo,
-  utente,
-  registri,
-  progetti,
+  user,
+  registries,
+  projects,
 }: {
   ws: string;
-  nomeWorkspace: string;
+  workspaceName: string;
   repo: string;
-  utente: string;
-  /** Le viste `registro` dello schema (Persone, Aziende…): una voce ciascuna. */
-  registri: { nome: string; slug: string }[];
-  /** Tutti i progetti a cui l'utente ha accesso, per il menu in testa. */
-  progetti: { id: string; nome: string }[];
+  user: string;
+  /** The schema's `registry` views (People, Companies…): one entry each. */
+  registries: { name: string; slug: string }[];
+  /** Every project the user has access to, for the menu at the top. */
+  projects: { id: string; name: string }[];
 }) {
-  const percorso = usePathname();
+  const path = usePathname();
   const base = `/w/${ws}`;
-  const sezioni = registri.length
-    ? [...SEZIONI.slice(0, 2), { etichetta: "Registri", voci: registri.map((r) => ({ href: `registri/${r.slug}`, nome: r.nome, icona: Contact })) }, ...SEZIONI.slice(2)]
-    : SEZIONI;
-  const attiva = (href: string) => (href === "" ? percorso === base : percorso === `${base}/${href}` || percorso.startsWith(`${base}/${href}/`));
+  const sections = registries.length
+    ? [...SECTIONS.slice(0, 2), { label: "Registries", entries: registries.map((r) => ({ href: `registries/${r.slug}`, name: r.name, icon: Contact })) }, ...SECTIONS.slice(2)]
+    : SECTIONS;
+  const active = (href: string) => (href === "" ? path === base : path === `${base}/${href}` || path.startsWith(`${base}/${href}/`));
 
   return (
     <Sidebar>
       <SidebarHeader className="px-4 pt-5 pb-3">
-        <SceltaProgetto ws={ws} nome={nomeWorkspace} repo={repo} progetti={progetti} />
+        <ProjectPicker ws={ws} name={workspaceName} repo={repo} projects={projects} />
       </SidebarHeader>
       <SidebarContent className="px-2">
-        {sezioni.map((s) => (
-          <SidebarGroup key={s.etichetta}>
-            <SidebarGroupLabel className="font-mono text-[0.65rem] tracking-wider uppercase">{s.etichetta}</SidebarGroupLabel>
+        {sections.map((s) => (
+          <SidebarGroup key={s.label}>
+            <SidebarGroupLabel className="font-mono text-[0.65rem] tracking-wider uppercase">{s.label}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {s.voci.map((v) => (
-                  <SidebarMenuButton key={v.nome} className={ATTIVA} isActive={attiva(v.href)} render={<Link href={v.href ? `${base}/${v.href}` : base} />}>
-                    <v.icona />
-                    <span>{v.nome}</span>
+                {s.entries.map((v) => (
+                  <SidebarMenuButton key={v.name} className={ACTIVE} isActive={active(v.href)} render={<Link href={v.href ? `${base}/${v.href}` : base} />}>
+                    <v.icon />
+                    <span>{v.name}</span>
                   </SidebarMenuButton>
                 ))}
               </SidebarMenu>
@@ -106,22 +106,22 @@ export function BarraLaterale({
       <SidebarFooter className="px-4 pb-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton className={ATTIVA} isActive={attiva("indice")} render={<Link href={`${base}/indice`} />}>
+            <SidebarMenuButton className={ACTIVE} isActive={active("indexing")} render={<Link href={`${base}/indexing`} />}>
               <RefreshCcw />
-              <span>Indice</span>
+              <span>Index</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton render={<Link href="/profilo" />}>
+            <SidebarMenuButton render={<Link href="/profile" />}>
               <UserRound />
-              <span>{utente}</span>
+              <span>{user}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <form action="/esci" method="post">
+            <form action="/sign-out" method="post">
               <SidebarMenuButton type="submit">
                 <LogOut />
-                <span>Esci</span>
+                <span>Sign out</span>
               </SidebarMenuButton>
             </form>
           </SidebarMenuItem>

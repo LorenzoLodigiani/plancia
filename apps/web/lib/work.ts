@@ -1,5 +1,5 @@
 import type { Item, Relation } from "@plancia/core";
-import { isClosed, sortStatuses } from "./conventions";
+import { isClosed, kindOf, sortStatuses, type StatusKind } from "./conventions";
 import { people } from "./view";
 
 /** Pure helpers of the Work, Decisions and Item screens. */
@@ -56,6 +56,8 @@ export function filter(items: Item[], f: WorkFilters): Item[] {
 export interface Column {
   status: string;
   closed: boolean;
+  /** What the status means, when the columns are statuses; null for other fields (a pipeline stage). */
+  kind: StatusKind | null;
   items: Item[];
 }
 
@@ -79,11 +81,15 @@ export const NO_VALUE = "—";
 export function columns(items: Item[], field = "status"): Column[] {
   const values = items.map((o) => fieldValue(o, field) ?? NO_VALUE);
   const present = values.filter((v) => v !== NO_VALUE);
-  const order = isStatusField(field) ? sortStatuses(present) : [...new Set(present)];
+  // What each status name means here, from the first item that has it.
+  const kinds = new Map<string, Item>();
+  for (const o of items) if (o.status && !kinds.has(o.status)) kinds.set(o.status, o);
+  const order = isStatusField(field) ? sortStatuses(present, kinds) : [...new Set(present)];
   if (values.includes(NO_VALUE)) order.push(NO_VALUE);
   return order.map((status) => ({
     status,
-    closed: isStatusField(field) && isClosed(status),
+    closed: isStatusField(field) && isClosed(kinds.get(status) ?? status),
+    kind: isStatusField(field) ? kindOf(kinds.get(status) ?? status) : null,
     items: items.filter((o) => (fieldValue(o, field) ?? NO_VALUE) === status),
   }));
 }

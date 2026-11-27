@@ -1,20 +1,20 @@
 "use server";
 
-import { richiediSessione } from "@/lib/supabase";
+import { requireSession } from "@/lib/supabase";
 
-export interface Esito {
+export interface Outcome {
   ok: boolean;
-  messaggio: string;
+  message: string;
 }
 
-export async function cambiaPassword(_prima: Esito | null, dati: FormData): Promise<Esito> {
-  const nuova = String(dati.get("nuova") ?? "");
-  const conferma = String(dati.get("conferma") ?? "");
-  if (nuova.length < 12) return { ok: false, messaggio: "La password deve avere almeno 12 caratteri." };
-  if (nuova !== conferma) return { ok: false, messaggio: "Le due password non coincidono." };
+export async function changePassword(_previous: Outcome | null, form: FormData): Promise<Outcome> {
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (password.length < 12) return { ok: false, message: "The password must be at least 12 characters long." };
+  if (password !== confirm) return { ok: false, message: "The two passwords do not match." };
 
-  const { db } = await richiediSessione();
-  const { error } = await db.auth.updateUser({ password: nuova });
-  if (error) return { ok: false, messaggio: `Password non cambiata: ${error.message}` };
-  return { ok: true, messaggio: "Password cambiata." };
+  const { db } = await requireSession();
+  const { error } = await db.auth.updateUser({ password });
+  if (error) return { ok: false, message: `Password not changed: ${error.message}` };
+  return { ok: true, message: "Password changed." };
 }

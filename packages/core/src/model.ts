@@ -1,4 +1,4 @@
-import type { Role } from "./conventions.ts";
+import type { Role, StatusKind } from "./conventions.ts";
 import type { Summary } from "./summary.ts";
 
 /**
@@ -31,6 +31,11 @@ export interface Item {
   id: string | null;
   title: string;
   status: string | null;
+  /**
+   * What the status means (done, in progress, blocked, open, to do), decided by the indexer with the
+   * schema's `status_words`. Absent when there is no status, and in indexes built before it existed.
+   */
+  kind?: StatusKind | null;
   fields: Record<string, unknown>;
   path: string;
   /** First line of the item in its file (1 for file-per-record). */
@@ -78,7 +83,8 @@ export type DiagnosticCode =
   | "source-not-indexed"
   | "invalid-yaml"
   | "item-without-id"
-  | "registry-merged";
+  | "registry-merged"
+  | "unresolved-citation";
 
 export interface Diagnostic {
   level: "error" | "warning" | "info";
@@ -116,7 +122,15 @@ export interface Label {
   plural: string;
 }
 
+/**
+ * The version of the index format. The API refuses a version it does not know, so an Action and a web app
+ * that are out of step say so instead of saving half an index. It changes only when a field changes meaning.
+ */
+export const INDEX_FORMAT = 1;
+
 export interface Index {
+  /** `INDEX_FORMAT` of the indexer that built it; absent in indexes built before it existed. */
+  format?: number;
   project: string;
   /** The project's category from the schema ("business"), for the overview. */
   category?: string | null;

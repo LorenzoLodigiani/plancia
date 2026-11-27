@@ -1,15 +1,19 @@
 import { cn } from "@/lib/utils";
-import { isBlocked, isClosed, isInProgress, isOpen } from "@/lib/conventions";
+import { kindOf, type StatusKind } from "@/lib/conventions";
 
-/** An item's status as a badge with a coloured dot, in the same colours as Today's squares. */
-export function StatusBadge({ status, className }: { status: string | null; className?: string }) {
+/**
+ * An item's status as a badge with a coloured dot, in the same colours as Today's squares.
+ * `kind` is what the indexer decided the status means (it knows the project's own words); without it, the name decides.
+ */
+export function StatusBadge({ status, kind, className }: { status: string | null; kind?: StatusKind | null; className?: string }) {
   if (!status) return null;
+  const k = kindOf({ status, kind });
   // Green done, yellow in progress or open, red blocked, grey to do.
-  const tone = isBlocked(status)
+  const tone = k === "blocked"
     ? "text-rose-700 ring-rose-200 [&>span]:bg-rose-500"
-    : isInProgress(status) || isOpen(status)
+    : k === "inProgress" || k === "open"
       ? "text-amber-800 ring-amber-200 [&>span]:bg-amber-400"
-      : isClosed(status)
+      : k === "done"
         ? "text-emerald-700 ring-emerald-200 [&>span]:bg-emerald-500"
         : "text-zinc-600 ring-zinc-200 [&>span]:bg-zinc-300";
   return (

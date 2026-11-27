@@ -1,28 +1,28 @@
-import { GrafoVista } from "@/components/plancia/grafo-vista";
-import { Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { etichetteDi, fonte } from "@/lib/dati";
-import { costruisciGrafo } from "@/lib/grafo";
+import { GraphView } from "@/components/plancia/graph-view";
+import { Empty, PageHeader } from "@/components/plancia/page-shell";
+import { dataSource, labelsOf } from "@/lib/data";
+import { buildGraph } from "@/lib/graph";
 
-export const metadata = { title: "Grafo · Plancia" };
+export const metadata = { title: "Graph · Plancia" };
 
-/** Documenti, oggetti e legami del workspace come rete. Il grafo arriva intero al browser, che filtra. */
-export default async function Grafo({ params }: { params: Promise<{ id: string }> }) {
+/** Documents, items and relations of the workspace as a network. The whole graph goes to the browser, which filters. */
+export default async function GraphPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const f = await fonte();
-  const [documenti, oggetti, legami, etichette] = await Promise.all([f.documenti(id), f.oggetti(id), f.legami(id), etichetteDi(id)]);
-  const grafo = costruisciGrafo(documenti, oggetti, legami);
-  const archi = grafo.archi.filter((a) => a.tipo !== "contiene").length;
+  const src = await dataSource();
+  const [documents, items, relations, labels] = await Promise.all([src.documents(id), src.items(id), src.relations(id), labelsOf(id)]);
+  const graph = buildGraph(documents, items, relations);
+  const edges = graph.edges.filter((e) => e.kind !== "contains").length;
 
   return (
     <>
-      <Intestazione
-        titolo="Grafo"
-        descrizione={`${grafo.nodi.length} nodi e ${archi} legami tra documenti, oggetti e ID citati. Passa sopra un nodo per vederne i vicini, clic per aprirlo.`}
+      <PageHeader
+        title="Graph"
+        description={`${graph.nodes.length} nodes and ${edges} relations between documents, items and cited IDs. Hover a node to see its neighbours, click to open it.`}
       />
-      {grafo.nodi.length === 0 ? (
-        <Vuoto>L&apos;indice è vuoto: il grafo comparirà dopo la prima indicizzazione.</Vuoto>
+      {graph.nodes.length === 0 ? (
+        <Empty>The index is empty: the graph will appear after the first indexing run.</Empty>
       ) : (
-        <GrafoVista ws={id} grafo={grafo} etichette={etichette} />
+        <GraphView ws={id} graph={graph} labels={labels} />
       )}
     </>
   );

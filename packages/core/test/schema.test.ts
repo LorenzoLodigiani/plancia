@@ -127,3 +127,20 @@ describe("category and role", () => {
     expect(() => parseSchema("project: P\ntypes:\n  thing:\n    source: a.md\n    format: document\n    role: phase\n")).toThrow(/role/);
   });
 });
+
+describe("status_words", () => {
+  it("accepts the four lists and rejects any other key", () => {
+    const s = parseSchema("project: P\nstatus_words: { done: [shipped], in_progress: [review] }\n");
+    expect(s.status_words).toEqual({ done: ["shipped"], in_progress: ["review"] });
+    expect(() => parseSchema("project: P\nstatus_words: { finished: [shipped] }\n")).toThrow(SchemaError);
+  });
+
+  it("decides the kind of the items, before the built-in words", async () => {
+    const schema = parseSchema(
+      "project: P\nstatus_words: { done: [shipped], blocked: [waiting], open: [done] }\ntypes:\n  job: { source: jobs.md, format: lines, pattern: '^- (?<status>\\w+): (?<title>.+)' }\n",
+    );
+    const ix = await buildIndex(memorySource({ "jobs.md": "- shipped: A\n- waiting: B\n- review: C\n- done: D\n- Blocked: E\n" }), schema);
+    // "done" is redefined as open by the project; "Blocked" is a built-in word, whatever the case.
+    expect(ix.items.map((o) => o.kind)).toEqual(["done", "blocked", "todo", "open", "blocked"]);
+  });
+});

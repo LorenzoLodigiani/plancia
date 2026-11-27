@@ -194,3 +194,39 @@ describe("registries", () => {
     ]);
   });
 });
+
+describe("status kinds", () => {
+  it("gives every item with a status its kind, from the built-in words", () => {
+    expect(item("task:T1")!.kind).toBe("inProgress");
+    expect(ix.items.filter((o) => o.type === "task" && o.status === "done").every((o) => o.kind === "done")).toBe(true);
+  });
+
+  it("uses the project's own words from status_words", () => {
+    expect(item("customer:central-cafe")).toMatchObject({ status: "quote", kind: "inProgress" });
+    // "contact" is in no list: it stays "to do".
+    expect(item("customer:verdi-middle-school")!.kind).toBe("todo");
+  });
+
+  it("leaves items without a status without a kind", () => {
+    expect(ix.items.filter((o) => o.status === null).every((o) => o.kind === undefined)).toBe(true);
+  });
+});
+
+describe("unresolved citations", () => {
+  it("reports an ID cited in the text that matches no item, once per ID", () => {
+    const list = diagnostics("unresolved-citation");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ level: "info", path: "log/2026-11-10.md" });
+    expect(list[0]!.message).toContain("T15");
+  });
+
+  it("does not repeat the ambiguous IDs, which have their own diagnostic", () => {
+    expect(diagnostics("unresolved-citation").some((d) => d.message.startsWith("D1 "))).toBe(false);
+  });
+});
+
+describe("format", () => {
+  it("stamps the index with the format version", () => {
+    expect(ix.format).toBe(1);
+  });
+});

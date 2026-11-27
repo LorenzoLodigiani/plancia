@@ -61,6 +61,8 @@ types:
     source: "log/*.md"
     format: document
 citable_ids: '\b([TDP]\d{1,2})\b'
+# The project's own status names: a customer at the "quote" stage counts as in progress, a signed one as done.
+status_words: { in_progress: [quote], done: [signed] }
 views:
   - { name: Suppliers, type: kanban, of: person, where: "roles~supplier", columns: stage }
   - { name: Work, type: kanban, of: [task, product-step], columns: status }

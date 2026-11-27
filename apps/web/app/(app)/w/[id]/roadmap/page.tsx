@@ -1,83 +1,84 @@
 import Link from "next/link";
 import { ArrowUpRight, FileText, Link2, X } from "lucide-react";
-import type { Oggetto } from "@plancia/core";
+import type { Item } from "@plancia/core";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarraSegmenti, contaSottoVoci, infoQuadretto, Legenda } from "@/components/plancia/oggi";
-import { Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { GruppoQuadretti, Quadretto } from "@/components/plancia/quadretti";
-import { ListaGruppi } from "@/components/plancia/raggio";
-import { BadgeStato, IdOggetto } from "@/components/plancia/stato";
-import { nomeTipo } from "@/components/plancia/tipo";
-import { fonte, ultimaDi } from "@/lib/dati";
-import { senzaPrefissoId, testoPiano } from "@/lib/lavoro";
-import { categoria as categoriaDi, COLORE_CATEGORIA, contaStati, NOME_CATEGORIA } from "@/lib/oggi";
-import { hrefDocumento, hrefOggetto, hrefWorkspace } from "@/lib/percorsi";
-import { faseIniziale, fasiDellaRoadmap, type Fase } from "@/lib/roadmap";
+import { countSubItems, Legend, SegmentBar, squareInfo } from "@/components/plancia/today";
+import { Empty, PageHeader } from "@/components/plancia/page-shell";
+import { Square, SquareGroup } from "@/components/plancia/squares";
+import { GroupList } from "@/components/plancia/radius";
+import { ItemId, StatusBadge } from "@/components/plancia/status";
+import { typeName } from "@/components/plancia/type-icon";
+import { dataSource, latestOf } from "@/lib/data";
+import { plainTitle, withoutIdPrefix } from "@/lib/work";
+import { category, CATEGORY_COLOR, CATEGORY_NAME, countStatuses } from "@/lib/today";
+import { hrefDocument, hrefItem, hrefWorkspace } from "@/lib/paths";
+import { initialPhase, roadmapPhases, type Phase } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
-import { nodiPerChiave, raggio, uscenti } from "@/lib/vista";
+import { nodesByKey, outgoing, radius } from "@/lib/view";
 
 export const metadata = { title: "Roadmap · Plancia" };
 
-const etichetta = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
+const label = "font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase";
 
-type Parametri = { v?: string; f?: string; k?: string };
+/** `v` the view, `f` the phase file, `k` the key of the selected step. */
+type Query = { v?: string; f?: string; k?: string };
 
-function href(ws: string, p: Parametri): string {
+function href(ws: string, p: Query): string {
   const q = new URLSearchParams(Object.entries(p).filter((e): e is [string, string] => Boolean(e[1])));
   const s = q.toString();
   return `${hrefWorkspace(ws, "roadmap")}${s ? `?${s}` : ""}`;
 }
 
-export default async function Roadmap({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Parametri> }) {
+export default async function Roadmap({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Query> }) {
   const { id } = await params;
-  const cerca = await searchParams;
-  const f = await fonte();
-  const [ultima, oggetti, documenti, legami] = await Promise.all([ultimaDi(id), f.oggetti(id), f.documenti(id), f.legami(id)]);
-  const viste = (ultima?.viste ?? []).filter((v) => v.tipo === "roadmap");
+  const query = await searchParams;
+  const src = await dataSource();
+  const [latest, items, documents, relations] = await Promise.all([latestOf(id), src.items(id), src.documents(id), src.relations(id)]);
+  const views = (latest?.views ?? []).filter((v) => v.type === "roadmap");
 
-  if (viste.length === 0) {
+  if (views.length === 0) {
     return (
       <>
-        <Intestazione titolo="Roadmap" descrizione="Le fasi del progetto, con le attività e tutto ciò che le cita." />
-        <Vuoto>
-          Lo schema del progetto non dichiara una roadmap. Si aggiunge in <code className="font-mono text-xs">.plancia/schema.yaml</code>:
+        <PageHeader title="Roadmap" description="The phases of the project, with their steps and everything that cites them." />
+        <Empty>
+          The project&apos;s schema declares no roadmap. Add one in <code className="font-mono text-xs">.plancia/schema.yaml</code>:
           <pre className="mx-auto mt-3 w-fit rounded-sm border bg-muted px-3 py-2 text-left font-mono text-xs text-foreground">
-            {"viste:\n  - { nome: Roadmap, tipo: roadmap, di: <tipo delle attività> }"}
+            {"views:\n  - { name: Roadmap, type: roadmap, of: <type of the steps> }"}
           </pre>
-        </Vuoto>
+        </Empty>
       </>
     );
   }
 
-  const vista = viste.find((v) => v.nome === cerca.v) ?? viste[0]!;
-  const etichette = ultima?.etichette ?? {};
-  const fasi = fasiDellaRoadmap(vista, oggetti, documenti, legami);
-  const fase = fasi.find((x) => x.percorso === cerca.f) ?? faseIniziale(fasi);
-  const totale = contaStati(fasi.flatMap((x) => x.gruppi.flatMap((g) => g.voci.flatMap((v) => [v.oggetto, ...v.figli.map((c) => c.oggetto)]))));
-  const pct = totale.totale ? Math.round((totale.fatta / totale.totale) * 100) : 0;
-  const base: Parametri = { v: viste.length > 1 ? vista.nome : undefined };
+  const view = views.find((v) => v.name === query.v) ?? views[0]!;
+  const labels = latest?.labels ?? {};
+  const phases = roadmapPhases(view, items, documents, relations);
+  const phase = phases.find((x) => x.path === query.f) ?? initialPhase(phases);
+  const total = countStatuses(phases.flatMap((x) => x.groups.flatMap((g) => g.entries.flatMap((v) => [v.item, ...v.children.map((c) => c.item)]))));
+  const pct = total.total ? Math.round((total.done / total.total) * 100) : 0;
+  const base: Query = { v: views.length > 1 ? view.name : undefined };
 
-  const nodi = nodiPerChiave(documenti, oggetti);
-  const selezionato = cerca.k ? oggetti.find((o) => o.chiave === cerca.k && o.percorso === fase?.percorso) : undefined;
-  const titoliDoc = new Map(documenti.map((d) => [d.percorso, d.titolo]));
-  const contesto = { etichette, titoliDoc, sottoVoci: contaSottoVoci(legami) };
-  const tipiAttivita = vista.di.map((t) => nomeTipo(t, true, etichette)).join(", ");
+  const nodes = nodesByKey(documents, items);
+  const selected = query.k ? items.find((o) => o.key === query.k && o.path === phase?.path) : undefined;
+  const docTitles = new Map(documents.map((d) => [d.path, d.title]));
+  const context = { labels, docTitles, subItems: countSubItems(relations) };
+  const stepTypes = view.of.map((t) => typeName(t, true, labels)).join(", ");
 
   return (
     <>
-      <Intestazione
-        titolo={vista.nome}
-        descrizione={`${fasi.length} fasi, ${totale.totale} attività (${tipiAttivita.toLowerCase()}): ${pct}% fatto. Scegli una fase, poi un'attività per vedere cosa la cita.`}
-        azioni={
-          viste.length > 1 ? (
+      <PageHeader
+        title={view.name}
+        description={`${phases.length} phases, ${total.total} steps (${stepTypes.toLowerCase()}): ${pct}% done. Pick a phase, then a step to see what cites it.`}
+        actions={
+          views.length > 1 ? (
             <div className="flex flex-wrap gap-1.5">
-              {viste.map((v) => (
+              {views.map((v) => (
                 <Link
-                  key={v.nome}
-                  href={href(id, { v: v.nome })}
-                  className={cn("rounded-sm border px-2.5 py-1 text-xs", v.nome === vista.nome ? "border-zinc-900 bg-zinc-900 text-white" : "hover:bg-accent")}
+                  key={v.name}
+                  href={href(id, { v: v.name })}
+                  className={cn("rounded-sm border px-2.5 py-1 text-xs", v.name === view.name ? "border-zinc-900 bg-zinc-900 text-white" : "hover:bg-accent")}
                 >
-                  {v.nome}
+                  {v.name}
                 </Link>
               ))}
             </div>
@@ -87,97 +88,92 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
 
       <Card className="gap-4 py-5">
         <CardHeader className="px-5">
-          <CardTitle>Percorso</CardTitle>
+          <CardTitle>Path</CardTitle>
           <CardAction>
-            <Legenda className="justify-end" />
+            <Legend className="justify-end" />
           </CardAction>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 px-5">
-          <BarraSegmenti conteggio={totale} className="h-1.5" />
+          <SegmentBar count={total} className="h-1.5" />
           <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {fasi.map((x) => (
-              <li key={x.percorso} className="min-w-0">
-                <SchedaFase fase={x} attiva={x.percorso === fase?.percorso} href={href(id, { ...base, f: x.percorso })} />
+            {phases.map((x) => (
+              <li key={x.path} className="min-w-0">
+                <PhaseCard phase={x} active={x.path === phase?.path} href={href(id, { ...base, f: x.path })} />
               </li>
             ))}
           </ol>
         </CardContent>
       </Card>
 
-      {fase && (
+      {phase && (
         <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <Card className="min-w-0 gap-4 py-5">
             <CardHeader className="px-5">
-              <div className={etichetta}>{fase.sigla ?? "Fase"}</div>
-              <CardTitle className="text-lg">{fase.nome}</CardTitle>
+              <div className={label}>{phase.tag ?? "Phase"}</div>
+              <CardTitle className="text-lg">{phase.name}</CardTitle>
               <CardDescription>
-                {fase.conteggio.fatta} fatte su {fase.conteggio.totale}
-                {fase.conteggio.inCorso > 0 && ` · ${fase.conteggio.inCorso} in corso`}
-                {fase.conteggio.bloccata > 0 && ` · ${fase.conteggio.bloccata} bloccate`}
+                {phase.count.done} done out of {phase.count.total}
+                {phase.count.inProgress > 0 && ` · ${phase.count.inProgress} in progress`}
+                {phase.count.blocked > 0 && ` · ${phase.count.blocked} blocked`}
               </CardDescription>
               <CardAction>
-                <Link href={hrefDocumento(id, fase.percorso)} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">
-                  <FileText className="size-3.5" aria-hidden /> Documento
+                <Link href={hrefDocument(id, phase.path)} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">
+                  <FileText className="size-3.5" aria-hidden /> Document
                 </Link>
               </CardAction>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-6 px-5">
-              {fase.gruppi.map((g) => (
-                  <section key={g.sezione} className="grid min-w-0 grid-cols-1 gap-2">
-                    <div className="flex items-center justify-between gap-3 border-b pb-1.5">
-                      <h3 className="min-w-0 truncate text-sm font-semibold">{g.sezione}</h3>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
-                          {g.conteggio.fatta}/{g.conteggio.totale}
-                        </span>
-                        <BarraSegmenti conteggio={g.conteggio} className="h-1.5 w-20" />
-                      </div>
+              {phase.groups.map((g) => (
+                <section key={g.section} className="grid min-w-0 grid-cols-1 gap-2">
+                  <div className="flex items-center justify-between gap-3 border-b pb-1.5">
+                    <h3 className="min-w-0 truncate text-sm font-semibold">{g.section}</h3>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-mono text-[0.7rem] text-muted-foreground tabular-nums">
+                        {g.count.done}/{g.count.total}
+                      </span>
+                      <SegmentBar count={g.count} className="h-1.5 w-20" />
                     </div>
-                    <ul className="grid grid-cols-1">
-                      {g.voci.map((v) => (
-                        <li key={v.oggetto.chiave} className="min-w-0">
-                          <RigaAttivita
-                            o={v.oggetto}
-                            collegamenti={v.collegamenti}
-                            attiva={selezionato?.chiave === v.oggetto.chiave}
-                            href={href(id, { ...base, f: fase.percorso, k: v.oggetto.chiave })}
-                          />
-                          {v.figli.length > 0 && (
-                            <ul className="ml-[0.4rem] grid grid-cols-1 border-l pl-3">
-                              {v.figli.map(({ oggetto: c, livello }) => (
-                                <li key={c.chiave} className="min-w-0" style={{ paddingLeft: `${(livello - 1) * 0.9}rem` }}>
-                                  <RigaAttivita o={c} piccola attiva={selezionato?.chiave === c.chiave} href={href(id, { ...base, f: fase.percorso, k: c.chiave })} />
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
+                  </div>
+                  <ul className="grid grid-cols-1">
+                    {g.entries.map((v) => (
+                      <li key={v.item.key} className="min-w-0">
+                        <StepRow o={v.item} links={v.links} active={selected?.key === v.item.key} href={href(id, { ...base, f: phase.path, k: v.item.key })} />
+                        {v.children.length > 0 && (
+                          <ul className="ml-[0.4rem] grid grid-cols-1 border-l pl-3">
+                            {v.children.map(({ item: c, level }) => (
+                              <li key={c.key} className="min-w-0" style={{ paddingLeft: `${(level - 1) * 0.9}rem` }}>
+                                <StepRow o={c} small active={selected?.key === c.key} href={href(id, { ...base, f: phase.path, k: c.key })} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </CardContent>
           </Card>
 
           <div className="grid min-w-0 grid-cols-1 gap-6 lg:sticky lg:top-20">
-            {selezionato ? (
-              <Dettaglio ws={id} o={selezionato} chiudi={href(id, { ...base, f: fase.percorso })} nodi={nodi} legami={legami} oggetti={oggetti} etichette={etichette} />
+            {selected ? (
+              <Detail ws={id} o={selected} close={href(id, { ...base, f: phase.path })} nodes={nodes} relations={relations} items={items} labels={labels} />
             ) : (
               <Card className="min-w-0 gap-4 py-5">
                 <CardHeader className="px-5">
-                  <CardTitle>Cosa cita la fase</CardTitle>
-                  <CardDescription>Documenti, task e decisioni che nominano il file di questa fase. Scegli un&apos;attività per vedere i suoi.</CardDescription>
+                  <CardTitle>What cites the phase</CardTitle>
+                  <CardDescription>Documents, tasks and decisions that mention the file of this phase. Pick a step to see its own.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 gap-4 px-5">
-                  <ListaGruppi ws={id} gruppi={raggio(`doc:${fase.percorso}`, legami, nodi)} vuoto="Nessuno cita il documento di questa fase." />
+                  <GroupList ws={id} groups={radius(`doc:${phase.path}`, relations, nodes)} empty="Nothing cites the document of this phase." />
                   <div className="grid grid-cols-1 gap-2 border-t pt-4">
-                    <span className={etichetta}>Tutte le attività</span>
+                    <span className={label}>All the steps</span>
                     <div className="flex flex-wrap gap-[3px]">
-                      <GruppoQuadretti>
-                        {fase.gruppi.flatMap((g) => g.voci.flatMap((v) => [v.oggetto, ...v.figli.map((c) => c.oggetto)])).map((o) => (
-                          <Quadretto key={o.chiave} info={{ ...infoQuadretto(id, o, contesto), href: href(id, { ...base, f: fase.percorso, k: o.chiave }) }} />
+                      <SquareGroup>
+                        {phase.groups.flatMap((g) => g.entries.flatMap((v) => [v.item, ...v.children.map((c) => c.item)])).map((o) => (
+                          <Square key={o.key} info={{ ...squareInfo(id, o, context), href: href(id, { ...base, f: phase.path, k: o.key }) }} />
                         ))}
-                      </GruppoQuadretti>
+                      </SquareGroup>
                     </div>
                   </div>
                 </CardContent>
@@ -190,110 +186,110 @@ export default async function Roadmap({ params, searchParams }: { params: Promis
   );
 }
 
-function SchedaFase({ fase, attiva, href }: { fase: Fase; attiva: boolean; href: string }) {
-  const pct = fase.conteggio.totale ? Math.round((fase.conteggio.fatta / fase.conteggio.totale) * 100) : 0;
+function PhaseCard({ phase, active, href }: { phase: Phase; active: boolean; href: string }) {
+  const pct = phase.count.total ? Math.round((phase.count.done / phase.count.total) * 100) : 0;
   return (
     <Link
       href={href}
       className={cn(
         "grid h-full min-w-0 grid-cols-1 gap-2 rounded-md border bg-card p-3 transition-colors hover:border-zinc-400",
-        attiva && "border-zinc-900 ring-1 ring-zinc-900 hover:border-zinc-900",
+        active && "border-zinc-900 ring-1 ring-zinc-900 hover:border-zinc-900",
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className={cn(etichetta, "flex items-center gap-1.5")}>
-          <span className={cn("size-2 rounded-full", COLORE_CATEGORIA[fase.categoria])} aria-hidden />
-          {fase.sigla ?? NOME_CATEGORIA[fase.categoria]}
+        <span className={cn(label, "flex items-center gap-1.5")}>
+          <span className={cn("size-2 rounded-full", CATEGORY_COLOR[phase.category])} aria-hidden />
+          {phase.tag ?? CATEGORY_NAME[phase.category]}
         </span>
         <span className="text-sm font-semibold tabular-nums">{pct}%</span>
       </div>
-      <span className="line-clamp-2 min-h-[2.5em] text-sm leading-tight font-medium">{fase.nome}</span>
-      <BarraSegmenti conteggio={fase.conteggio} className="h-1.5" />
+      <span className="line-clamp-2 min-h-[2.5em] text-sm leading-tight font-medium">{phase.name}</span>
+      <SegmentBar count={phase.count} className="h-1.5" />
       <span className="text-xs text-muted-foreground tabular-nums">
-        {fase.conteggio.fatta}/{fase.conteggio.totale}
-        {fase.conteggio.inCorso > 0 && ` · ${fase.conteggio.inCorso} in corso`}
-        {fase.conteggio.bloccata > 0 && <span className="text-rose-600"> · {fase.conteggio.bloccata} bloccate</span>}
+        {phase.count.done}/{phase.count.total}
+        {phase.count.inProgress > 0 && ` · ${phase.count.inProgress} in progress`}
+        {phase.count.blocked > 0 && <span className="text-rose-600"> · {phase.count.blocked} blocked</span>}
       </span>
     </Link>
   );
 }
 
-function RigaAttivita({ o, collegamenti, attiva, href, piccola }: { o: Oggetto; collegamenti?: number; attiva: boolean; href: string; piccola?: boolean }) {
-  const titolo = senzaPrefissoId(testoPiano(o.titolo), o.id);
+function StepRow({ o, links, active, href, small }: { o: Item; links?: number; active: boolean; href: string; small?: boolean }) {
+  const title = withoutIdPrefix(plainTitle(o.title), o.id);
   return (
     <Link
       href={href}
       scroll={false}
-      className={cn("-mx-2 flex min-w-0 items-start gap-2.5 rounded-sm px-2 py-1.5 hover:bg-accent", attiva && "bg-accent ring-1 ring-zinc-300")}
+      className={cn("-mx-2 flex min-w-0 items-start gap-2.5 rounded-sm px-2 py-1.5 hover:bg-accent", active && "bg-accent ring-1 ring-zinc-300")}
     >
-      <span className={cn("mt-1 shrink-0 rounded-[2px]", piccola ? "size-2.5" : "size-3", COLORE_CATEGORIA[categoriaDi(o.stato)])} aria-hidden />
-      {o.id && <IdOggetto id={o.id} className="mt-px shrink-0" />}
-      <span className={cn("min-w-0 flex-1 line-clamp-2", piccola ? "text-xs text-muted-foreground" : "text-sm")}>{titolo}</span>
-      {collegamenti ? (
-        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 font-mono text-[0.68rem] text-muted-foreground" title={`${collegamenti} collegamenti`}>
+      <span className={cn("mt-1 shrink-0 rounded-[2px]", small ? "size-2.5" : "size-3", CATEGORY_COLOR[category(o)])} aria-hidden />
+      {o.id && <ItemId id={o.id} className="mt-px shrink-0" />}
+      <span className={cn("min-w-0 flex-1 line-clamp-2", small ? "text-xs text-muted-foreground" : "text-sm")}>{title}</span>
+      {links ? (
+        <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 font-mono text-[0.68rem] text-muted-foreground" title={`${links} links`}>
           <Link2 className="size-3" aria-hidden />
-          {collegamenti}
+          {links}
         </span>
       ) : null}
     </Link>
   );
 }
 
-function Dettaglio({
+function Detail({
   ws,
   o,
-  chiudi,
-  nodi,
-  legami,
-  oggetti,
-  etichette,
+  close,
+  nodes,
+  relations,
+  items,
+  labels,
 }: {
   ws: string;
-  o: Oggetto;
-  chiudi: string;
-  nodi: ReturnType<typeof nodiPerChiave>;
-  legami: Parameters<typeof raggio>[1];
-  oggetti: Oggetto[];
-  etichette: Parameters<typeof nomeTipo>[2];
+  o: Item;
+  close: string;
+  nodes: ReturnType<typeof nodesByKey>;
+  relations: Parameters<typeof radius>[1];
+  items: Item[];
+  labels: Parameters<typeof typeName>[2];
 }) {
-  const chi = raggio(o.chiave, legami, nodi);
-  const cosa = uscenti(o.chiave, legami, nodi);
-  const padre = legami.find((l) => l.tipo === "contiene" && l.a === o.chiave && !l.da.startsWith("doc:"));
-  const contenitore = padre ? oggetti.find((x) => x.chiave === padre.da) : undefined;
-  const campi = Object.entries(o.campi).filter(([k, v]) => !["stato", "titolo", "id"].includes(k) && typeof v === "string" && v.trim());
+  const citedBy = radius(o.key, relations, nodes);
+  const cites = outgoing(o.key, relations, nodes);
+  const parent = relations.find((l) => l.kind === "contains" && l.to === o.key && !l.from.startsWith("doc:"));
+  const container = parent ? items.find((x) => x.key === parent.from) : undefined;
+  const fields = Object.entries(o.fields).filter(([k, v]) => !["status", "stato", "title", "titolo", "id"].includes(k) && typeof v === "string" && v.trim());
   return (
     <Card className="min-w-0 gap-4 py-5">
       <CardHeader className="px-5">
-        <div className={etichetta}>
-          {nomeTipo(o.tipo, false, etichette)}
-          {o.sezione && ` · ${o.sezione}`}
+        <div className={label}>
+          {typeName(o.type, false, labels)}
+          {o.section && ` · ${o.section}`}
         </div>
         <CardTitle className="text-base leading-snug">
-          {o.id && <IdOggetto id={o.id} className="mr-1.5 align-middle" />}
-          {senzaPrefissoId(testoPiano(o.titolo), o.id)}
+          {o.id && <ItemId id={o.id} className="mr-1.5 align-middle" />}
+          {withoutIdPrefix(plainTitle(o.title), o.id)}
         </CardTitle>
         <CardAction>
-          <Link href={chiudi} scroll={false} className="inline-flex size-7 items-center justify-center rounded-sm hover:bg-accent" aria-label="Chiudi">
+          <Link href={close} scroll={false} className="inline-flex size-7 items-center justify-center rounded-sm hover:bg-accent" aria-label="Close">
             <X className="size-4" />
           </Link>
         </CardAction>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-5 px-5">
         <div className="flex flex-wrap items-center gap-2">
-          <BadgeStato stato={o.stato} />
-          <Link href={hrefOggetto(ws, o.chiave)} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">
-            Scheda completa <ArrowUpRight className="size-3" aria-hidden />
+          <StatusBadge status={o.status} kind={o.kind} />
+          <Link href={hrefItem(ws, o.key)} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">
+            Full card <ArrowUpRight className="size-3" aria-hidden />
           </Link>
-          <span className="font-mono text-[0.68rem] text-muted-foreground">riga {o.riga}</span>
+          <span className="font-mono text-[0.68rem] text-muted-foreground">line {o.line}</span>
         </div>
-        {contenitore && (
+        {container && (
           <p className="text-xs text-muted-foreground">
-            Dentro: <span className="text-foreground">{senzaPrefissoId(testoPiano(contenitore.titolo), contenitore.id)}</span>
+            Inside: <span className="text-foreground">{withoutIdPrefix(plainTitle(container.title), container.id)}</span>
           </p>
         )}
-        {campi.length > 0 && (
+        {fields.length > 0 && (
           <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-            {campi.map(([k, v]) => (
+            {fields.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="break-words">{String(v)}</dd>
@@ -302,12 +298,12 @@ function Dettaglio({
           </dl>
         )}
         <section className="grid grid-cols-1 gap-2">
-          <span className={etichetta}>Chi la cita</span>
-          <ListaGruppi ws={ws} gruppi={chi} vuoto="Nessuno la cita." />
+          <span className={label}>What cites it</span>
+          <GroupList ws={ws} groups={citedBy} empty="Nothing cites it." />
         </section>
         <section className="grid grid-cols-1 gap-2">
-          <span className={etichetta}>Cosa cita</span>
-          <ListaGruppi ws={ws} gruppi={cosa} vuoto="Non cita altro." />
+          <span className={label}>What it cites</span>
+          <GroupList ws={ws} groups={cites} empty="It cites nothing else." />
         </section>
       </CardContent>
     </Card>

@@ -32,6 +32,13 @@ annotate(index.diagnostics);
 
 const body = gzipSync(JSON.stringify({ index, commit: process.env.GITHUB_SHA ?? null, durationMs }));
 console.log(`\nSending ${(body.length / 1024).toFixed(0)} KB compressed to ${url}/api/index`);
+// Hosts cap the size of a request (Vercel: 4.5 MB). Say it before it becomes a failed run with no reason.
+const MB = 1024 * 1024;
+if (body.length > 4.5 * MB) {
+  console.log(`::error title=Plancia::The index is ${(body.length / MB).toFixed(1)} MB compressed: over the 4.5 MB a Vercel function accepts. Leave the heaviest folders out with "exclude" in .plancia/schema.yaml.`);
+} else if (body.length > 3.5 * MB) {
+  console.log(`::warning title=Plancia::The index is ${(body.length / MB).toFixed(1)} MB compressed, close to the 4.5 MB a Vercel function accepts. The heaviest documents are listed above: consider "exclude" in .plancia/schema.yaml.`);
+}
 const response = await fetch(`${url}/api/index`, {
   method: "POST",
   headers: { authorization: `Bearer ${token}`, "content-type": "application/json", "content-encoding": "gzip" },

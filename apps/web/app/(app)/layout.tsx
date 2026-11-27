@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { richiediSessione } from "@/lib/supabase";
+import { requireSession } from "@/lib/supabase";
 
-/** Le pagine dietro il login. La struttura (barra laterale o testata semplice) la sceglie ogni sezione. */
-export default async function LayoutApp({ children }: { children: ReactNode }) {
-  await richiediSessione();
+/** The pages behind the sign-in. Each section picks its own structure (sidebar or simple header). */
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  await requireSession();
   return <>{children}</>;
 }

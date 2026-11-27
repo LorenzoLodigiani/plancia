@@ -5,13 +5,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { accedi } from "./azioni";
+import { signIn } from "./actions";
 
-export function ModuloAccesso({ da }: { da: string }) {
-  const [errore, invia, inCorso] = useActionState(accedi, null);
+export function SignInForm({ from }: { from: string }) {
+  const [error, submit, pending] = useActionState(signIn, null);
   return (
-    <form action={invia} className="grid gap-4">
-      <input type="hidden" name="da" value={da} />
+    <form action={submit} className="grid gap-4">
+      <input type="hidden" name="from" value={from} />
       <div className="grid gap-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required autoFocus />
@@ -20,13 +20,13 @@ export function ModuloAccesso({ da }: { da: string }) {
         <Label htmlFor="password">Password</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
-      {errore && (
+      {error && (
         <Alert variant="destructive">
-          <AlertDescription>{errore}</AlertDescription>
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      <Button type="submit" disabled={inCorso} className="w-full">
-        {inCorso ? "Accesso…" : "Accedi"}
+      <Button type="submit" disabled={pending} className="w-full">
+        {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
   );

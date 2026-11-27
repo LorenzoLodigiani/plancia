@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { RELATION_KINDS, type Index } from "@plancia/core";
+import { INDEX_FORMAT, RELATION_KINDS, STATUS_KINDS, type Index } from "@plancia/core";
 
 /**
  * Receives the index from the Action of a linked repo and replaces the workspace's index with it.
@@ -20,7 +20,10 @@ export interface Upload {
   durationMs?: number | null;
 }
 
-/** Beyond this, uncompressed, the body is refused. */
+/**
+ * Beyond this, uncompressed, the body is refused. The compressed body has a lower ceiling set by the host:
+ * Vercel refuses requests over 4.5 MB before they get here, and the Action warns when it gets close.
+ */
 export const MAX_BYTES = 64 * 1024 * 1024;
 /** Beyond these, the index is refused: a repo this large is not what Plancia is for. */
 export const LIMITS = { documents: 20_000, items: 100_000, relations: 500_000, commits: 2_000 };
@@ -61,6 +64,10 @@ export async function receiveIndex(request: Request, store: Store): Promise<Resp
 export function checkIndex(ix: unknown): string | null {
   if (!ix || typeof ix !== "object") return "missing index";
   const i = ix as Record<string, unknown>;
+  // An index without `format` comes from an indexer older than the field: same shape as format 1.
+  if (i.format !== undefined && i.format !== INDEX_FORMAT) {
+    return `index format ${String(i.format)} not supported (this Plancia reads format ${INDEX_FORMAT}): the Action and the web app are out of step, update the older one`;
+  }
   for (const k of ["documents", "items", "relations"] as const) {
     if (!Array.isArray(i[k])) return `index without ${k}`;
     if ((i[k] as unknown[]).length > LIMITS[k]) return `too many ${k} (more than ${LIMITS[k]})`;
@@ -73,6 +80,7 @@ export function checkIndex(ix: unknown): string | null {
   }
   for (const o of i.items as Record<string, unknown>[]) {
     if (!o || !str(o.key) || !str(o.type) || !str(o.title) || !str(o.path) || !num(o.line) || !num(o.endLine)) return "invalid item";
+    if (o.kind !== undefined && o.kind !== null && !(STATUS_KINDS as readonly unknown[]).includes(o.kind)) return "invalid item";
   }
   for (const l of i.relations as Record<string, unknown>[]) {
     if (!l || !str(l.from) || !str(l.to) || !(RELATION_KINDS as readonly unknown[]).includes(l.kind) || !str(l.path) || !num(l.line) || typeof l.resolved !== "boolean") return "invalid relation";

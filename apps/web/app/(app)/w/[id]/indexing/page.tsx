@@ -1,107 +1,111 @@
 import Link from "next/link";
+import type { DiagnosticCode } from "@plancia/core";
 import { Clock, FileText, GitCommitHorizontal, Link2, Shapes } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { fonte, ultimaDi } from "@/lib/dati";
-import { hrefDocumento } from "@/lib/percorsi";
+import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
+import { dataSource, latestOf } from "@/lib/data";
+import { hrefDocument } from "@/lib/paths";
+import { TIME_ZONE } from "@/lib/view";
 
-export const metadata = { title: "Indice · Plancia" };
+export const metadata = { title: "Index · Plancia" };
 
-const SPIEGAZIONI: Record<string, string> = {
-  "link-rotto": "Link Markdown verso un file che non esiste nel repo.",
-  "id-ambiguo": "Un ID che corrisponde a più oggetti: le sue citazioni non si possono attribuire.",
-  "id-duplicato": "Lo stesso ID in file diversi dello stesso tipo.",
-  "id-superato": "Lo stesso ID più volte nello stesso file: vale una riga, le altre sono superate.",
-  "oggetto-senza-id": "Oggetti senza ID: si leggono, ma per modificarli da qui serviranno identità stabili.",
-  "fonte-vuota": "Un tipo dello schema che non trova file.",
-  "fonte-non-indicizzata": "I file di un tipo sono esclusi dai percorsi indicizzati.",
-  "yaml-non-valido": "Intestazione YAML che non si riesce a leggere.",
+const EXPLANATIONS: Record<DiagnosticCode, string> = {
+  "broken-link": "A Markdown link to a file that does not exist in the repo.",
+  "ambiguous-id": "An ID that matches more than one item: its citations cannot be attributed.",
+  "duplicate-id": "The same ID in different files of the same type.",
+  "superseded-id": "The same ID several times in the same file: one row is current, the others are superseded.",
+  "item-without-id": "Items without an ID: they are read, but changing them from here will need stable identities.",
+  "empty-source": "A type of the schema that finds no files.",
+  "source-not-indexed": "The files of a type are left out by the indexed paths.",
+  "invalid-yaml": "A YAML front matter that cannot be read.",
+  "registry-merged": "Rows in different files that describe the same registry item: they are shown as one card.",
+  "unresolved-citation": "An ID cited in the text that matches no item: closed and removed, mistyped, or of a type the schema does not declare.",
 };
 
-export default async function Indice({ params }: { params: Promise<{ id: string }> }) {
+export default async function Indexing({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const f = await fonte();
-  const [ws, ultima, documenti] = await Promise.all([f.workspace(id), ultimaDi(id), f.documenti(id)]);
-  const github = ws && !ws.repo.startsWith("anteprima/") ? `https://github.com/${ws.repo}` : null;
-  const indicizzati = new Set(documenti.map((d) => d.percorso));
+  const src = await dataSource();
+  const [ws, latest, documents] = await Promise.all([src.workspace(id), latestOf(id), src.documents(id)]);
+  const github = ws && !ws.repo.startsWith("preview/") ? `https://github.com/${ws.repo}` : null;
+  const indexed = new Set(documents.map((d) => d.path));
 
-  const perCodice = new Map<string, NonNullable<typeof ultima>["diagnostica"]>();
-  for (const d of ultima?.diagnostica ?? []) perCodice.set(d.codice, [...(perCodice.get(d.codice) ?? []), d]);
-  const gruppi = [...perCodice].sort((a, b) => (a[1][0]!.livello === "info" ? 1 : 0) - (b[1][0]!.livello === "info" ? 1 : 0) || b[1].length - a[1].length);
+  const byCode = new Map<string, NonNullable<typeof latest>["diagnostics"]>();
+  for (const d of latest?.diagnostics ?? []) byCode.set(d.code, [...(byCode.get(d.code) ?? []), d]);
+  const groups = [...byCode].sort((a, b) => (a[1][0]!.level === "info" ? 1 : 0) - (b[1][0]!.level === "info" ? 1 : 0) || b[1].length - a[1].length);
 
   return (
     <>
-      <Intestazione
-        titolo="Indice"
-        descrizione={
+      <PageHeader
+        title="Index"
+        description={
           <>
-            Si ricostruisce da capo a ogni push su{" "}
+            Rebuilt from scratch at every push to{" "}
             {github ? <a href={`${github}/tree/${ws!.branch}`} className="font-mono text-foreground hover:text-primary" target="_blank" rel="noreferrer">{ws!.repo}@{ws!.branch}</a> : <span className="font-mono">{ws?.repo}</span>}
-            . Il repo resta la verità.
+            . The repo stays the source of truth.
           </>
         }
       />
 
-      {ultima ? (
+      {latest ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Cifra etichetta="Documenti" valore={ultima.documenti.toLocaleString("it-IT")} icona={FileText} tono="grigio" />
-            <Cifra etichetta="Oggetti" valore={ultima.oggetti.toLocaleString("it-IT")} icona={Shapes} tono="blu" />
-            <Cifra etichetta="Legami" valore={ultima.legami.toLocaleString("it-IT")} icona={Link2} tono="grigio" />
-            <Cifra
-              etichetta="Ultima indicizzazione"
-              valore={new Date(ultima.ricevuta_il).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" })}
-              nota={ultima.durata_ms !== null ? `lettura in ${ultima.durata_ms.toLocaleString("it-IT")} ms` : undefined}
-              icona={Clock}
-              tono="verde"
+            <Figure label="Documents" value={latest.documents.toLocaleString("en-US")} icon={FileText} tone="grey" />
+            <Figure label="Items" value={latest.items.toLocaleString("en-US")} icon={Shapes} tone="blue" />
+            <Figure label="Relations" value={latest.relations.toLocaleString("en-US")} icon={Link2} tone="grey" />
+            <Figure
+              label="Last indexing run"
+              value={new Date(latest.received_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE })}
+              note={latest.duration_ms !== null ? `read in ${latest.duration_ms.toLocaleString("en-US")} ms` : undefined}
+              icon={Clock}
+              tone="green"
             />
           </div>
-          {ultima.commit_sha && (
+          {latest.commit_sha && (
             <p className="-mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
               <GitCommitHorizontal className="size-4" aria-hidden />
               commit{" "}
               {github ? (
-                <a href={`${github}/commit/${ultima.commit_sha}`} target="_blank" rel="noreferrer" className="font-mono text-foreground hover:text-primary">{ultima.commit_sha.slice(0, 7)}</a>
+                <a href={`${github}/commit/${latest.commit_sha}`} target="_blank" rel="noreferrer" className="font-mono text-foreground hover:text-primary">{latest.commit_sha.slice(0, 7)}</a>
               ) : (
-                <span className="font-mono">{ultima.commit_sha.slice(0, 7)}</span>
+                <span className="font-mono">{latest.commit_sha.slice(0, 7)}</span>
               )}
             </p>
           )}
         </>
       ) : (
-        <Vuoto>Mai indicizzato. Serve un push sul repo con il workflow di Plancia, oppure “Run workflow” su GitHub.</Vuoto>
+        <Empty>Never indexed. It takes a push to the repo with the Plancia workflow, or “Run workflow” on GitHub.</Empty>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Da sistemare nel repo</CardTitle>
-          <CardDescription>Quello che l'indicizzatore ha notato. Si corregge nei file; al prossimo push sparisce da qui.</CardDescription>
+          <CardTitle>To fix in the repo</CardTitle>
+          <CardDescription>What the indexer noticed. It is fixed in the files; at the next push it disappears from here.</CardDescription>
         </CardHeader>
         <CardContent>
-          {gruppi.length === 0 ? (
-            <Vuoto>Nessun problema.</Vuoto>
+          {groups.length === 0 ? (
+            <Empty>No problems.</Empty>
           ) : (
             <div className="grid grid-cols-1 gap-6">
-              {gruppi.map(([codice, lista]) => (
-                <section key={codice} className="grid grid-cols-1 gap-2">
+              {groups.map(([code, list]) => (
+                <section key={code} className="grid grid-cols-1 gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={lista[0]!.livello === "info" ? "secondary" : "outline"} className="font-mono">{codice}</Badge>
-                    <span className="text-sm text-muted-foreground tabular-nums">{lista.length}</span>
+                    <Badge variant={list[0]!.level === "info" ? "secondary" : "outline"} className="font-mono">{code}</Badge>
+                    <span className="text-sm text-muted-foreground tabular-nums">{list.length}</span>
                   </div>
-                  {SPIEGAZIONI[codice] && <p className="text-sm text-muted-foreground">{SPIEGAZIONI[codice]}</p>}
+                  {EXPLANATIONS[code as DiagnosticCode] && <p className="text-sm text-muted-foreground">{EXPLANATIONS[code as DiagnosticCode]}</p>}
                   <ul className="grid grid-cols-1 divide-y rounded-lg border">
-                    {lista.slice(0, 50).map((d, i) => (
+                    {list.slice(0, 50).map((d, i) => (
                       <li key={i} className="flex min-w-0 flex-col gap-0.5 px-3 py-2 text-sm sm:flex-row sm:items-baseline sm:gap-3">
-                        {d.percorso &&
-                          (indicizzati.has(d.percorso) ? (
-                            <Link href={hrefDocumento(id, d.percorso)} className="shrink-0 font-mono text-xs text-primary hover:underline">
-                              {d.percorso}{d.riga ? `:${d.riga}` : ""}
+                        {d.path &&
+                          (indexed.has(d.path) ? (
+                            <Link href={hrefDocument(id, d.path)} className="shrink-0 font-mono text-xs text-primary hover:underline">
+                              {d.path}{d.line ? `:${d.line}` : ""}
                             </Link>
                           ) : (
-                            <span className="shrink-0 font-mono text-xs text-muted-foreground">{d.percorso}{d.riga ? `:${d.riga}` : ""}</span>
+                            <span className="shrink-0 font-mono text-xs text-muted-foreground">{d.path}{d.line ? `:${d.line}` : ""}</span>
                           ))}
-                        <span className="min-w-0">{d.messaggio}</span>
+                        <span className="min-w-0">{d.message}</span>
                       </li>
                     ))}
                   </ul>

@@ -3,191 +3,191 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
-import { hrefChiave } from "@/lib/percorsi";
-import { piuCollegati, type Grafo, type NodoGrafo } from "@/lib/grafo";
-import type { Etichette } from "@/lib/dati";
-import { esadecimaleTipo, nomeTipo } from "./tipo";
+import { hrefKey } from "@/lib/paths";
+import { mostConnected, type Graph, type GraphNode } from "@/lib/graph";
+import type { Labels } from "@/lib/data";
+import { typeHex, typeName } from "./type-icon";
 
 /**
- * La tela del grafo (canvas, solo nel browser). Si carica con next/dynamic e ssr: false da GrafoVista.
- * Disegno: nodi colorati per tipo e grandi secondo il grado, ID non risolti tratteggiati, archi sottili;
- * al passaggio del mouse il nodo e i vicini restano pieni e il resto si attenua.
+ * The canvas of the graph (browser only). GraphView loads it with next/dynamic and ssr: false.
+ * Drawing: nodes coloured by type and sized by degree, unresolved IDs dashed, thin edges;
+ * on hover the node and its neighbours stay full and the rest fades.
  */
 
-// `id` è riservato da force-graph: l'ID dell'oggetto viaggia come `idOggetto`.
-type Nodo = NodeObject<Omit<NodoGrafo, "id"> & { idOggetto: string | null; r: number }>;
-type Arco = LinkObject<Nodo, { tipo: string; peso: number }>;
+// `id` is reserved by force-graph: the item's ID travels as `itemId`.
+type CanvasNode = NodeObject<Omit<GraphNode, "id"> & { itemId: string | null; r: number }>;
+type CanvasEdge = LinkObject<CanvasNode, { kind: string; weight: number }>;
 
-const ARCO = "#d4d4d8";
-const ARCO_ATTIVO = "#71717a";
-const VIOLA = "#7c3aed";
-const ETICHETTE_SEMPRE = 14;
+const EDGE = "#d4d4d8";
+const EDGE_ACTIVE = "#71717a";
+const ACCENT = "#18181b";
+const ALWAYS_LABELLED = 14;
 
-const raggio = (grado: number) => 3 + Math.sqrt(grado) * 1.7;
-const estremo = (x: string | number | Nodo | undefined) => (typeof x === "object" ? (x.chiave as string) : String(x));
-const etichetta = (n: Nodo) => (n.idOggetto && n.tipo !== "documento" ? n.idOggetto : n.titolo.length > 30 ? `${n.titolo.slice(0, 29)}…` : n.titolo);
+const radiusOf = (degree: number) => 3 + Math.sqrt(degree) * 1.7;
+const endOf = (x: string | number | CanvasNode | undefined) => (typeof x === "object" ? (x.key as string) : String(x));
+const labelOf = (n: CanvasNode) => (n.itemId && n.type !== "document" ? n.itemId : n.title.length > 30 ? `${n.title.slice(0, 29)}…` : n.title);
 
-export default function GrafoTela({ ws, grafo, etichette }: { ws: string; grafo: Grafo; etichette: Etichette }) {
+export default function GraphCanvas({ ws, graph, labels }: { ws: string; graph: Graph; labels: Labels }) {
   const router = useRouter();
-  const contenitore = useRef<HTMLDivElement>(null);
-  const fg = useRef<ForceGraphMethods<Nodo, Arco> | undefined>(undefined);
-  const [misura, setMisura] = useState({ w: 0, h: 0 });
-  const [sopra, setSopra] = useState<Nodo | null>(null);
-  const [punto, setPunto] = useState<{ x: number; y: number } | null>(null);
-  const adattato = useRef(false);
+  const container = useRef<HTMLDivElement>(null);
+  const fg = useRef<ForceGraphMethods<CanvasNode, CanvasEdge> | undefined>(undefined);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [hovered, setHovered] = useState<CanvasNode | null>(null);
+  const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
+  const fitted = useRef(false);
 
-  // Il grafo occupa tutto il contenitore e lo segue quando cambia dimensione.
+  // The graph fills its container and follows it when it changes size.
   useEffect(() => {
-    const el = contenitore.current;
+    const el = container.current;
     if (!el) return;
-    // Misura subito, senza aspettare il primo avviso del ResizeObserver.
+    // Measure at once, without waiting for the first ResizeObserver call.
     const r = el.getBoundingClientRect();
-    setMisura({ w: Math.floor(r.width), h: Math.floor(r.height) });
-    const ro = new ResizeObserver(([e]) => setMisura({ w: Math.floor(e!.contentRect.width), h: Math.floor(e!.contentRect.height) }));
+    setSize({ w: Math.floor(r.width), h: Math.floor(r.height) });
+    const ro = new ResizeObserver(([e]) => setSize({ w: Math.floor(e!.contentRect.width), h: Math.floor(e!.contentRect.height) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // force-graph modifica gli oggetti che riceve (x, y, vx…): gli si danno copie, rifatte quando cambiano i filtri.
-  const dati = useMemo(() => {
-    const nodi: Nodo[] = grafo.nodi.map(({ id, ...n }) => ({ ...n, idOggetto: id, r: raggio(n.grado) }));
-    const links: Arco[] = grafo.archi.map((a) => ({ source: a.da, target: a.a, tipo: a.tipo, peso: a.peso }));
-    return { nodes: nodi, links };
-  }, [grafo]);
+  // force-graph mutates the objects it receives (x, y, vx…): it gets copies, rebuilt when the filters change.
+  const data = useMemo(() => {
+    const nodes: CanvasNode[] = graph.nodes.map(({ id, ...n }) => ({ ...n, itemId: id, r: radiusOf(n.degree) }));
+    const links: CanvasEdge[] = graph.edges.map((e) => ({ source: e.from, target: e.to, kind: e.kind, weight: e.weight }));
+    return { nodes, links };
+  }, [graph]);
 
-  const vicini = useMemo(() => {
+  const neighbours = useMemo(() => {
     const m = new Map<string, Set<string>>();
-    for (const a of grafo.archi) {
-      m.set(a.da, (m.get(a.da) ?? new Set()).add(a.a));
-      m.set(a.a, (m.get(a.a) ?? new Set()).add(a.da));
+    for (const e of graph.edges) {
+      m.set(e.from, (m.get(e.from) ?? new Set()).add(e.to));
+      m.set(e.to, (m.get(e.to) ?? new Set()).add(e.from));
     }
     return m;
-  }, [grafo]);
+  }, [graph]);
 
-  // Da lontano si leggono solo gli ID più collegati (corti); i titoli dei documenti allo zoom o al passaggio.
-  const sempreEtichetta = useMemo(
-    () => piuCollegati(grafo.nodi.filter((n) => n.id && n.tipo !== "documento" && n.tipo !== "id"), ETICHETTE_SEMPRE),
-    [grafo],
+  // From afar only the most connected IDs (short) are readable; document titles on zoom or hover.
+  const alwaysLabelled = useMemo(
+    () => mostConnected(graph.nodes.filter((n) => n.id && n.type !== "document" && n.type !== "id"), ALWAYS_LABELLED),
+    [graph],
   );
 
-  // Forze un po' più larghe del default, perché trecento nodi non diventino un gomitolo.
+  // Forces a little wider than the default, so that three hundred nodes do not become a ball of yarn.
   useEffect(() => {
     const g = fg.current;
     if (!g) return;
     (g.d3Force("charge") as unknown as { strength: (s: number) => void; distanceMax: (d: number) => void } | undefined)?.strength(-80);
     (g.d3Force("charge") as unknown as { distanceMax: (d: number) => void } | undefined)?.distanceMax(360);
     (g.d3Force("link") as unknown as { distance: (d: number) => void } | undefined)?.distance(44);
-    adattato.current = false;
+    fitted.current = false;
     g.d3ReheatSimulation();
-    // Dopo il riscaldamento le posizioni ci sono già: si inquadra subito, poi di nuovo quando si assesta.
+    // After the warm-up the positions are already there: frame at once, then again when it settles.
     const t = setTimeout(() => fg.current?.zoomToFit(0, 40), 60);
     return () => clearTimeout(t);
-  }, [dati, misura.w > 0]);
+  }, [data, size.w > 0]);
 
-  const attivo = (chiave: string) => !sopra || sopra.chiave === chiave || vicini.get(sopra.chiave as string)?.has(chiave);
+  const isActive = (key: string) => !hovered || hovered.key === key || neighbours.get(hovered.key as string)?.has(key);
 
   return (
-    <div ref={contenitore} className="relative h-full w-full" onMouseLeave={() => setSopra(null)}>
-      {misura.w > 0 && (
-        <ForceGraph2D<Nodo, Arco>
+    <div ref={container} className="relative h-full w-full" onMouseLeave={() => setHovered(null)}>
+      {size.w > 0 && (
+        <ForceGraph2D<CanvasNode, CanvasEdge>
           ref={fg}
-          width={misura.w}
-          height={misura.h}
-          graphData={dati}
-          nodeId="chiave"
+          width={size.w}
+          height={size.h}
+          graphData={data}
+          nodeId="key"
           backgroundColor="#ffffff"
           warmupTicks={120}
           cooldownTicks={90}
           d3AlphaDecay={0.035}
           onEngineStop={() => {
-            if (adattato.current) return;
-            adattato.current = true;
+            if (fitted.current) return;
+            fitted.current = true;
             fg.current?.zoomToFit(400, 36);
           }}
           linkColor={(l) => {
-            const da = estremo(l.source);
-            const a = estremo(l.target);
-            const tocca = sopra && (da === sopra.chiave || a === sopra.chiave);
-            if (l.tipo === "sostituisce") return sopra && !tocca ? "rgba(124,58,237,0.15)" : VIOLA;
-            if (tocca) return ARCO_ATTIVO;
-            return sopra ? "rgba(212,212,216,0.25)" : ARCO;
+            const from = endOf(l.source);
+            const to = endOf(l.target);
+            const touches = hovered && (from === hovered.key || to === hovered.key);
+            if (l.kind === "supersedes") return hovered && !touches ? "rgba(24,24,27,0.15)" : ACCENT;
+            if (touches) return EDGE_ACTIVE;
+            return hovered ? "rgba(212,212,216,0.25)" : EDGE;
           }}
-          linkWidth={(l) => (l.tipo === "sostituisce" ? 1.6 : 0.5 + Math.min(1.2, Math.log2(l.peso) * 0.4))}
-          linkDirectionalArrowLength={(l) => (l.tipo === "contiene" ? 0 : 2.6)}
+          linkWidth={(l) => (l.kind === "supersedes" ? 1.6 : 0.5 + Math.min(1.2, Math.log2(l.weight) * 0.4))}
+          linkDirectionalArrowLength={(l) => (l.kind === "contains" ? 0 : 2.6)}
           linkDirectionalArrowRelPos={1}
-          linkDirectionalArrowColor={(l) => (l.tipo === "sostituisce" ? VIOLA : sopra ? ARCO_ATTIVO : "#a1a1aa")}
-          linkLineDash={(l) => (l.tipo === "contiene" ? [2, 2] : null)}
-          nodeCanvasObject={(n, ctx, scala) => {
+          linkDirectionalArrowColor={(l) => (l.kind === "supersedes" ? ACCENT : hovered ? EDGE_ACTIVE : "#a1a1aa")}
+          linkLineDash={(l) => (l.kind === "contains" ? [2, 2] : null)}
+          nodeCanvasObject={(n, ctx, scale) => {
             const x = n.x ?? 0;
             const y = n.y ?? 0;
-            const pieno = attivo(n.chiave as string);
-            ctx.globalAlpha = pieno ? 1 : 0.12;
+            const full = isActive(n.key as string);
+            ctx.globalAlpha = full ? 1 : 0.12;
             ctx.beginPath();
             ctx.arc(x, y, n.r, 0, 2 * Math.PI);
-            if (n.tipo === "id") {
+            if (n.type === "id") {
               ctx.fillStyle = "#ffffff";
               ctx.fill();
               ctx.setLineDash([1.5, 1.5]);
               ctx.strokeStyle = "#a1a1aa";
-              ctx.lineWidth = 1 / Math.max(scala, 0.6);
+              ctx.lineWidth = 1 / Math.max(scale, 0.6);
               ctx.stroke();
               ctx.setLineDash([]);
             } else {
-              ctx.fillStyle = esadecimaleTipo(n.tipo);
+              ctx.fillStyle = typeHex(n.type);
               ctx.fill();
               ctx.strokeStyle = "#ffffff";
-              ctx.lineWidth = 1.2 / Math.max(scala, 0.6);
+              ctx.lineWidth = 1.2 / Math.max(scale, 0.6);
               ctx.stroke();
             }
-            if (sopra?.chiave === n.chiave) {
+            if (hovered?.key === n.key) {
               ctx.beginPath();
-              ctx.arc(x, y, n.r + 3 / scala, 0, 2 * Math.PI);
-              ctx.strokeStyle = VIOLA;
-              ctx.lineWidth = 1.5 / scala;
+              ctx.arc(x, y, n.r + 3 / scale, 0, 2 * Math.PI);
+              ctx.strokeStyle = ACCENT;
+              ctx.lineWidth = 1.5 / scale;
               ctx.stroke();
             }
-            const mostra = sopra ? pieno : sempreEtichetta.has(n.chiave as string) || scala > 2.6;
-            if (mostra) {
-              const px = Math.max(10 / scala, 2.2);
+            const show = hovered ? full : alwaysLabelled.has(n.key as string) || scale > 2.6;
+            if (show) {
+              const px = Math.max(10 / scale, 2.2);
               ctx.font = `500 ${px}px ui-sans-serif, system-ui, sans-serif`;
               ctx.textAlign = "center";
               ctx.textBaseline = "top";
-              const testo = etichetta(n);
-              const ty = y + n.r + 2 / scala;
-              ctx.lineWidth = 3 / scala;
+              const text = labelOf(n);
+              const ty = y + n.r + 2 / scale;
+              ctx.lineWidth = 3 / scale;
               ctx.strokeStyle = "rgba(255,255,255,0.92)";
-              ctx.strokeText(testo, x, ty);
+              ctx.strokeText(text, x, ty);
               ctx.fillStyle = "#3f3f46";
-              ctx.fillText(testo, x, ty);
+              ctx.fillText(text, x, ty);
             }
             ctx.globalAlpha = 1;
           }}
-          nodePointerAreaPaint={(n, colore, ctx) => {
-            ctx.fillStyle = colore;
+          nodePointerAreaPaint={(n, color, ctx) => {
+            ctx.fillStyle = color;
             ctx.beginPath();
             ctx.arc(n.x ?? 0, n.y ?? 0, n.r + 2, 0, 2 * Math.PI);
             ctx.fill();
           }}
           onNodeHover={(n) => {
-            setSopra(n ?? null);
-            if (n && fg.current) setPunto(fg.current.graph2ScreenCoords(n.x ?? 0, n.y ?? 0));
-            if (contenitore.current) contenitore.current.style.cursor = n ? "pointer" : "";
+            setHovered(n ?? null);
+            if (n && fg.current) setPoint(fg.current.graph2ScreenCoords(n.x ?? 0, n.y ?? 0));
+            if (container.current) container.current.style.cursor = n ? "pointer" : "";
           }}
-          onNodeClick={(n) => router.push(hrefChiave(ws, n.chiave as string))}
+          onNodeClick={(n) => router.push(hrefKey(ws, n.key as string))}
         />
       )}
-      {sopra && punto && (
+      {hovered && point && (
         <div
           className="pointer-events-none absolute z-10 max-w-64 -translate-x-1/2 -translate-y-full rounded-lg border bg-popover px-2.5 py-1.5 text-xs shadow-md"
-          style={{ left: punto.x, top: punto.y - (sopra.r ?? 4) * 2 - 6 }}
+          style={{ left: point.x, top: point.y - (hovered.r ?? 4) * 2 - 6 }}
         >
           <div className="flex items-center gap-1.5 text-muted-foreground">
-            <span className="size-2 rounded-full" style={{ background: sopra.tipo === "id" ? "#a1a1aa" : esadecimaleTipo(sopra.tipo) }} />
-            {nomeTipo(sopra.tipo, false, etichette)}
-            {sopra.idOggetto && sopra.tipo !== "id" && <span className="font-mono">{sopra.idOggetto}</span>}
-            <span className="tabular-nums">· {sopra.grado} legami</span>
+            <span className="size-2 rounded-full" style={{ background: hovered.type === "id" ? "#a1a1aa" : typeHex(hovered.type) }} />
+            {typeName(hovered.type, false, labels)}
+            {hovered.itemId && hovered.type !== "id" && <span className="font-mono">{hovered.itemId}</span>}
+            <span className="tabular-nums">· {hovered.degree} relations</span>
           </div>
-          <div className="mt-0.5 font-medium text-popover-foreground">{sopra.titolo}</div>
+          <div className="mt-0.5 font-medium text-popover-foreground">{hovered.title}</div>
         </div>
       )}
     </div>

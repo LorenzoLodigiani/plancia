@@ -1,75 +1,77 @@
 import Link from "next/link";
 import { FileText, Layers, Quote } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Cifra, Intestazione, Vuoto } from "@/components/plancia/pagina";
-import { IconaTipo } from "@/components/plancia/tipo";
-import { fonte } from "@/lib/dati";
-import { compatto, formattaToken } from "@/lib/documenti";
-import { hrefDocumento } from "@/lib/percorsi";
-import { contaCitazioni } from "@/lib/vista";
+import { Empty, Figure, PageHeader } from "@/components/plancia/page-shell";
+import { TypeIcon } from "@/components/plancia/type-icon";
+import { dataSource } from "@/lib/data";
+import { compact, formatTokens } from "@/lib/documents";
+import { hrefDocument } from "@/lib/paths";
+import { countCitations } from "@/lib/view";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Documenti · Plancia" };
+export const metadata = { title: "Documents · Plancia" };
 
-const ORDINI = [
-  { valore: "nome", etichetta: "Percorso" },
-  { valore: "peso", etichetta: "Peso" },
-  { valore: "citazioni", etichetta: "Citazioni" },
+const ORDERS = [
+  { value: "path", label: "Path" },
+  { value: "weight", label: "Weight" },
+  { value: "citations", label: "Citations" },
 ] as const;
-type Ordine = (typeof ORDINI)[number]["valore"];
+type Order = (typeof ORDERS)[number]["value"];
 
-export default async function Documenti({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ordine?: string }> }) {
-  const [{ id }, { ordine: o }] = await Promise.all([params, searchParams]);
-  const ordine: Ordine = ORDINI.some((x) => x.valore === o) ? (o as Ordine) : "nome";
-  const f = await fonte();
-  const [documenti, oggetti, legami] = await Promise.all([f.documenti(id), f.oggetti(id), f.legami(id)]);
+const OTHER = "Other";
 
-  if (documenti.length === 0) {
+export default async function Documents({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ order?: string }> }) {
+  const [{ id }, { order: o }] = await Promise.all([params, searchParams]);
+  const order: Order = ORDERS.some((x) => x.value === o) ? (o as Order) : "path";
+  const src = await dataSource();
+  const [documents, items, relations] = await Promise.all([src.documents(id), src.items(id), src.relations(id)]);
+
+  if (documents.length === 0) {
     return (
       <>
-        <Intestazione titolo="Documenti" />
-        <Vuoto>Nessun documento nell&apos;indice. Compaiono dopo la prima indicizzazione del repo.</Vuoto>
+        <PageHeader title="Documents" />
+        <Empty>No documents in the index. They appear after the first indexing run of the repo.</Empty>
       </>
     );
   }
 
-  const citazioni = contaCitazioni(legami);
-  const oggettiPerFile = new Map<string, number>();
-  for (const og of oggetti) oggettiPerFile.set(og.percorso, (oggettiPerFile.get(og.percorso) ?? 0) + 1);
-  const righe = documenti.map((d) => ({ ...d, citatoDa: citazioni.get(d.chiave) ?? 0, oggetti: oggettiPerFile.get(d.percorso) ?? 0 }));
+  const citations = countCitations(relations);
+  const itemsByFile = new Map<string, number>();
+  for (const it of items) itemsByFile.set(it.path, (itemsByFile.get(it.path) ?? 0) + 1);
+  const rows = documents.map((d) => ({ ...d, citedBy: citations.get(d.key) ?? 0, items: itemsByFile.get(d.path) ?? 0 }));
 
-  const tokenTotali = righe.reduce((s, d) => s + d.token, 0);
-  const pesoMassimo = Math.max(...righe.map((d) => d.token));
-  const piuCitato = [...righe].sort((a, b) => b.citatoDa - a.citatoDa)[0]!;
-  // "Centrale": tra i più pesanti (quarto superiore) e tra i più citati (decimo superiore). Pochi, per contare.
-  const soglia = (valori: number[], quota: number) => [...valori].sort((a, b) => a - b)[Math.floor(valori.length * quota)] ?? 0;
-  const pesoAlto = soglia(righe.map((d) => d.token), 0.75);
-  const citatoAlto = Math.max(5, soglia(righe.map((d) => d.citatoDa), 0.9));
+  const totalTokens = rows.reduce((s, d) => s + d.tokens, 0);
+  const maxWeight = Math.max(...rows.map((d) => d.tokens));
+  const mostCited = [...rows].sort((a, b) => b.citedBy - a.citedBy)[0]!;
+  // "Central": among the heaviest (top quarter) and the most cited (top tenth). Few, so that it means something.
+  const threshold = (values: number[], share: number) => [...values].sort((a, b) => a - b)[Math.floor(values.length * share)] ?? 0;
+  const heavy = threshold(rows.map((d) => d.tokens), 0.75);
+  const highlyCited = Math.max(5, threshold(rows.map((d) => d.citedBy), 0.9));
 
-  const confronta = (a: (typeof righe)[number], b: (typeof righe)[number]) =>
-    ordine === "peso" ? b.token - a.token : ordine === "citazioni" ? b.citatoDa - a.citatoDa || b.token - a.token : a.percorso.localeCompare(b.percorso, "it");
-  const perArea = new Map<string, typeof righe>();
-  for (const d of righe) perArea.set(d.area ?? "Altro", [...(perArea.get(d.area ?? "Altro") ?? []), d]);
-  const aree = [...perArea].sort(([a], [b]) => (a === "Altro" ? 1 : b === "Altro" ? -1 : a.localeCompare(b, "it")));
+  const compare = (a: (typeof rows)[number], b: (typeof rows)[number]) =>
+    order === "weight" ? b.tokens - a.tokens : order === "citations" ? b.citedBy - a.citedBy || b.tokens - a.tokens : a.path.localeCompare(b.path);
+  const byArea = new Map<string, typeof rows>();
+  for (const d of rows) byArea.set(d.area ?? OTHER, [...(byArea.get(d.area ?? OTHER) ?? []), d]);
+  const areas = [...byArea].sort(([a], [b]) => (a === OTHER ? 1 : b === OTHER ? -1 : a.localeCompare(b)));
 
   return (
     <>
-      <Intestazione
-        titolo="Documenti"
-        descrizione="Il repo impaginato, in sola lettura. Per cambiare un documento lo si chiede all'agente."
-        azioni={
-          <nav className="inline-flex rounded-lg border bg-card p-0.5 text-sm" aria-label="Ordina">
-            {ORDINI.map((x) => (
+      <PageHeader
+        title="Documents"
+        description="The repo laid out, read-only. To change a document, ask the agent."
+        actions={
+          <nav className="inline-flex rounded-lg border bg-card p-0.5 text-sm" aria-label="Sort">
+            {ORDERS.map((x) => (
               <Link
-                key={x.valore}
-                href={x.valore === "nome" ? "?" : `?ordine=${x.valore}`}
-                aria-current={ordine === x.valore ? "true" : undefined}
+                key={x.value}
+                href={x.value === "path" ? "?" : `?order=${x.value}`}
+                aria-current={order === x.value ? "true" : undefined}
                 className={cn(
                   "rounded-md px-3 py-1 text-muted-foreground transition-colors hover:text-foreground",
-                  ordine === x.valore && "bg-accent font-medium text-accent-foreground",
+                  order === x.value && "bg-accent font-medium text-accent-foreground",
                 )}
               >
-                {x.etichetta}
+                {x.label}
               </Link>
             ))}
           </nav>
@@ -77,60 +79,60 @@ export default async function Documenti({ params, searchParams }: { params: Prom
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Cifra etichetta="Documenti" valore={righe.length.toLocaleString("it-IT")} nota={`in ${aree.length} aree`} icona={FileText} tono="grigio" />
-        <Cifra etichetta="Peso totale" valore={compatto(tokenTotali)} nota="token per leggere tutto" icona={Layers} tono="grigio" />
-        <Cifra
-          etichetta="Il più citato"
-          valore={<span className="block truncate text-lg leading-8">{piuCitato.titolo}</span>}
-          nota={`citato da ${piuCitato.citatoDa} fonti`}
-          icona={Quote}
-          tono="ambra"
+        <Figure label="Documents" value={rows.length.toLocaleString("en-US")} note={`in ${areas.length} ${areas.length === 1 ? "area" : "areas"}`} icon={FileText} tone="grey" />
+        <Figure label="Total weight" value={compact(totalTokens)} note="tokens to read everything" icon={Layers} tone="grey" />
+        <Figure
+          label="Most cited"
+          value={<span className="block truncate text-lg leading-8">{mostCited.title}</span>}
+          note={`cited by ${mostCited.citedBy} sources`}
+          icon={Quote}
+          tone="amber"
         />
       </div>
 
-      {aree.map(([area, lista]) => (
+      {areas.map(([area, list]) => (
         <section key={area} className="grid min-w-0 grid-cols-1 gap-2">
           <h2 className="flex items-baseline gap-2 px-1 text-sm font-medium">
             <span className="capitalize">{area}</span>
-            <span className="text-xs text-muted-foreground tabular-nums">{lista.length}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
           </h2>
           <Card className="gap-0 py-1">
             <ul className="divide-y divide-border/70">
-              {[...lista].sort(confronta).map((d) => {
-                const caldo = d.token >= pesoAlto && d.citatoDa >= citatoAlto;
+              {[...list].sort(compare).map((d) => {
+                const central = d.tokens >= heavy && d.citedBy >= highlyCited;
                 return (
-                  <li key={d.chiave}>
-                    <Link href={hrefDocumento(id, d.percorso)} className="group flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
-                      <IconaTipo tipo={d.tipo ?? "documento"} />
+                  <li key={d.key}>
+                    <Link href={hrefDocument(id, d.path)} className="group flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
+                      <TypeIcon type={d.type ?? "document"} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium group-hover:text-accent-foreground">{d.titolo}</span>
-                          {caldo && (
-                            <span className="hidden shrink-0 rounded-sm px-1.5 py-px font-mono text-[0.65rem] tracking-wide text-amber-700 uppercase ring-1 ring-amber-300 ring-inset sm:inline" title="Pesante e molto citato: conviene tenerlo aggiornato">
-                              centrale
+                          <span className="truncate text-sm font-medium group-hover:text-accent-foreground">{d.title}</span>
+                          {central && (
+                            <span className="hidden shrink-0 rounded-sm px-1.5 py-px font-mono text-[0.65rem] tracking-wide text-amber-700 uppercase ring-1 ring-amber-300 ring-inset sm:inline" title="Heavy and much cited: worth keeping up to date">
+                              central
                             </span>
                           )}
                         </div>
-                        <div className="truncate font-mono text-[0.7rem] text-muted-foreground">{d.percorso}</div>
+                        <div className="truncate font-mono text-[0.7rem] text-muted-foreground">{d.path}</div>
                         <div className="mt-1 flex gap-3 text-xs text-muted-foreground sm:hidden">
-                          <span>{formattaToken(d.token)}</span>
-                          <span>citato da {d.citatoDa}</span>
-                          {d.oggetti > 0 && <span>{d.oggetti} oggetti</span>}
+                          <span>{formatTokens(d.tokens)}</span>
+                          <span>cited by {d.citedBy}</span>
+                          {d.items > 0 && <span>{d.items} items</span>}
                         </div>
                       </div>
-                      <div className="hidden w-32 shrink-0 sm:block" title={formattaToken(d.token)}>
-                        <div className="text-right text-xs text-muted-foreground tabular-nums">{formattaToken(d.token)}</div>
+                      <div className="hidden w-32 shrink-0 sm:block" title={formatTokens(d.tokens)}>
+                        <div className="text-right text-xs text-muted-foreground tabular-nums">{formatTokens(d.tokens)}</div>
                         <div className="mt-1 h-1 bg-muted">
-                          <div className="h-1 bg-primary/70" style={{ width: `${Math.max(3, (d.token / pesoMassimo) * 100)}%` }} />
+                          <div className="h-1 bg-primary/70" style={{ width: `${Math.max(3, (d.tokens / maxWeight) * 100)}%` }} />
                         </div>
                       </div>
                       <div className="hidden w-20 shrink-0 text-right sm:block">
-                        <div className={cn("text-sm tabular-nums", d.citatoDa >= citatoAlto ? "font-semibold text-primary" : "text-muted-foreground")}>{d.citatoDa}</div>
-                        <div className="text-[0.7rem] text-muted-foreground">citato da</div>
+                        <div className={cn("text-sm tabular-nums", d.citedBy >= highlyCited ? "font-semibold text-primary" : "text-muted-foreground")}>{d.citedBy}</div>
+                        <div className="text-[0.7rem] text-muted-foreground">cited by</div>
                       </div>
                       <div className="hidden w-16 shrink-0 text-right md:block">
-                        <div className="text-sm text-muted-foreground tabular-nums">{d.oggetti || "—"}</div>
-                        <div className="text-[0.7rem] text-muted-foreground">oggetti</div>
+                        <div className="text-sm text-muted-foreground tabular-nums">{d.items || "—"}</div>
+                        <div className="text-[0.7rem] text-muted-foreground">items</div>
                       </div>
                     </Link>
                   </li>

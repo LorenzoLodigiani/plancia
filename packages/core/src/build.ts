@@ -1,9 +1,9 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
-import { field, ROLES, type Role } from "./conventions.ts";
+import { field, ROLES, statusKind, type Role } from "./conventions.ts";
 import { idFromTitle, plainText, readItems, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
-import type { Diagnostic, Document, Index, Item, Location, Relation } from "./model.ts";
+import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
 import { compile, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
 import type { Source } from "./source.ts";
@@ -118,7 +118,8 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     keyOf.set(g, key);
     indents.set(key, indent);
     const elsewhere = merged.elsewhere.get(g);
-    items.push({ key, ...rest, area: areaOf(g.path), ...(elsewhere ? { elsewhere } : {}) });
+    const kind = rest.status === null ? {} : { kind: statusKind(rest.status, schema.status_words) };
+    items.push({ key, ...rest, ...kind, area: areaOf(g.path), ...(elsewhere ? { elsewhere } : {}) });
   }
   for (const t of types) {
     const without = items.filter((o) => o.type === t.name && !o.id).length;
@@ -265,6 +266,23 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     if (l.kind === "cites" && replacements.has(`${l.from}|${l.to}|${l.line}`)) relations.splice(i, 1);
   }
 
+  // An ID cited in the text that matches no item: one line per ID, with where it is first cited.
+  const unresolved = new Map<string, Relation[]>();
+  for (const l of relations) {
+    if (l.resolved || !l.to.startsWith("id:") || ambiguous.has(l.to.slice(3))) continue;
+    unresolved.set(l.to.slice(3), [...(unresolved.get(l.to.slice(3)) ?? []), l]);
+  }
+  for (const [id, list] of [...unresolved].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))) {
+    const files = new Set(list.map((l) => l.path)).size;
+    diagnostics.push({
+      level: "info",
+      code: "unresolved-citation",
+      message: `${id} is cited ${list.length === 1 ? "once" : `${list.length} times`}${files > 1 ? ` in ${files} files` : ""} but matches no item`,
+      path: list[0]!.path,
+      line: list[0]!.line,
+    });
+  }
+
   for (const [id, n] of ambiguous) {
     const where = byId.get(id)!.map((o) => `${o.type} in ${o.path}:${o.line}`).join(", ");
     diagnostics.push({ level: "warning", code: "ambiguous-id", message: `${id} matches more than one item (${where}); unresolved citations: ${n}` });
@@ -278,6 +296,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const roles = schemaRoles(schema);
   const typesWithStatus = Object.entries(schema.types).filter(([, t]) => !t.registry).map(([name]) => name);
   return {
+    format: INDEX_FORMAT,
     project: schema.project,
     category: schema.category ?? null,
     roles,

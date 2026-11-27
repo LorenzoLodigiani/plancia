@@ -1,60 +1,59 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
-import { leggiMarkdown } from "@plancia/core";
+import { parseMarkdown } from "@plancia/core";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DocumentoMarkdown } from "@/components/plancia/documento-markdown";
-import { Intestazione } from "@/components/plancia/pagina";
-import { ListaGruppi, RigaNodo } from "@/components/plancia/raggio";
-import { IconaTipo, nomeTipo } from "@/components/plancia/tipo";
-import { etichetteDi, fonte } from "@/lib/dati";
-import { formattaToken, percorsoDaSegmenti, senzaIntestazioneYaml, valoreCampo, vociIndice } from "@/lib/documenti";
-import { hrefWorkspace } from "@/lib/percorsi";
-import { contaCitazioni, nodiPerChiave, nodoDi, raggio, uscenti } from "@/lib/vista";
+import { DocumentMarkdown } from "@/components/plancia/document-markdown";
+import { PageHeader } from "@/components/plancia/page-shell";
+import { GroupList, NodeRow } from "@/components/plancia/radius";
+import { TypeIcon, typeName } from "@/components/plancia/type-icon";
+import { dataSource, labelsOf } from "@/lib/data";
+import { fieldValue, formatTokens, pathFromSegments, tocEntries, withoutFrontMatter } from "@/lib/documents";
+import { hrefWorkspace } from "@/lib/paths";
+import { countCitations, nodeOf, nodesByKey, outgoing, radius } from "@/lib/view";
 
-export async function generateMetadata({ params }: { params: Promise<{ percorso: string[] }> }) {
-  const { percorso } = await params;
-  return { title: `${percorsoDaSegmenti(percorso).split("/").pop()} · Plancia` };
+export async function generateMetadata({ params }: { params: Promise<{ path: string[] }> }) {
+  const { path } = await params;
+  return { title: `${pathFromSegments(path).split("/").pop()} · Plancia` };
 }
 
-export default async function LettoreDocumento({ params }: { params: Promise<{ id: string; percorso: string[] }> }) {
-  const { id, percorso: segmenti } = await params;
-  const percorso = percorsoDaSegmenti(segmenti);
-  const f = await fonte();
-  const [doc, documenti, oggetti, legami, etichette] = await Promise.all([f.documento(id, percorso), f.documenti(id), f.oggetti(id), f.legami(id), etichetteDi(id)]);
+export default async function DocumentReader({ params }: { params: Promise<{ id: string; path: string[] }> }) {
+  const { id, path: segments } = await params;
+  const path = pathFromSegments(segments);
+  const src = await dataSource();
+  const [doc, documents, items, relations, labels] = await Promise.all([src.document(id, path), src.documents(id), src.items(id), src.relations(id), labelsOf(id)]);
   if (!doc) notFound();
 
-  const nodi = nodiPerChiave(documenti, oggetti);
-  const indicizzati = new Set(documenti.map((d) => d.percorso));
-  const campiYaml = leggiMarkdown(doc.contenuto).intestazioneYaml;
-  const indice = vociIndice(doc.intestazioni);
-  const nelDocumento = oggetti.filter((o) => o.percorso === percorso).sort((a, b) => a.riga - b.riga);
-  const cita = uscenti(doc.chiave, legami, nodi);
-  // Chi cita il documento, oppure uno degli oggetti che contiene, conta come "citato da".
-  const citatoDa = raggio(doc.chiave, legami, nodi);
-  const nCitato = contaCitazioni(legami).get(doc.chiave) ?? 0;
+  const nodes = nodesByKey(documents, items);
+  const indexed = new Set(documents.map((d) => d.path));
+  const frontMatter = parseMarkdown(doc.content).frontMatter;
+  const toc = tocEntries(doc.headings);
+  const inDocument = items.filter((o) => o.path === path).sort((a, b) => a.line - b.line);
+  const cites = outgoing(doc.key, relations, nodes);
+  const citedBy = radius(doc.key, relations, nodes);
+  const citedCount = countCitations(relations).get(doc.key) ?? 0;
 
   return (
     <>
-      <Intestazione
-        sopra={
-          <Link href={hrefWorkspace(id, "documenti")} className="inline-flex items-center gap-1 hover:text-foreground">
-            <ChevronLeft className="size-4" /> Documenti
+      <PageHeader
+        above={
+          <Link href={hrefWorkspace(id, "documents")} className="inline-flex items-center gap-1 hover:text-foreground">
+            <ChevronLeft className="size-4" /> Documents
           </Link>
         }
-        titolo={
+        title={
           <span className="flex items-center gap-3">
-            <IconaTipo tipo={doc.tipo ?? "documento"} dimensione="lg" />
-            <span className="min-w-0">{doc.titolo}</span>
+            <TypeIcon type={doc.type ?? "document"} size="lg" />
+            <span className="min-w-0">{doc.title}</span>
           </span>
         }
-        descrizione={
+        description={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-mono text-xs break-all">{doc.percorso}</span>
+            <span className="font-mono text-xs break-all">{doc.path}</span>
             {doc.area && <span className="capitalize">{doc.area}</span>}
-            {doc.tipo && <span>{nomeTipo(doc.tipo, false, etichette)}</span>}
-            <span>{formattaToken(doc.token)}</span>
-            <span>citato da {nCitato}</span>
+            {doc.type && <span>{typeName(doc.type, false, labels)}</span>}
+            <span>{formatTokens(doc.tokens)}</span>
+            <span>cited by {citedCount}</span>
           </span>
         }
       />
@@ -62,33 +61,33 @@ export default async function LettoreDocumento({ params }: { params: Promise<{ i
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <Card className="min-w-0 gap-0 py-0">
           <CardContent className="min-w-0 px-5 py-6 sm:px-8 sm:py-8">
-            {campiYaml && Object.keys(campiYaml).length > 0 && (
+            {frontMatter && Object.keys(frontMatter).length > 0 && (
               <dl className="mb-8 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg bg-muted/50 px-4 py-3 text-sm">
-                {Object.entries(campiYaml).map(([k, v]) => (
+                {Object.entries(frontMatter).map(([k, v]) => (
                   <div key={k} className="contents">
                     <dt className="font-mono text-xs leading-5 text-muted-foreground">{k}</dt>
-                    <dd className="min-w-0 break-words">{valoreCampo(v)}</dd>
+                    <dd className="min-w-0 break-words">{fieldValue(v)}</dd>
                   </div>
                 ))}
               </dl>
             )}
-            <DocumentoMarkdown ws={id} percorso={percorso} testo={senzaIntestazioneYaml(doc.contenuto)} indicizzati={indicizzati} />
+            <DocumentMarkdown ws={id} path={path} text={withoutFrontMatter(doc.content)} indexed={indexed} />
           </CardContent>
         </Card>
 
         <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto [&>*]:shrink-0">
-          {indice.length > 1 && (
+          {toc.length > 1 && (
             <Card size="sm" className="gap-2">
               <CardHeader>
-                <CardTitle className="text-sm">In questa pagina</CardTitle>
+                <CardTitle className="text-sm">On this page</CardTitle>
               </CardHeader>
               <CardContent>
                 <nav>
                   <ul className="grid gap-0.5 text-sm">
-                    {indice.map((v) => (
+                    {toc.map((v) => (
                       <li key={v.slug}>
-                        <a href={`#${v.slug}`} className={`block truncate rounded-md py-1 text-muted-foreground hover:text-primary ${v.livello === 3 ? "pl-4 text-[0.8rem]" : ""}`}>
-                          {v.testo}
+                        <a href={`#${v.slug}`} className={`block truncate rounded-md py-1 text-muted-foreground hover:text-primary ${v.level === 3 ? "pl-4 text-[0.8rem]" : ""}`}>
+                          {v.text}
                         </a>
                       </li>
                     ))}
@@ -98,18 +97,18 @@ export default async function LettoreDocumento({ params }: { params: Promise<{ i
             </Card>
           )}
 
-          {nelDocumento.length > 0 && (
+          {inDocument.length > 0 && (
             <Card size="sm" className="gap-2">
               <CardHeader>
                 <CardTitle className="flex items-baseline justify-between text-sm">
-                  Oggetti nel documento <span className="text-xs font-normal text-muted-foreground tabular-nums">{nelDocumento.length}</span>
+                  Items in the document <span className="text-xs font-normal text-muted-foreground tabular-nums">{inDocument.length}</span>
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="grid max-h-80 grid-cols-1 overflow-y-auto pr-1">
-                  {nelDocumento.map((o) => (
-                    <li key={o.chiave}>
-                      <RigaNodo ws={id} nodo={nodoDi(nodi, o.chiave)} />
+                  {inDocument.map((o) => (
+                    <li key={o.key}>
+                      <NodeRow ws={id} node={nodeOf(nodes, o.key)} />
                     </li>
                   ))}
                 </ul>
@@ -119,19 +118,19 @@ export default async function LettoreDocumento({ params }: { params: Promise<{ i
 
           <Card size="sm" className="gap-2">
             <CardHeader>
-              <CardTitle className="text-sm">Citato da</CardTitle>
+              <CardTitle className="text-sm">Cited by</CardTitle>
             </CardHeader>
             <CardContent className="min-w-0">
-              <ListaGruppi ws={id} gruppi={citatoDa} vuoto="Nessun documento o oggetto lo cita." />
+              <GroupList ws={id} groups={citedBy} empty="No document or item cites it." />
             </CardContent>
           </Card>
 
           <Card size="sm" className="gap-2">
             <CardHeader>
-              <CardTitle className="text-sm">Cita</CardTitle>
+              <CardTitle className="text-sm">Cites</CardTitle>
             </CardHeader>
             <CardContent className="min-w-0">
-              <ListaGruppi ws={id} gruppi={cita} vuoto="Non cita altri documenti o oggetti." />
+              <GroupList ws={id} groups={cites} empty="It cites no other documents or items." />
             </CardContent>
           </Card>
         </aside>

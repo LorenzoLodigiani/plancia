@@ -13,7 +13,7 @@ export function NodeRow({ ws, node, right }: { ws: string; node: Node; right?: R
       <TypeIcon type={node.type} size="sm" />
       <ItemId id={node.type === "id" ? null : node.id} />
       <span className="min-w-0 flex-1 truncate text-sm group-hover:text-accent-foreground">{node.title}</span>
-      {node.status && <StatusBadge status={node.status} className="hidden sm:inline-flex" />}
+      {node.status && <StatusBadge status={node.status} kind={node.kind} className="hidden sm:inline-flex" />}
       {right}
     </Link>
   );
