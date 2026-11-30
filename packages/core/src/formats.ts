@@ -265,6 +265,17 @@ export function idFromTitle(title: string): string {
     .replace(/^-|-$/g, "");
 }
 
+/**
+ * The title of a file as a section of an archive: without Markdown and without the status that some files
+ * carry at the end ("Phase 1 · Website — 🟡" → "Phase 1 · Website").
+ */
+export function bareTitle(s: string): string {
+  return plainText(s).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, "");
+}
+
+/** Two titles are the same section when they match without Markdown, status, case and accents. */
+export const titleKey = (s: string) => normalize(bareTitle(s));
+
 export function normalize(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }

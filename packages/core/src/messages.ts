@@ -89,6 +89,14 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `Type "${p.type}": no table${p.headings ? ` under ${p.headings}` : ""}${p.column ? ` with the column "${p.column}"` : ""} in ${p.files}, so its items are not read. A heading or a column has probably changed`,
     it: (p) => `Tipo "${p.type}": nessuna tabella${p.headings ? ` sotto ${p.headings}` : ""}${p.column ? ` con la colonna "${p.column}"` : ""} in ${p.files}, e i suoi elementi non vengono letti. Probabilmente è cambiato un titolo o una colonna`,
   },
+  "done-outside-archive": {
+    en: (p) => `${p.count} done ${p.type} ${n(p, "count") === 1 ? "is" : "are"} still here (${p.items}): \`plancia archive --write\` moves ${n(p, "count") === 1 ? "it" : "them"} to ${p.archive}`,
+    it: (p) => `${p.count} ${p.type} ${n(p, "count") === 1 ? "fatto è" : "fatti sono"} ancora qui (${p.items}): \`plancia archive --write\` ${n(p, "count") === 1 ? "lo sposta" : "li sposta"} in ${p.archive}`,
+  },
+  "status-section-long": {
+    en: (p) => `The "${p.heading}" section is ${p.kb} KB, over ${p.max} KB: rewrite it short (where it stands, what blocks, what comes next); the story goes in the log`,
+    it: (p) => `La sezione "${p.heading}" pesa ${p.kb} KB, oltre ${p.max} KB: va riscritta in breve (dove siamo, cosa blocca, cosa viene dopo); la storia va nel log`,
+  },
 };
 
 /** A diagnostic with its text: what the indexer stores, in English, with the params to say it again in another language. */

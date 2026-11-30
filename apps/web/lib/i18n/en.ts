@@ -339,6 +339,8 @@ export const en = {
       "source-not-indexed": "The files of a type are left out by the indexed paths.",
       "line-out-of-format": "Lines that look like an item but do not follow the schema's pattern: the indexer skips them.",
       "table-not-found": "A table type whose files have no table under its headings: a heading or a column has changed.",
+      "done-outside-archive": "Done items still in their file while the type has an archive: `plancia archive --write` moves them.",
+      "status-section-long": "A Status section over the size the schema allows: it is rewritten, not lengthened.",
       "invalid-yaml": "A YAML front matter that cannot be read.",
       "registry-merged": "Rows in different files that describe the same registry item: they are shown as one card.",
       "unresolved-citation": "An ID cited in the text that matches no item: closed and removed, mistyped, or of a type the schema does not declare.",

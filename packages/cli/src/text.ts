@@ -4,7 +4,7 @@ import type { Lang } from "@plancia/core";
 
 const en = {
   plural: (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`,
-  word: { time: ["time", "times"], file: ["file", "files"], source: ["source", "sources"], problem: ["problem", "problems"], note: ["note", "notes"], place: ["place", "places"], id: ["ID", "IDs"] } as Record<string, [string, string]>,
+  word: { item: ["item", "items"], time: ["time", "times"], file: ["file", "files"], source: ["source", "sources"], problem: ["problem", "problems"], note: ["note", "notes"], place: ["place", "places"], id: ["ID", "IDs"] } as Record<string, [string, string]>,
   unresolvedSuffix: "(unresolved)",
   nothingCites: "  nothing cites it",
   moreSources: (n: number) => `  … and ${n} more sources`,
@@ -65,6 +65,12 @@ const en = {
   noSchema: (root: string) => `No .plancia/schema.yaml in ${root}: this repo is not set up for Plancia.`,
   unknownCommand: (c: string) => `unknown command: ${c}`,
   usage: "usage",
+  archiveTitle: (label: string) => `${label} · archive`,
+  nothingToArchive: "Nothing to archive: no done item outside its archive.",
+  toArchive: (n: string) => `To archive (${n}):`,
+  archived: (n: string) => `Archived (${n}):`,
+  writeHint: "plancia archive --write moves them.",
+  emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"} and its row in the index.`,
   help: `plancia: the repo as the indexer reads it, on the local files.
 
   plancia today [--owner <text>] [--days 14]   due, blocked, to decide; notes left for you
@@ -74,6 +80,7 @@ const en = {
   plancia check [--file <path>] [--all]        problems to fix in the repo (exit 1 if any)
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
+  plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
   plancia read                                 the index as JSON, for other tools
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
@@ -84,7 +91,7 @@ export type Text = typeof en;
 
 const it: Text = {
   plural: (n, one, many = one) => `${n} ${n === 1 ? one : many}`,
-  word: { time: ["volta", "volte"], file: ["file", "file"], source: ["fonte", "fonti"], problem: ["problema", "problemi"], note: ["nota", "note"], place: ["punto", "punti"], id: ["ID", "ID"] },
+  word: { item: ["elemento", "elementi"], time: ["volta", "volte"], file: ["file", "file"], source: ["fonte", "fonti"], problem: ["problema", "problemi"], note: ["nota", "note"], place: ["punto", "punti"], id: ["ID", "ID"] },
   unresolvedSuffix: "(non risolto)",
   nothingCites: "  niente lo cita",
   moreSources: (n) => `  … e altre ${n} fonti`,
@@ -145,6 +152,12 @@ const it: Text = {
   noSchema: (root) => `Nessun .plancia/schema.yaml in ${root}: questo repo non è configurato per Plancia.`,
   unknownCommand: (c) => `comando sconosciuto: ${c}`,
   usage: "uso",
+  archiveTitle: (label) => `${label} · archivio`,
+  nothingToArchive: "Niente da archiviare: nessun elemento fatto fuori dal suo archivio.",
+  toArchive: (n) => `Da archiviare (${n}):`,
+  archived: (n) => `Archiviati (${n}):`,
+  writeHint: "plancia archive --write li sposta.",
+  emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} e la sua riga nell'indice.`,
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
   plancia today [--owner <testo>] [--days 14]  scadenze, blocchi, decisioni; note lasciate per te
@@ -154,6 +167,8 @@ const it: Text = {
   plancia check [--file <percorso>] [--all]    problemi da sistemare nel repo (esce con 1 se ce ne sono)
   plancia map                                  il repo con il costo di ogni parte
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
+  plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
+  plancia read                                 l'indice come JSON, per altri strumenti
 
 Opzioni: --root <cartella> (di default: il repo git in cui sei), --schema <file>.
 Lingua: PLANCIA_LANG=en|it, altrimenti la lingua del sistema.`,

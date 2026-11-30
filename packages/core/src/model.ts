@@ -92,7 +92,9 @@ export type DiagnosticCode =
   | "registry-merged"
   | "unresolved-citation"
   | "line-out-of-format"
-  | "table-not-found";
+  | "table-not-found"
+  | "done-outside-archive"
+  | "status-section-long";
 
 export interface Diagnostic {
   level: "error" | "warning" | "info";

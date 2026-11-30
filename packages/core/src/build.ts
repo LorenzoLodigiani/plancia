@@ -1,7 +1,8 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
+import { doneToArchive, statusSection } from "./archive.ts";
 import { field, ROLES, statusKind, type Role } from "./conventions.ts";
-import { idFromTitle, linesOutOfFormat, matchingTables, normalize, plainText, readItems, type ParsedItem } from "./formats.ts";
+import { idFromTitle, linesOutOfFormat, matchingTables, plainText, readItems, titleKey, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 import { diagnostic } from "./messages.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
@@ -97,6 +98,29 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     diagnostics.push(diagnostic({ level: "warning", code: "table-not-found", params: { type: name, headings, column: cfg.title_column ?? "", files: files.join(", ") }, path: files[0]!, line: 1 }));
   }
 
+  // The conventions a type declares: done items still outside its archive, a Status section grown too long.
+  for (const t of types) {
+    const { archive, status_section: heading, status_max_kb: maxKb } = t.cfg;
+    if (!archive && !(heading && maxKb)) continue;
+    for (const p of paths) {
+      if (!t.source(p) || p === archive) continue;
+      if (archive && t.cfg.format === "lines") {
+        const done = doneToArchive(raw.filter((g) => g.type === t.name && g.path === p), schema.status_words);
+        if (done.length) {
+          const which = done.slice(0, 5).map((g) => g.id ?? `${g.line}`).join(", ") + (done.length > 5 ? "…" : "");
+          diagnostics.push(diagnostic({ level: "warning", code: "done-outside-archive", params: { type: t.cfg.label ?? t.name, count: done.length, items: which, archive }, path: p, line: done[0]!.line }));
+        }
+      }
+      if (heading && maxKb) {
+        const doc = documents.find((d) => d.path === p)!;
+        const section = statusSection(doc.content, parsedFiles.get(p)!, heading);
+        if (section && section.bytes > maxKb * 1024) {
+          diagnostics.push(diagnostic({ level: "warning", code: "status-section-long", params: { heading: heading[0]!, kb: (section.bytes / 1024).toFixed(1), max: maxKb }, path: p, line: section.line }));
+        }
+      }
+    }
+  }
+
   const merged = mergeRegistries(raw, schema, types, diagnostics);
 
   // The same ID repeated in the same type and file (a decision taken and then reopened):
@@ -149,7 +173,6 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   }
   // An item whose section is the title of another file of the same type belongs to that file: it is how
   // an archive of done steps keeps the phase each step came from ("## Phase 2 · Territory" in the archive).
-  const titleKey = (s: string) => normalize(plainText(s).replace(/\s*[—–-]\s*[\p{Extended_Pictographic}⬜✅⛔️]+\s*$/u, ""));
   for (const t of types) {
     if (t.cfg.format === "document" || t.cfg.registry) continue;
     const homes = new Map<string, string | null>();

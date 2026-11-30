@@ -45,7 +45,7 @@ describe("lines format", () => {
 
   it("gives a positional key to lines without ID and reports it", () => {
     expect(item("product-step:product/phase-1.md#9")!.title).toBe("Price page, after D1");
-    expect(diagnostics("item-without-id")[0]!.message).toBe("product-step: 7 items out of 10 without ID");
+    expect(diagnostics("item-without-id")[0]!.message).toBe("product-step: 7 items out of 11 without ID");
   });
 
   it("gives every line its section: the nearest heading or bold paragraph", () => {

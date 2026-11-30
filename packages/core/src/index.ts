@@ -1,4 +1,4 @@
-export { parseSchema, normalizeSchema, compile, SchemaError, FORMATS, type Schema, type TypeConfig, type Format } from "./schema.ts";
+export { parseSchema, normalizeSchema, compile, logPath, logDate, SchemaError, FORMATS, type Schema, type TypeConfig, type Format } from "./schema.ts";
 export { memorySource, type Source } from "./source.ts";
 export { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 export { readItems, fieldKey } from "./formats.ts";
@@ -10,3 +10,4 @@ export * from "./messages.ts";
 export { summarize, MAX_ENTRIES, type Summary, type SummaryEntry } from "./summary.ts";
 export { matches } from "./query.ts";
 export { history, type Version } from "./history.ts";
+export { planArchive, doneToArchive, statusSection, moveLinks, archivedFiles, type ArchivePlan, type ArchiveMove, type FileEdit, type ArchiveOptions } from "./archive.ts";
