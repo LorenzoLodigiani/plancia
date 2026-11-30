@@ -52,6 +52,7 @@
 - ✅ 2.3 Version of the index format, checked by the API
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
 - ✅ 2.11 The name stays Plancia, `@plancia/*` on npm; the logo changes (D18)
+- ✅ 2.22 New logo: the window p, in the web app (favicon and headers), the landing and the video (D18)
 
 ## Phase 4 · Dashboard and integrations
 

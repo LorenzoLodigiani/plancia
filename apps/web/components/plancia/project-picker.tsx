@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useText } from "./lang";
+import { MarkBadge } from "./mark";
 
 /** The sections every project has: switching project keeps you in the same one. */
 const COMMON_SECTIONS = ["work", "roadmap", "decisions", "documents", "graph", "search", "indexing"];
@@ -29,7 +30,7 @@ export function ProjectPicker({ ws, name, repo, projects }: { ws: string; name: 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-sidebar-accent">
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm bg-foreground font-mono text-sm font-semibold text-background">P</span>
+        <MarkBadge />
         <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-sm font-semibold">{shortName(name)}</span>
           <span className="block truncate font-mono text-[0.68rem] text-muted-foreground" title={repo}>{repo}</span>

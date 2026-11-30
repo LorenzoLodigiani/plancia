@@ -28,7 +28,6 @@
 
 - 🟡 2.13 Landing page of the release: a draft in English and Italian, light and dark, with `setup.md` and `llms.txt` for agents, exists as an artifact; it moves into `site/` and is served from the project's domain (B2)
 - ⬜ 2.21 What the landing promises and does not exist yet: the copy from Linear and Notion through MCP is built, or the landing stops promising it
-- ⬜ 2.22 New logo (D18)
 - ⬜ 2.23 Launch video, 45–60 seconds, 4:5 and 16:9, in English and Italian
 - ⬜ 2.24 Launch: the date, the channels (LinkedIn, Hacker News, Claude Code community) and the posts (B4)
 
