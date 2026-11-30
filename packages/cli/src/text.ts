@@ -97,6 +97,11 @@ const en = {
   toArchive: (n: string) => `To archive (${n}):`,
   archived: (n: string) => `Archived (${n}):`,
   writeHint: "plancia archive --write moves them.",
+  changelogHead: (project: string, n: string, since: string | undefined) => `${project}: ${n} closed${since ? ` since ${since}` : ""}, newest first`,
+  changelogNone: (since: string | undefined) => `Nothing closed${since ? ` since ${since}` : ""}: no done task and no decision taken.`,
+  undated: "No date (not committed yet, or closed before the history tells)",
+  changelogTitle: "Changelog",
+  undatedShort: "Earlier",
   emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"} and its row in the index.`,
   help: `plancia: the repo as the indexer reads it, on the local files.
 
@@ -108,6 +113,7 @@ const en = {
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
+  plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
   plancia read                                 the index as JSON, for other tools
   plancia hook <session-start | post-edit | pre-push | stop>   the Claude Code hooks of the plugin (event on stdin)
 
@@ -212,6 +218,11 @@ const it: Text = {
   toArchive: (n) => `Da archiviare (${n}):`,
   archived: (n) => `Archiviati (${n}):`,
   writeHint: "plancia archive --write li sposta.",
+  changelogHead: (project, n, since) => `${project}: ${n} chiusi${since ? ` dal ${since}` : ""}, dai più recenti`,
+  changelogNone: (since) => `Niente di chiuso${since ? ` dal ${since}` : ""}: nessuna task fatta e nessuna decisione presa.`,
+  undated: "Senza data (non ancora committati, o chiusi prima di quanto dice la storia)",
+  changelogTitle: "Changelog",
+  undatedShort: "Prima",
   emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} e la sua riga nell'indice.`,
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
@@ -223,6 +234,7 @@ const it: Text = {
   plancia map                                  il repo con il costo di ogni parte
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
+  plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git
   plancia read                                 l'indice come JSON, per altri strumenti
   plancia hook <session-start | post-edit | pre-push | stop>   gli hook di Claude Code del plugin (evento su stdin)
 

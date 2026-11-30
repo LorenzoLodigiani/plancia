@@ -13,6 +13,7 @@ import {
   diagnosticText,
   history,
   type ArchivePlan,
+  type ChangelogEntry,
   type Commit,
   type Diagnostic,
   type Index,
@@ -407,5 +408,24 @@ export function archiveText(plan: ArchivePlan, schema: Schema, written: boolean,
   for (const m of plan.moves) out.push(`  ${(m.id ?? "·").padEnd(6)} ${cut(plain(m.title), 60)}  ${m.from}:${m.line} → ${m.to}`);
   for (const e of plan.emptied) out.push(t.emptied(e.path, schema.types[e.type]?.status_section?.[0]));
   if (!written) out.push(t.writeHint);
+  return out.join("\n");
+}
+
+// ---------------------------------------------------------------- changelog
+
+/** `plancia changelog`: what closed, one block per day, newest first; the undated at the end. */
+export function changelogText(project: string, entries: ChangelogEntry[], { since, lang }: { since?: string; lang?: Lang } = {}): string {
+  const t = textOf(lang);
+  if (entries.length === 0) return t.changelogNone(since);
+  const out = [t.changelogHead(project, count(t, entries.length, "item"), since)];
+  const width = Math.min(8, Math.max(...entries.map((e) => (e.id ?? "·").length)));
+  let day: string | null | undefined;
+  for (const e of entries) {
+    if (e.date !== day) {
+      day = e.date;
+      out.push("", day ?? t.undated);
+    }
+    out.push(`  ${(e.id ?? "·").padEnd(width)}  ${cut(plain(e.title), 90)}`);
+  }
   return out.join("\n");
 }

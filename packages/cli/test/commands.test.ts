@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildIndex, parseSchema, planArchive, pruner, type Index, type Schema } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
-import { archiveText, check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
+import { archiveText, changelogText, check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const NOW = new Date("2026-11-27T10:00:00Z");
@@ -195,5 +195,23 @@ describe("archive", () => {
     expect(emptied).toContain('product/phase-1.md has nothing open left: rewrite its "Status" section and its row in the index.');
     // The indexer reports the same step, so `check` fails until it is moved.
     expect(ix.diagnostics.find((d) => d.code === "done-outside-archive")).toMatchObject({ path: "product/phase-1.md", line: 5 });
+  });
+});
+
+describe("changelog", () => {
+  it("prints one block per day, newest first, the undated last, in the reader's language", () => {
+    const entry = (id: string, title: string, date: string | null) => ({ key: `task:${id}`, type: "task", role: "task" as const, id, title, date, sha: null, group: null });
+    const entries = [entry("T3", "Wheel truing stand", "2026-11-20"), entry("T1", "**Price list** for repairs", "2026-11-20"), entry("T2", "New sign", null)];
+    expect(changelogText("Aurora Bike Workshop", entries).split("\n")).toEqual([
+      "Aurora Bike Workshop: 3 items closed, newest first",
+      "",
+      "2026-11-20",
+      "  T3  Wheel truing stand",
+      "  T1  Price list for repairs",
+      "",
+      "No date (not committed yet, or closed before the history tells)",
+      "  T2  New sign",
+    ]);
+    expect(changelogText("Aurora Bike Workshop", [], { since: "2026-11-01", lang: "it" })).toBe("Niente di chiuso dal 2026-11-01: nessuna task fatta e nessuna decisione presa.");
   });
 });

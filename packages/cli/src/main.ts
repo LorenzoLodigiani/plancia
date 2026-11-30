@@ -10,6 +10,7 @@
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
  *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
+ *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
  *
@@ -20,12 +21,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, dueOf, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
-import { recentCommits } from "@plancia/core/git";
+import { buildIndex, changelog, changelogMarkdown, changelogPaths, closings, dueOf, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { fileHistory, recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
-import { archiveText, check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
+import { archiveText, changelogText, check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
 
@@ -465,6 +466,17 @@ async function main(): Promise<number> {
       }
       const files = plan.edits.map((e) => e.path);
       console.log(json ? JSON.stringify({ written: write, moves: plan.moves, emptied: plan.emptied, files }) : archiveText(plan, loaded.schema, write, lang));
+      return 0;
+    }
+    case "changelog": {
+      const since = option("--since");
+      if (since !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(since)) return usage("plancia changelog [--since YYYY-MM-DD] [--json | --md]");
+      const json = flag("--json");
+      const md = flag("--md");
+      const entries = changelog(index, closings(loaded.schema, fileHistory(root, changelogPaths(loaded.schema))), { since });
+      if (json) console.log(JSON.stringify({ project: index.project, entries }, null, 2));
+      else if (md) process.stdout.write(changelogMarkdown(entries, { title: t.changelogTitle, undated: t.undatedShort }));
+      else console.log(changelogText(index.project, entries, { since, lang }));
       return 0;
     }
     default:
