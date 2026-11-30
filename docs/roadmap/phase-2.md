@@ -13,7 +13,6 @@
 ### The public repo
 
 - 🟡 2.4 Documentation in English: `project-context.md` and the review are still in Italian
-- 🟡 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14), the plugin's own rules replaced by `plancia archive` and the schema's keys (D25)
 - ⬜ 2.7 Real projects and people out of code, documents and history; a new git history on the public account (B3)
 - ⬜ 2.8 A tagged release: `@plancia/cli` on npm with the `plancia` command, the plugin, a CHANGELOG
 - ⬜ 2.9 README: what it is in one line, the video, the quickstart with the prompt for the agent, the manual install, how it works, the benchmark numbers, the links to the docs; the Apache 2.0 licence and NOTICE (D13)
@@ -35,6 +34,6 @@
 
 ## Status
 
-- The English version is in production since 2026-11-27, and Italian schema keys stay accepted: linked repos did not have to change. What people read can be Italian again (D22).
-- Linked repos are indexed by the Action at `@main`. D24 replaces it with the GitHub App (2.14–2.16), so the public release has no Action to tag.
-- The landing page promises things that do not exist yet: `npx @plancia/cli init` (1.9), `/plugin install plancia` (2.19), editing from the web (phase 3), the copy from Linear and Notion (2.21).
+- The method is in this repo: `plugin/` (Node only, hooks in the CLI, D26) and `template/` (English, the demo's layout, conventions declared in its schema, D25). The linked projects still run `os-plugin` until 2.25.
+- Linked repos are indexed by the Action at `@main`; D24 replaces it with the GitHub App (2.14–2.16), so the public release has no Action to tag.
+- The landing promises what does not exist yet: `npx @plancia/cli init` (1.9), `/plugin install plancia` (2.19, needs the public account, B3), editing from the web (phase 3), the copy from Linear and Notion (2.21).

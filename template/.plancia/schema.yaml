@@ -1,0 +1,71 @@
+# How Plancia reads this repo: what is indexed, what each kind of item looks like, and the conventions of the
+# method (where done items go, which section says where a phase stands, where the log is).
+# Nothing here is written by Plancia. The reference is the README of the Plancia repository.
+# If /setup adds task prefixes beyond T, they go in task.pattern and in citable_ids.
+project: "{{PROJECT_NAME}}"
+index: ["**/*.md"]
+exclude: ["node_modules/**", "app/**", "**/*.pdf"]
+areas:
+  work: "work/**"
+  product: "product/**"
+  sources: "sources/**"
+  log: "log/**"
+types:
+  task:
+    # The work outside the product: one line per task, with an ID, an owner and, when there is one, a due date.
+    source: work/todo.md
+    format: lines
+    label: Task
+    pattern: '^- \[(?<status>.)\] \*\*(?<id>T\d+) · (?<title>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · due: (?<due>\d{4}-\d{2}-\d{2}))?(?: · |\s*$)'
+    statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
+    # Done tasks leave the to-do for this file (plancia archive --write; the plugin does it after every edit).
+    archive: work/done.md
+  step:
+    # The product roadmap: one file per phase, one line per step with the ID phase.number.
+    source: "product/phase-*.md"
+    format: lines
+    role: task
+    label: Step
+    plural: Steps
+    pattern: '^\s*- (?<status>⬜|🟡|✅|⛔) (?<id>\d+\.\d+) (?<title>.+?)(?: — owner: (?<owner>[^·]+?))?(?: · due: (?<due>\d{4}-\d{2}-\d{2}))?\s*$'
+    statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
+    archive: product/done.md
+    # Where a phase says how it stands: rewritten, not lengthened.
+    status_section: Status
+    status_max_kb: 1.5
+  decision:
+    source: work/decisions.md
+    format: table
+    id: 'D\d+'
+    sections: { "Decisions taken": taken, "Decisions open": open }
+  blocker:
+    # What waits for a person: one row per blocker in the panel.
+    source: work/README.md
+    format: table
+    id: 'B\d+'
+    sections: { "Needs you": open }
+  person:
+    source: work/people.md
+    format: table
+    registry: true
+    title_column: Name
+    status_from: Stage
+    label: Person
+    plural: People
+# The log of a day: where the agent writes what was done. Logs are indexed as documents, with what they cite.
+log: log/YYYY-MM-DD.md
+# The sources: one card per external document (report, regulation, dataset, deck received), in sources/.
+# The type is turned on with the first card (/source does it): before that it would find no file, and an
+# empty type is a warning that stops a push. Then add the view "Sources" below.
+#   source:
+#     source: "sources/S*.md"
+#     format: file-per-record
+#     label: Source
+#     plural: Sources
+#   views: - { name: Sources, type: registry, of: source, fields: [type, author, date, authority], filters: [type, authority, status] }
+citable_ids: '\b([TDBS]\d{1,3})\b'
+status_words: { done: [read, superseded] }
+views:
+  - { name: Work, type: kanban, of: [task, step], columns: status }
+  - { name: Roadmap, type: roadmap, of: step }
+  - { name: People, type: registry, of: person, fields: [Role and organisation, Next step], filters: [Stage] }

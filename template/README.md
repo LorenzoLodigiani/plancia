@@ -1,0 +1,27 @@
+# {{PROJECT_NAME}}
+
+> This README describes the template. `/setup` rewrites it as the project's own README.
+
+A starting repo for a project run together with an AI agent: the work, the product roadmap, the decisions, the people and the sources live here as Markdown, and the agent keeps them true. [Plancia](https://github.com/<owner>/plancia) indexes them, so the agent reads less and every person sees the same state.
+
+## What is here
+
+| Folder or file | What |
+|---|---|
+| `CLAUDE.md` | What the agent reads at every session: where things go, the formats, the rules. Short on purpose |
+| `work/` | The panel (`README.md`), the to-do with IDs and its archive, the decisions, the people |
+| `product/` | The roadmap: an index, one file per phase, the archive of done steps |
+| `sources/` | One card per external document, with the facts and their page |
+| `docs/` | The context the project started from |
+| `log/` | One file per day, written by the agent, read by `/today` the next morning |
+| `.plancia/schema.yaml` | How Plancia reads all of the above |
+| `.claude/settings.json` | Turns on the Plancia plugin for Claude Code, and keeps the agent away from secrets |
+
+## First steps
+
+1. Create your repo from this template, clone it and open it in Claude Code (`claude`). Node 20 or newer must be installed.
+2. Accept the Plancia plugin when Claude Code proposes it.
+3. Run `/setup`: the agent asks about the project and fills every `{{…}}` placeholder.
+4. From then on: `/today` to start the day, `/close` to end it.
+
+The layout is a starting point, not a rule: rename folders or formats as you like and update `.plancia/schema.yaml` with them (`/setup` can do it). Plancia follows the schema, never a fixed layout.

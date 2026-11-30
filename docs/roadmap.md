@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The archive and the method's conventions are rules of core, declared in the schema (1.11, D25); the hooks share a cached index (1.14); the plugin moves onto them with 2.6 |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | The launch list is in steps; linking a repo becomes installing the GitHub App (D24, waits for B1); plugin and template still live in their own repos |
+| [2](roadmap/phase-2.md) | Open source release | 🟡 | Plugin and template are in this repo, in English (2.6); linking a repo becomes installing the GitHub App (D24, waits for B1); the launch list is in steps |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
 

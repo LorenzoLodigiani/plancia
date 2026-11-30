@@ -1,0 +1,2 @@
+# Logs are only appended to, also from several worktrees or people: a merge keeps the lines of both sides.
+log/*.md merge=union

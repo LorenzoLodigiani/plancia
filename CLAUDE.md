@@ -24,6 +24,8 @@ packages/core/      reads schema and formats, builds the index
 packages/cli/       the `plancia` command for the agent (bundled in one file for the plugin)
 apps/web/           Next.js 16: sign-in, the screens, the API that receives the index, the admin script
 actions/indicizza/  the composite GitHub Action; `dist/index.mjs` is the bundle and is committed
+plugin/             the Claude Code plugin (D26): skills, agents, hooks; `bin/plancia.mjs` is the CLI's bundle, committed
+template/           the repo a new project starts from, in English
 supabase/           config.toml and migrations/, the only source of the database schema
 examples/demo/      invented workspace: fixture of the tests and example of configuration
 bench/              the benchmark behind every claim about tokens
@@ -38,7 +40,7 @@ npm run typecheck
 npm run plancia -- today      # this repo as Plancia reads it; also show <ID>, radius <ID>, find, check, map
 npm run inspect -- <folder> [--schema <file>] [--json <file>]   # the indexer on any folder, read-only
 npm run build:action          # after every change to core or to the Action: rebuild dist/index.mjs and commit it
-npm run build:cli             # packages/cli/dist/plancia.mjs, the copy the plugin ships
+npm run build:cli             # packages/cli/dist/plancia.mjs and plugin/bin/plancia.mjs: after every change to core or to the CLI, commit the plugin's copy
 npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token, revoke-token, list, usage
 ```
 

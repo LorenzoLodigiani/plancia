@@ -11,6 +11,7 @@
 - ⬜ 1.12 Notes in `.plancia/inbox/` shown at the start of every session by the plugin (the CLI already lists them in `today`)
 - ⬜ 1.13 `plancia publish`: indexes the commit on the remote and sends it to Plancia, for repos not on GitHub, by hand or from any CI (D24)
 - ⬜ 1.15 `plancia source`: the mechanical work of sources in the CLI (a new card, text extraction, quotes checked word for word, the index), for the plugin's `/source`
+- ⬜ 1.16 A type whose files do not exist yet does not stop a push in a new repo (`empty-source` as a note for types that fill up over time, like sources)
 
 ## Status
 
