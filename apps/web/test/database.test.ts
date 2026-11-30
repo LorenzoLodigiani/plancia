@@ -286,3 +286,21 @@ describe("visits", () => {
     await expect(as("authenticated", USER_A, () => db.query("select public.record_visit($1, null)", [USER_A]))).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("the GitHub App (D24)", () => {
+  const row = "(1, 42, 'plancia-x', 'Plancia x', 'https://github.com/apps/plancia-x', 'acme', 'Iv1.x', 'cs', 'whs', '-----BEGIN RSA PRIVATE KEY-----')";
+  it("only the server reads and writes its keys", async () => {
+    await as("service_role", null, () => db.exec(`delete from public.github_app; insert into public.github_app (id, app_id, slug, name, html_url, owner, client_id, client_secret, webhook_secret, private_key) values ${row}`));
+    expect((await as("service_role", null, () => db.query("select app_id from public.github_app"))).rows).toEqual([{ app_id: 42 }]);
+    for (const [role, user] of [["authenticated", USER_A], ["anon", null]] as const) {
+      await expect(as(role, user, () => db.query("select * from public.github_app"))).rejects.toThrow();
+      await expect(as(role, user, () => db.query("delete from public.github_app"))).rejects.toThrow();
+    }
+  });
+
+  it("is one per instance", async () => {
+    await expect(
+      as("service_role", null, () => db.exec(`insert into public.github_app (id, app_id, slug, name, html_url, owner, client_id, client_secret, webhook_secret, private_key) values ${row.replace("(1,", "(2,")}`)),
+    ).rejects.toThrow();
+  });
+});

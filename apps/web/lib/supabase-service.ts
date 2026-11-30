@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { GitHubApp } from "./github";
+import type { IndexStore } from "./github-index";
 import type { Store } from "./receive";
 
 /** Client with the secret key: server side only. It bypasses row level security. */
@@ -26,5 +28,50 @@ export function supabaseStore(db: SupabaseClient): Store {
       if (error) throw new Error(error.message);
       return data as number;
     },
+  };
+}
+
+/** The GitHub App of the instance (D24) and what indexing through it needs: secret key only. */
+export function githubStore(db: SupabaseClient): IndexStore & { app(): Promise<GitHubApp | null>; saveApp(app: GitHubApp): Promise<void> } {
+  const store = supabaseStore(db);
+  return {
+    async app() {
+      const { data, error } = await db.from("github_app").select("*").eq("id", 1).maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!data) return null;
+      return {
+        appId: Number(data.app_id),
+        slug: data.slug,
+        name: data.name,
+        htmlUrl: data.html_url,
+        owner: data.owner,
+        clientId: data.client_id,
+        clientSecret: data.client_secret,
+        webhookSecret: data.webhook_secret,
+        privateKey: data.private_key,
+      };
+    },
+    async saveApp(a) {
+      const { error } = await db.from("github_app").upsert({
+        id: 1,
+        app_id: a.appId,
+        slug: a.slug,
+        name: a.name,
+        html_url: a.htmlUrl,
+        owner: a.owner,
+        client_id: a.clientId,
+        client_secret: a.clientSecret,
+        webhook_secret: a.webhookSecret,
+        private_key: a.privateKey,
+      });
+      if (error) throw new Error(error.message);
+    },
+    async workspaceFor(repo, branch) {
+      // GitHub keeps the case of the name; the workspace was linked by hand: compare without it.
+      const { data, error } = await db.from("workspace").select("id").ilike("repo", repo.replace(/[%_\\]/g, "\\$&")).eq("branch", branch).maybeSingle();
+      if (error) throw new Error(error.message);
+      return (data?.id as string | undefined) ?? null;
+    },
+    replaceIndex: store.replaceIndex,
   };
 }

@@ -17,7 +17,7 @@
 
 | ID | What | Why it blocks |
 |---|---|---|
-| B1 | Create the GitHub App (contents read and write, push events) and install it on one repo; with 2.15 it is one click | Only the owner of the account can; without it there is no indexing without the Action (2.14) and no editing from the web (phase 3) |
+| B1 | After the push of `main` and `supabase db push`: open `/setup/github` on the instance, create the App, install it on one repo, "Index now" | Only the owner of the account can; without it there is no indexing without the Action (2.14) and no editing from the web (phase 3) |
 | B2 | Choose and buy the domain of the site | The landing, `setup.md` and `llms.txt` need a real address (2.13) |
 | B3 | The GitHub account or organisation of the public repo, and the `@plancia` scope on npm | The new history and the release go there (2.7, 2.8) |
 | B4 | Launch date and channels | The posts and the video are written for them (2.24) |

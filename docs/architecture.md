@@ -70,7 +70,7 @@ Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links
 
 ## The database
 
-Supabase, schema only in `supabase/migrations/`. Tables: `workspace` (a repo and a branch), `profile`, `access`, `indexing_token` (the SHA-256 of the token), `indexing` (one row per run, the last 20 kept, with diagnostics, views, labels, roles and summary), `document`, `item`, `relation`, `commit_log` (90 days), `visit`.
+Supabase, schema only in `supabase/migrations/`. Tables: `workspace` (a repo and a branch), `github_app` (the instance's GitHub App, secrets read only by the server), `profile`, `access`, `indexing_token` (the SHA-256 of the token), `indexing` (one row per run, the last 20 kept, with diagnostics, views, labels, roles and summary), `document`, `item`, `relation`, `commit_log` (90 days), `visit`.
 
 - Users read only the workspaces in `access` (row level security through `internal.has_access()`); there is no write policy: only the server writes, with the secret key.
 - `replace_index()` deletes and inserts the index of a workspace in one transaction (commits are added); `verify_token()` gives the workspace of a token.
@@ -127,9 +127,19 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 What a session did is kept in `.git/plancia/sessions/`, never in the working tree. The skills (`today`, `log`, `close`, `check`, `setup`, `source`) and the agents (`critic`, `researcher`) are Markdown; `template/` is the repo a new project starts from.
 
+## The GitHub App
+
+The way a GitHub repo is linked (D24). An administrator creates the instance's App once from `/setup/github` (GitHub's manifest flow: GitHub opens with the App filled in, and the code it sends back to `/setup/github/created` becomes the App's keys, kept in `github_app`, a table only the server reads). The App asks only to read contents and to hear about pushes.
+
+- `POST /api/github` (`app/api/github/route.ts`) checks the signature with the webhook secret, answers at once, and indexes after the answer (`after()`): `lib/github-index.ts` finds the workspace of the repo and branch, takes a token of the installation on that repo, downloads the commit's tarball, builds the index with core on a `tarSource` (`@plancia/core/tar`, no git and no disk), takes the commits from the push, and saves it with `replace_index()`. If the branch moved meanwhile, the newer push does it instead.
+- "Index now" on `/setup/github` does the same for a branch as it is, with its last 30 days of commits (without the files they touched): the first run after installing the App.
+- `lib/github.ts` is the client (the App's JWT, installation tokens, tarball, head of a branch) with `fetch` injectable, so the tests run without GitHub.
+
 ## Linking a repo
 
 1. `.plancia/schema.yaml` in the repo: try it first with `npm run inspect -- <folder> --schema <file>`, which writes nothing.
-2. `npm run admin -w @plancia/web -- link <name> <owner/repo> <email>` creates the workspace, gives access and prints the two secrets to set (`PLANCIA_URL`, `PLANCIA_TOKEN`). The workspace must exist before the first run.
-3. The workflow of [actions/indicizza/workflow-example.yml](../actions/indicizza/workflow-example.yml) in `.github/workflows/`. While this repo is private, the linked repo's owner must allow it in Settings → Actions → General → Access.
-4. A push, or "Run workflow". To unlink: revoke the token, delete the workspace; the repo stays as it was, apart from the schema and the workflow.
+2. `npm run admin -w @plancia/web -- link <name> <owner/repo> <email>` creates the workspace and gives access.
+3. Install the GitHub App on the repo (from `/setup/github`), then "Index now". Every push to the workspace's branch is indexed from then on. Nothing is added to the repo.
+4. To unlink: uninstall the App from the repo, delete the workspace.
+
+Until the linked repos move to the App (2.16), the Action still works: `link` prints the two secrets (`PLANCIA_URL`, `PLANCIA_TOKEN`) and [actions/indicizza/workflow-example.yml](../actions/indicizza/workflow-example.yml) goes in `.github/workflows/`.

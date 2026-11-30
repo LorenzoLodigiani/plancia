@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SimplePage } from "@/components/plancia/simple-header";
 import { getText, titled } from "@/lib/lang";
@@ -31,6 +33,19 @@ export default async function Profile() {
           <PasswordForm />
         </CardContent>
       </Card>
+      {user.isAdmin && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t.github.title}</CardTitle>
+            <CardDescription>{t.github.intro}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link className={buttonVariants({ variant: "outline" })} href="/setup/github">
+              {t.github.title}
+            </Link>
+          </CardContent>
+        </Card>
+      )}
     </SimplePage>
   );
 }

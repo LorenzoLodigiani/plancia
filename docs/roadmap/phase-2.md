@@ -6,8 +6,8 @@
 
 ### Linking a repo (D24)
 
-- ⬜ 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself, with no workflow and no secret in the repo; it goes live with B1
-- ⬜ 2.15 The web app creates its own GitHub App in a few clicks (manifest flow), for whoever hosts Plancia; B1 becomes one click
+- 🟡 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself (`/api/github`), and "Index now" does the first run; built and tested, live with B1
+- 🟡 2.15 The web app creates its own GitHub App from `/setup/github` (manifest flow), keys in `github_app`; built and tested, live after the push of `main` and the migration
 - ⬜ 2.16 The linked repos move from the Action to the App, their workflow and secrets removed with their owners' ok (D11); then the Action is retired, which closes D21
 
 ### The public repo
