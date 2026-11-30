@@ -10,6 +10,7 @@
 - ⬜ 1.10 The manual for the agent (METHOD.md): where things go, IDs, what to do at the start and at the end
 - ⬜ 1.11 The archive of done steps as a rule of core (today a hook of the plugin does it)
 - ⬜ 1.12 Notes in `.plancia/inbox/` shown at the start of every session by the plugin (the CLI already lists them in `today`)
+- ⬜ 1.13 `plancia publish`: indexes the commit on the remote and sends it to Plancia, for repos not on GitHub, by hand or from any CI (D24)
 
 ## Status
 

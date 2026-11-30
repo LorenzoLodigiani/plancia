@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | One reader: the plugin reads through the CLI (1.6) and the radius hook is live (1.5); next the archive rule in core (1.11) |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | The English version is in production and CI is on; the EN/IT switch (2.12) waits for the push; plugin and template still live in their own repos, and there is no release yet |
+| [2](roadmap/phase-2.md) | Open source release | 🟡 | The launch list is in steps; linking a repo becomes installing the GitHub App (D24, waits for B1); plugin and template still live in their own repos |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
 
@@ -17,7 +17,10 @@
 
 | ID | What | Why it blocks |
 |---|---|---|
-| B1 | Create the GitHub App (contents read and write) and install it on one repo | Only the owner of the account can; without it nothing can be written from the web (phase 3) |
+| B1 | Create the GitHub App (contents read and write, push events) and install it on one repo; with 2.15 it is one click | Only the owner of the account can; without it there is no indexing without the Action (2.14) and no editing from the web (phase 3) |
+| B2 | Choose and buy the domain of the site | The landing, `setup.md` and `llms.txt` need a real address (2.13) |
+| B3 | The GitHub account or organisation of the public repo, and the `@plancia` scope on npm | The new history and the release go there (2.7, 2.8) |
+| B4 | Launch date and channels | The posts and the video are written for them (2.24) |
 
 ## When to stop
 
