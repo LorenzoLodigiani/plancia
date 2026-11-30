@@ -60,12 +60,20 @@ types:
   log:
     source: "log/*.md"
     format: document
-citable_ids: '\b([TDP]\d{1,2})\b'
+  source:
+    # One file per external document (report, regulation, dataset). An old one points to the newer
+    # with `superseded_by`; the newer one could say `supersedes` instead: the relation is the same.
+    source: "sources/S*.md"
+    format: file-per-record
+    label: Source
+    plural: Sources
+citable_ids: '\b([TDPS]\d{1,2})\b'
 # The project's own status names: a customer at the "quote" stage counts as in progress, a signed one as done.
-status_words: { in_progress: [quote], done: [signed] }
+status_words: { in_progress: [quote], done: [signed, read, superseded] }
 views:
   - { name: Suppliers, type: kanban, of: person, where: "roles~supplier", columns: stage }
   - { name: Work, type: kanban, of: [task, product-step], columns: status }
   - { name: Product roadmap, type: roadmap, of: product-step }
   - { name: Contacts, type: registry, of: contact, filters: [category, stage] }
   - { name: Customers, type: registry, of: customer, fields: [sector, contact_person, via, next_step] }
+  - { name: Sources, type: registry, of: source, fields: [type, author, date, authority] }

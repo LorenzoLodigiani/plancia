@@ -13,7 +13,7 @@
 | ID | Question | Options | Due |
 |---|---|---|---|
 | D3 | Second workshop: North or South? | North · South | 2026-12-15 |
-| D5 | Open again on Mondays? Reopened on 2026-11-09 | Yes · No | 2026-11-30 |
+| D5 | Open again on Mondays? Reopened on 2026-11-09 | Yes, most repairs come in on Monday (S2) · No | 2026-11-30 |
 
 ## Questions we will have to answer
 

@@ -191,6 +191,7 @@ describe("registries", () => {
     expect(ix.views.filter((v) => v.type === "registry")).toEqual([
       expect.objectContaining({ name: "Contacts", of: ["contact"], filters: ["category", "stage"] }),
       expect.objectContaining({ name: "Customers", of: ["customer"], fields: ["sector", "contact_person", "via", "next_step"] }),
+      expect.objectContaining({ name: "Sources", of: ["source"], fields: ["type", "author", "date", "authority"] }),
     ]);
   });
 });

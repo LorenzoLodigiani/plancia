@@ -1,6 +1,6 @@
 # Roadmap
 
-> Last updated: **2026-11-27**. This is the index: where each phase stands and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
+> Last updated: **2026-11-30**. This is the index: where each phase stands and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
 > Status: ⬜ to do · 🟡 in progress · ✅ done · ⛔ blocked.
 
 ## Where we stand
@@ -11,7 +11,7 @@
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The `plancia` command exists and the radius hook is written; the plugin's checks still run on their own Python reader |
 | [2](roadmap/phase-2.md) | Open source release | 🟡 | The English version is in production and CI is on; the EN/IT switch (2.12) waits for the push; plugin and template still live in their own repos, and there is no release yet |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
-| [4](roadmap/phase-4.md) | Dashboard and integrations | ⬜ | After editing |
+| [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
 
 ## Needs you
 

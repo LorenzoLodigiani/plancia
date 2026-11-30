@@ -24,6 +24,7 @@
 | D16 | 2026-11-27 | What a status means is decided once, by the indexer: built-in words plus the project's `status_words`; the screens read `kind` | The meaning was written by hand in four places and two languages |
 | D17 | 2026-11-27 | Every claim about tokens rests on the numbers of the benchmark in `bench/` | The thesis must be defensible |
 | D22 | 2026-11-27 | What people read is in English or Italian: the web app, the `plancia` command and its hook. The web app remembers the choice per browser (cookie), with the browser's language as default; the CLI follows `PLANCIA_LANG` or the system's language; English when neither is Italian. Code, documents, the index and commands stay in English (D12) | The people who use it today work in Italian; the open source release needs English |
+| D23 | 2026-11-30 | An item's history is derived, never written: the versions linked by `supersedes`, which can be declared on the newer item (`supersedes`) or on the older one (`superseded_by`). Each version shows what it cites that the one before did not. Changes that overwrite a line (a status, a due date) stay in git and are not part of it | A timeline kept by hand would be one more file to keep true; the repo already keeps the old versions of what matters (reopened decisions, superseded sources) |
 
 ## Decisions open
 

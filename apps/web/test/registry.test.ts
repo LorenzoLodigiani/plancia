@@ -20,7 +20,7 @@ const registry = (slug: string) => {
 
 describe("registries", () => {
   it("makes one page per registry view, with an address from the name", () => {
-    expect(registriesOf(index.views).map((r) => r.slug)).toEqual(["contacts", "customers"]);
+    expect(registriesOf(index.views).map((r) => r.slug)).toEqual(["contacts", "customers", "sources"]);
     expect(registrySlug("Société & Bodies")).toBe("societe-bodies");
   });
 

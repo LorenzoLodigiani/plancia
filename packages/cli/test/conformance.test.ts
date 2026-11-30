@@ -49,8 +49,8 @@ describe.skipIf(!existsSync(READER))("the Python reader of the plugin agrees wit
     it(`on ${path.basename(root)}`, async () => {
       const schema = parseSchema(await readFile(path.join(root, ".plancia/schema.yaml"), "utf8"));
       const ix = await buildIndex(localSource(root, pruner(schema)), schema);
-      // The Python reader knows the `lines` and `table` formats: those are the ones compared.
-      const compared = new Set(Object.entries(schema.types).filter(([, t]) => t.format === "lines" || t.format === "table").map(([n]) => n));
+      // The Python reader knows the `lines`, `table` and `file-per-record` formats: those are the ones compared.
+      const compared = new Set(Object.entries(schema.types).filter(([, t]) => t.format === "lines" || t.format === "table" || t.format === "file-per-record").map(([n]) => n));
 
       const core = new Set<string>();
       const coreMerged = new Set<string>();

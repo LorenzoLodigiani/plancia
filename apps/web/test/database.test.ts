@@ -169,7 +169,7 @@ describe("commits and views", () => {
     expect(c.rows).toEqual([{ message: "Van: quotes", files: ["work/todo.md"] }]);
     const v = await db.query<{ views: unknown[] }>("select views from public.indexing where workspace_id = $1 order by id desc limit 1", [ws1]);
     expect(v.rows[0]!.views).toEqual(index.views);
-    expect(index.views.map((x) => x.name)).toEqual(["Suppliers", "Work", "Product roadmap", "Contacts", "Customers"]);
+    expect(index.views.map((x) => x.name)).toEqual(["Suppliers", "Work", "Product roadmap", "Contacts", "Customers", "Sources"]);
     const e = await db.query<{ labels: unknown }>("select labels from public.indexing where workspace_id = $1 order by id desc limit 1", [ws1]);
     expect(e.rows[0]!.labels).toEqual(index.labels);
     const s = await db.query<{ section: string | null }>("select section from public.item where workspace_id = $1 and key = 'product-step:2.1'", [ws1]);

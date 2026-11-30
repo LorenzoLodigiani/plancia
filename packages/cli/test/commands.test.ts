@@ -62,6 +62,19 @@ describe("show and radius", () => {
     expect(text).toMatch(/Cited 5 times in 5 files/);
   });
 
+  it("shows the history of an item, with what each version brought", () => {
+    const text = show(ix, "D5", () => undefined, "en");
+    expect(text).toContain("History (2 versions, oldest first):");
+    expect(text).toMatch(/2026-10-15 taken +Closed on Mondays {2}work\/decisions\.md:9\n/);
+    expect(text).toMatch(/Open again on Mondays\? .* · brings S2 {2}← this/);
+  });
+
+  it("finds a version that is only history by its ID", () => {
+    const text = show(ix, "S1", () => undefined, "en");
+    expect(text).toContain("S1 · source · superseded");
+    expect(text).toMatch(/Regional cycling survey 2026 .*← current/);
+  });
+
   it("says where an ID that matches no item is cited", () => {
     expect(show(ix, "T15", () => undefined)).toContain("log/2026-11-10.md:8");
   });
@@ -92,7 +105,7 @@ describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
     expect(r.problems).toBe(3);
-    expect(r.text.split("\n")[0]).toBe("3 problems, 5 notes · 31 items, 13 documents");
+    expect(r.text.split("\n")[0]).toBe("3 problems, 5 notes · 33 items, 15 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });
@@ -100,7 +113,7 @@ describe("check", () => {
 describe("map", () => {
   it("gives the cost of the repo by area and of its heaviest documents", () => {
     const text = map(ix);
-    expect(text).toMatch(/^Aurora Bike Workshop: 13 documents/);
+    expect(text).toMatch(/^Aurora Bike Workshop: 15 documents/);
     expect(text).toMatch(/work\s+3 docs/);
   });
 });
@@ -140,7 +153,7 @@ describe("impact", () => {
 describe("items", () => {
   it("lists the items as JSON, with what a second reader must agree on", () => {
     const items = JSON.parse(itemsJson(ix)) as { type: string; id: string | null; status: string | null; path: string; line: number }[];
-    expect(items).toHaveLength(31);
+    expect(items).toHaveLength(33);
     expect(items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", path: "work/todo.md", line: 7 });
   });
 });

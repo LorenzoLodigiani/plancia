@@ -7,6 +7,7 @@ import { Empty } from "@/components/plancia/page-shell";
 import { GroupList, NodeRow } from "@/components/plancia/radius";
 import { ItemId, StatusBadge } from "@/components/plancia/status";
 import { TypeIcon, typeName } from "@/components/plancia/type-icon";
+import { history } from "@plancia/core";
 import { field } from "@/lib/conventions";
 import { dataSource, labelsOf } from "@/lib/data";
 import type { Lang } from "@/lib/i18n";
@@ -57,7 +58,9 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const occurrences = entries.reduce((n, v) => n + v.relations.length, 0);
 
   const newer = supersededBy.has(k) ? items.find((o) => o.key === supersededBy.get(k)) : undefined;
-  const older = (supersedes.get(k) ?? []).map((c) => items.find((o) => o.key === c)).filter((o) => o !== undefined);
+  // The whole chain of versions; with it, the single "supersedes" banners are not needed.
+  const versions = history(k, items, relations);
+  const older = versions.length ? [] : (supersedes.get(k) ?? []).map((c) => items.find((o) => o.key === c)).filter((o) => o !== undefined);
   const title = withoutIdPrefix(plainTitle(item.title), item.id);
   const lines = item.endLine > item.line ? t.lines(item.line, item.endLine) : t.line(item.line);
 
@@ -118,6 +121,61 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
           <ArrowRight className="size-4 shrink-0" aria-hidden />
         </Link>
       ))}
+
+      {versions.length > 0 && (
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="size-4 text-primary" aria-hidden /> {t.history}
+            </CardTitle>
+            <CardDescription>{t.historyNote(versions.length)}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="grid grid-cols-1">
+              {versions.map((v, i) => {
+                const here = v.item.key === k;
+                const vTitle = withoutIdPrefix(plainTitle(v.item.title), v.item.id);
+                return (
+                  <li key={v.item.key} className="relative grid min-w-0 grid-cols-[6.5rem_0.75rem_minmax(0,1fr)] gap-3 pb-5 last:pb-0">
+                    <span className="pt-0.5 font-mono text-xs text-muted-foreground tabular-nums">{readableDate(v.date ?? undefined, lang) ?? t.undated}</span>
+                    <span className="relative flex justify-center">
+                      <span className={`mt-1.5 size-2.5 shrink-0 ${v.current ? "bg-foreground" : "bg-zinc-300"}`} aria-hidden />
+                      {i < versions.length - 1 && <span className="absolute top-5 bottom-[-0.25rem] w-px bg-border" aria-hidden />}
+                    </span>
+                    <div className="grid min-w-0 gap-1.5">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <ItemId id={v.item.id} />
+                        {here ? (
+                          <span className="min-w-0 truncate text-sm font-medium">{vTitle}</span>
+                        ) : (
+                          <Link href={hrefItem(id, v.item.key)} className="min-w-0 truncate text-sm hover:underline">
+                            {vTitle}
+                          </Link>
+                        )}
+                        <StatusBadge status={v.item.status} kind={v.item.kind} />
+                        {v.current && <span className="font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">{t.currentVersion}</span>}
+                        {here && !v.current && <span className="font-mono text-[0.68rem] tracking-wider text-muted-foreground uppercase">{t.thisVersion}</span>}
+                      </div>
+                      {v.brought.length > 0 && (
+                        <ul className="grid grid-cols-1">
+                          {v.brought.map((b) => (
+                            <li key={b}>
+                              <NodeRow ws={id} node={nodeOf(nodes, b)} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <span className="truncate font-mono text-[0.68rem] text-muted-foreground">
+                        {v.item.path}:{v.item.line}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Card className="min-w-0">

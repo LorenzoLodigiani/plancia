@@ -257,23 +257,31 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   }
 
   // field and supersedes: structured fields that point to other items. In file-per-record every field
-  // of the front matter; in tables only `supersedes` (the other cells are text, already in "cites").
+  // of the front matter; in tables only the two supersession fields (the other cells are text, already in "cites").
+  // Supersession can be written on either side: `supersedes` on the newer item, `superseded_by` on the older one.
+  // Both give the same relation, from the newer to the older.
   const fieldRe = schema.citable_ids ? compile(schema.citable_ids, "g") : null;
   const SUPERSEDES = ["supersedes", "sostituisce"];
+  const SUPERSEDED_BY = ["superseded_by", "sostituita_da", "sostituito_da", "superata_da", "superato_da"];
   const replacements = new Set<string>();
   for (const o of items) {
     const format = schema.types[o.type]?.format;
     if (format !== "file-per-record" && format !== "table") continue;
     for (const [k, v] of Object.entries(o.fields)) {
-      if (k === "id" || (format === "table" && !SUPERSEDES.includes(k))) continue;
-      const kind = SUPERSEDES.includes(k) ? "supersedes" : "field";
+      const forward = SUPERSEDES.includes(k);
+      const backward = SUPERSEDED_BY.includes(k);
+      if (k === "id" || (format === "table" && !forward && !backward)) continue;
+      const kind = forward || backward ? "supersedes" : "field";
       for (const value of (Array.isArray(v) ? v : [v]).filter((x) => typeof x === "string" || typeof x === "number")) {
         const s = String(value);
         const ids = fieldRe ? [...s.matchAll(fieldRe)].map((m) => m[1] ?? m[0]) : kind === "supersedes" ? [s] : [];
         for (const id of ids) {
-          const l: Relation = { from: o.key, ...resolve(id), kind, path: o.path, line: o.line };
-          if (kind === "supersedes") replacements.add(`${l.from}|${l.to}|${l.line}`);
-          add(l);
+          const target = resolve(id);
+          // The text of the cell is also a citation from this item: the relation replaces it.
+          if (kind === "supersedes") replacements.add(`${o.key}|${target.to}|${o.line}`);
+          // A newer item that matches nothing stays a field pointing to the unresolved ID, so it is reported.
+          if (backward && target.resolved) add({ from: target.to, to: o.key, kind, path: o.path, line: o.line, resolved: true });
+          else add({ from: o.key, ...target, kind: backward ? "field" : kind, path: o.path, line: o.line });
         }
       }
     }

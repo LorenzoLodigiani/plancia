@@ -11,6 +11,7 @@ import {
   readItems,
   roleOf,
   diagnosticText,
+  history,
   type Commit,
   type Diagnostic,
   type Index,
@@ -66,8 +67,10 @@ export function resolveRef(ix: Index, ref: string): Ref {
   if (doc) return { kind: "document", path: doc.path, key: doc.key };
   const byKey = ix.items.find((o) => o.key === ref);
   if (byKey) return { kind: "item", items: [byKey] };
+  // The current version of an ID; a version that is only history (D4 superseded by D2) is still found by its ID.
   const superseded = supersededKeys(ix);
-  const byId = ix.items.filter((o) => o.id?.toLowerCase() === ref.toLowerCase() && !superseded.has(o.key));
+  const all = ix.items.filter((o) => o.id?.toLowerCase() === ref.toLowerCase());
+  const byId = all.some((o) => !superseded.has(o.key)) ? all.filter((o) => !superseded.has(o.key)) : all;
   if (byId.length) return { kind: "item", items: byId };
   const cited = ix.relations.find((l) => l.to.toLowerCase() === `id:${ref.toLowerCase()}`);
   return cited ? { kind: "unresolved", key: cited.to } : null;
@@ -140,6 +143,15 @@ export function show(ix: Index, ref: string, fileLines: (path: string) => string
     if (text?.length) out.push(...text.map((t) => `  | ${t}`), ...(o.endLine - o.line > 20 ? [`  | ${t.moreLines(o.endLine - o.line - 20)}`] : []));
     const cites = ix.relations.filter((l) => l.from === o.key && CITING.includes(l.kind));
     if (cites.length) out.push(`${t.cites}: ${[...new Set(cites.map((l) => (l.to.startsWith("doc:") ? l.to.slice(4) : l.to.startsWith("id:") ? `${l.to.slice(3)}?` : (ix.items.find((x) => x.key === l.to)?.id ?? l.to))))].slice(0, 15).join(", ")}`);
+    const versions = history(o.key, ix.items, ix.relations);
+    if (versions.length) {
+      out.push(t.history(versions.length));
+      for (const v of versions) {
+        const mark = v.item.key === o.key ? `  ← ${t.thisOne}` : v.current ? `  ← ${t.current}` : "";
+        const brought = v.brought.length ? ` · ${t.brought} ${v.brought.map((k) => ix.items.find((x) => x.key === k)?.id ?? k.replace(/^doc:/, "")).join(", ")}` : "";
+        out.push(`  ${(v.date ?? "—").padEnd(10)} ${(v.item.status ?? "").padEnd(11)} ${cut(plain(v.item.title), 60)}  ${where(v.item)}${brought}${mark}`);
+      }
+    }
     const list = citers(ix, o.key);
     out.push(t.citedIn(count(t, list.length, "time"), count(t, new Set(list.map((l) => l.path)).size, "file")), ...radiusLines(ix, o.key, 10, t));
     if (r.items.length > 1) out.push("");

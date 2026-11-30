@@ -49,3 +49,7 @@
 - ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
 - ✅ 2.3 Version of the index format, checked by the API
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
+
+## Phase 4 · Dashboard and integrations
+
+- ✅ 4.7 History of an item: the versions linked by `supersedes`, declared on the newer or on the older item, with what each version brought, in `plancia show` and on the item page (D23)

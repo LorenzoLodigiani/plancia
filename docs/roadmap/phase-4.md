@@ -13,4 +13,4 @@
 
 ## Status
 
-- Not started.
+- The history of an item (4.7, D23) is done: versions from `supersedes`, never written by hand. The rest waits for editing (phase 3).

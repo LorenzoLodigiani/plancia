@@ -9,3 +9,4 @@ export * from "./conventions.ts";
 export * from "./messages.ts";
 export { summarize, MAX_ENTRIES, type Summary, type SummaryEntry } from "./summary.ts";
 export { matches } from "./query.ts";
+export { history, type Version } from "./history.ts";
