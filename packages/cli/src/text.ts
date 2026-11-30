@@ -66,6 +66,33 @@ const en = {
   unknownCommand: (c: string) => `unknown command: ${c}`,
   usage: "usage",
   archiveTitle: (label: string) => `${label} · archive`,
+  hook: {
+    rules: `Plancia's method in this repo (.plancia/schema.yaml says where each kind of item lives):
+- Ask the index before reading files: plancia show <ID>, radius <ID>, find <type>, today. Answers come with file and line.
+- When something changes, update everything that depends on it in the same turn: the post-edit hook lists who cites what you touched. Done items move to their archive by themselves.
+- The repo is the truth: project state, plans and rules go in its files, not in your memory.
+- Before a push, plancia check must report no problems: the pre-push hook stops a push that has them.`,
+    brief: "Where this repo stands:",
+    behind: (b: string, n: number) => `${b}: ${n} ${n === 1 ? "commit" : "commits"} on the remote to pull (as of the last fetch)`,
+    ahead: (b: string, n: number) => `${b}: ${n} ${n === 1 ? "commit" : "commits"} not pushed yet`,
+    uncommitted: (n: number) => `${n} ${n === 1 ? "file" : "files"} with uncommitted changes`,
+    missingLog: (day: string, path: string) => `No log for ${day}, a day with commits: write ${path} from the commits with /log`,
+    overdue: (list: string) => `Overdue: ${list}`,
+    outsideArchive: (n: number) => `${n === 1 ? "1 done item" : `${n} done items`} still outside the archive: plancia archive --write`,
+    inbox: (n: number) => `${n === 1 ? "1 note" : `${n} notes`} left for you in .plancia/inbox/: plancia today`,
+    unlogged: (when: string, what: string) => `Work without a log from the session of ${when}: ${what}. Rebuild it with /log`,
+    closedIds: (ids: string) => `closed ${ids}`,
+    files: (n: number, list: string) => `${n} ${n === 1 ? "file" : "files"} (${list})`,
+    more: (k: number) => `and ${k} more`,
+    archivedNow: (list: string) => `Moved to the archive: ${list}.`,
+    pushStopped: "Push stopped by Plancia: plancia check finds problems in the repo (in the working folder, uncommitted files included).",
+    pushFix: "Fix them, commit and push again. Only if the person explicitly asks to publish anyway: PLANCIA_PUSH_UNCHECKED=1 before git push.",
+    askLog: (what: string, already: string | null) =>
+      `Plancia: this session has work that is not in the log yet (${what}). Before you finish, write the entry with the log skill, checks included.` +
+      (already ? ` You already wrote an entry at ${already}: add the new points to it instead of opening another.` : "") +
+      " If the work does not deserve an entry (trials, undone edits, temporary files), write nothing. Then end with one line about the log; if your previous answer ended with questions or decisions for the person, repeat them briefly, since they are the last thing they read.",
+    editedFiles: (list: string) => `files edited: ${list}`,
+  },
   nothingToArchive: "Nothing to archive: no done item outside its archive.",
   toArchive: (n: string) => `To archive (${n}):`,
   archived: (n: string) => `Archived (${n}):`,
@@ -82,6 +109,7 @@ const en = {
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
   plancia read                                 the index as JSON, for other tools
+  plancia hook <session-start | post-edit | pre-push | stop>   the Claude Code hooks of the plugin (event on stdin)
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
 Language: PLANCIA_LANG=en|it, otherwise the language of the system.`,
@@ -153,6 +181,33 @@ const it: Text = {
   unknownCommand: (c) => `comando sconosciuto: ${c}`,
   usage: "uso",
   archiveTitle: (label) => `${label} · archivio`,
+  hook: {
+    rules: `Il metodo di Plancia in questo repo (.plancia/schema.yaml dice dove sta ogni tipo di elemento):
+- Chiedi all'indice prima di leggere i file: plancia show <ID>, radius <ID>, find <tipo>, today. Le risposte hanno file e riga.
+- Quando qualcosa cambia, aggiorna nello stesso turno tutto quello che ne dipende: l'hook dopo ogni modifica elenca chi cita quello che hai toccato. Le voci fatte vanno nell'archivio da sole.
+- Il repo è la verità: stato del progetto, piani e regole stanno nei suoi file, non nella tua memoria.
+- Prima di un push, plancia check non deve trovare problemi: l'hook prima del push ferma un push che ne ha.`,
+    brief: "A che punto è questo repo:",
+    behind: (b, n) => `${b}: ${n} commit sul remoto da prendere (all'ultimo fetch)`,
+    ahead: (b, n) => `${b}: ${n} commit non ancora inviati`,
+    uncommitted: (n) => `${n} file con modifiche non committate`,
+    missingLog: (day, path) => `Manca il log del ${day}, giorno con commit: scrivi ${path} dai commit con /log`,
+    overdue: (list) => `Scadute: ${list}`,
+    outsideArchive: (n) => `${n === 1 ? "1 voce fatta" : `${n} voci fatte`} ancora fuori dall'archivio: plancia archive --write`,
+    inbox: (n) => `${n === 1 ? "1 nota lasciata" : `${n} note lasciate`} per te in .plancia/inbox/: plancia today`,
+    unlogged: (when, what) => `Lavoro senza log dalla sessione del ${when}: ${what}. Ricostruiscilo con /log`,
+    closedIds: (ids) => `chiuse ${ids}`,
+    files: (n, list) => `${n} file (${list})`,
+    more: (k) => `e altri ${k}`,
+    archivedNow: (list) => `Spostate nell'archivio: ${list}.`,
+    pushStopped: "Push fermato da Plancia: plancia check trova problemi nel repo (nella cartella di lavoro, compresi i file non committati).",
+    pushFix: "Correggili, fai commit e rifai il push. Solo se la persona chiede esplicitamente di pubblicare lo stesso: PLANCIA_PUSH_UNCHECKED=1 davanti a git push.",
+    askLog: (what, already) =>
+      `Plancia: in questa sessione c'è lavoro non ancora nel log (${what}). Prima di chiudere scrivi la voce con la skill log, controlli compresi.` +
+      (already ? ` Hai già scritto una voce alle ${already}: aggiungi i punti nuovi a quella invece di aprirne un'altra.` : "") +
+      " Se il lavoro non merita una voce (prove, modifiche annullate, file temporanei), non scrivere niente. Poi chiudi con una riga sul log; se la risposta di prima finiva con domande o decisioni per la persona, ripetile in breve, perché sono l'ultima cosa che legge.",
+    editedFiles: (list) => `file modificati: ${list}`,
+  },
   nothingToArchive: "Niente da archiviare: nessun elemento fatto fuori dal suo archivio.",
   toArchive: (n) => `Da archiviare (${n}):`,
   archived: (n) => `Archiviati (${n}):`,
@@ -169,6 +224,7 @@ const it: Text = {
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
   plancia read                                 l'indice come JSON, per altri strumenti
+  plancia hook <session-start | post-edit | pre-push | stop>   gli hook di Claude Code del plugin (evento su stdin)
 
 Opzioni: --root <cartella> (di default: il repo git in cui sei), --schema <file>.
 Lingua: PLANCIA_LANG=en|it, altrimenti la lingua del sistema.`,

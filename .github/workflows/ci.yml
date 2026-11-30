@@ -1,4 +1,4 @@
-# Types, tests, the web build, and the Action bundle in step with its source.
+# Types, tests, the web build, and the bundles of the Action and the plugin in step with their source.
 name: CI
 on:
   push:
@@ -26,6 +26,8 @@ jobs:
       - run: npm run build:action
       - run: git diff --exit-code -- actions/indicizza/dist
       - run: npm run build:cli
+      # The plugin ships the same bundle: it must be the one the source builds.
+      - run: git diff --exit-code -- plugin/bin
       - run: npx next build
         working-directory: apps/web
         env:

@@ -20,10 +20,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, INDEX_FORMAT, isLang, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { buildIndex, dueOf, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
+import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { archiveText, check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
@@ -171,6 +172,195 @@ async function impactOf(root: string, file: string, schemaFile: string | undefin
   return impactText(rel, once ? onlyNew(root, rel, result) : result, 8, lang);
 }
 
+// ---------------------------------------------------------------- hooks of the plugin (D26)
+
+interface HookEvent {
+  session_id?: string;
+  cwd?: string;
+  stop_hook_active?: boolean;
+  tool_input?: { file_path?: string; notebook_path?: string; command?: string };
+}
+
+/** The repo a hook works on: the project folder of Claude Code, otherwise the event's folder. */
+function hookRoot(event: HookEvent): string | null {
+  for (const d of [process.env.CLAUDE_PROJECT_DIR, event.cwd, process.cwd()]) {
+    if (!d || !existsSync(d)) continue;
+    const r = git(d, "rev-parse", "--show-toplevel")?.trim();
+    if (r) return r;
+  }
+  return null;
+}
+
+function sessionsDir(root: string): string | null {
+  const dir = git(root, "rev-parse", "--absolute-git-dir")?.trim();
+  return dir ? path.join(dir, "plancia", "sessions") : null;
+}
+const sessionFile = (dir: string, id: string | undefined) => path.join(dir, `${(id || "no-id").replace(/[^A-Za-z0-9_-]/g, "_")}.json`);
+function readSession(file: string): Session | null {
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as Session;
+  } catch {
+    return null;
+  }
+}
+function writeSession(file: string, s: Session): void {
+  try {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(s));
+  } catch {
+    /* a read-only git folder: no log reminders, nothing worse */
+  }
+}
+const clock = (ms: number) => new Date(ms).toTimeString().slice(0, 5);
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const hookOut = (hookEventName: string, additionalContext: string) => console.log(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext } }));
+
+/** SessionStart: the method in four lines, then only what asks for an action (at most 8 lines). */
+async function hookSessionStart(event: HookEvent): Promise<number> {
+  const root = hookRoot(event);
+  if (!root) return 0;
+  const loaded = await load(root);
+  if (!loaded) return 0;
+  const { index, schema } = loaded;
+  const h = t.hook;
+  const lines: string[] = [];
+  const now = Date.now();
+  const today = localDay();
+
+  const branch = git(root, "branch", "--show-current")?.trim();
+  if (branch) {
+    const counts = git(root, "rev-list", "--left-right", "--count", `${branch}...origin/${branch}`)?.trim().split(/\s+/).map(Number);
+    if (counts && counts.length === 2) {
+      if (counts[1]! > 0) lines.push(h.behind(branch, counts[1]!));
+      if (counts[0]! > 0) lines.push(h.ahead(branch, counts[0]!));
+    }
+  }
+  const dirty = (git(root, "status", "--porcelain") ?? "").split("\n").filter(Boolean).length;
+  if (dirty) lines.push(h.uncommitted(dirty));
+  const days = (git(root, "log", "--since=30 days ago", "--format=%cd", "--date=format:%Y-%m-%d") ?? "").split("\n").filter((d) => d && d < today).sort();
+  const lastDay = days[days.length - 1];
+  if (lastDay) {
+    const logFile = logPath({ log: schema.log ?? "log/YYYY-MM-DD.md" }, lastDay);
+    if (logFile && !existsSync(path.join(root, logFile))) lines.push(h.missingLog(lastDay, logFile));
+  }
+  const overdue = index.items
+    .map((i) => ({ i, due: String(dueOf(i) ?? "") }))
+    .filter(({ i, due }) => due && /^\d{4}-\d{2}-\d{2}$/.test(due) && due < today && !isClosed(i) && !i.key.includes("@"))
+    .map(({ i, due }) => `${i.id ?? i.title} (${due})`);
+  if (overdue.length) lines.push(h.overdue(listShort(overdue, 4, h.more)));
+  const outside = index.diagnostics.filter((d) => d.code === "done-outside-archive").length;
+  if (outside) lines.push(h.outsideArchive(outside));
+  const notes = inbox(root).length;
+  if (notes) lines.push(h.inbox(notes));
+
+  // Work a previous session left without a log; then this session's snapshot.
+  const dir = sessionsDir(root);
+  if (dir) {
+    const closed = closedKeys(index);
+    const mine = sessionFile(dir, event.session_id);
+    if (existsSync(dir)) {
+      for (const f of readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => path.join(dir, f))) {
+        if (f === mine) continue;
+        const s = readSession(f);
+        if (!s) continue;
+        const last = Math.max(s.start, ...Object.values(s.edits));
+        if (now - last > LOG_RULES.keepDays * 86_400_000) {
+          writeSession(f, { ...s, reported: true });
+          continue;
+        }
+        if (s.reported) continue;
+        const p = pending(s, closed);
+        if (p.files.length || p.ids.length) {
+          const what = [...(p.ids.length ? [h.closedIds(p.ids.join(", "))] : []), ...(p.files.length ? [h.files(p.files.length, listShort(p.files, 3, h.more))] : [])];
+          const when = new Date(last);
+          lines.push(h.unlogged(`${localDay(when)} ${clock(last)}`, what.join("; ")));
+        }
+        writeSession(f, { ...s, reported: true });
+      }
+    }
+    if (!existsSync(mine)) writeSession(mine, newSession(now, closed));
+  }
+
+  hookOut("SessionStart", [h.rules, ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n"));
+  return 0;
+}
+
+/** PostToolUse on an edit: done items to their archive, the edit counted for the log, then the radius. */
+async function hookPostEdit(event: HookEvent): Promise<number> {
+  const file = event.tool_input?.file_path ?? event.tool_input?.notebook_path;
+  if (!file) return 0;
+  const abs = path.resolve(event.cwd ?? process.cwd(), file);
+  if (!existsSync(abs)) return 0;
+  const root = rootOf(path.dirname(abs));
+  const rel = path.relative(root, abs).split(path.sep).join("/");
+  if (rel.startsWith("..") || rel.startsWith(".git/")) return 0;
+  let loaded = await load(root);
+  if (!loaded) return 0;
+  const parts: string[] = [];
+
+  if (Object.values(loaded.schema.types).some((ty) => ty.archive)) {
+    const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
+    if (plan.moves.length) {
+      for (const e of plan.edits) {
+        mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
+        writeFileSync(path.join(root, e.path), e.after);
+      }
+      parts.push(archiveText(plan, loaded.schema, true, lang));
+      loaded = (await load(root)) ?? loaded;
+    }
+  }
+
+  const dir = sessionsDir(root);
+  if (dir) {
+    const f = sessionFile(dir, event.session_id);
+    const closed = closedKeys(loaded.index);
+    // Plugin installed in the middle of a session: the snapshot starts here.
+    const s = readSession(f) ?? newSession(Date.now(), closed);
+    writeSession(f, recordEdit(s, rel, Date.now(), isLog(loaded.schema, rel), closed));
+  }
+
+  if (loaded.index.documents.some((d) => d.path === rel)) {
+    const result = impact(loaded.index, loaded.schema, rel, git(root, "show", `HEAD:${rel}`));
+    const text = impactText(rel, onlyNew(root, rel, result), 8, lang);
+    if (text) parts.push(text);
+  }
+  if (parts.length) hookOut("PostToolUse", `${t.afterEdit}\n${parts.join("\n\n")}`);
+  return 0;
+}
+
+/** PreToolUse on Bash: a `git push` from a repo whose check finds problems is stopped (exit 2, reason on stderr). */
+async function hookPrePush(event: HookEvent): Promise<number> {
+  const folder = pushFolder(event.tool_input?.command ?? "", event.cwd ?? process.cwd(), process.env.HOME);
+  if (!folder || !existsSync(folder)) return 0;
+  const loaded = await load(rootOf(folder));
+  if (!loaded) return 0;
+  const r = check(loaded.index, { lang });
+  if (r.problems === 0) return 0;
+  console.error([t.hook.pushStopped, ...r.text.split("\n").slice(0, 10), t.hook.pushFix].join("\n"));
+  return 2;
+}
+
+/** Stop: when there is real work without a log entry, the answer does not end until the agent writes it. */
+async function hookStop(event: HookEvent): Promise<number> {
+  const root = hookRoot(event);
+  if (!root) return 0;
+  const dir = sessionsDir(root);
+  if (!dir) return 0;
+  const f = sessionFile(dir, event.session_id);
+  const s = readSession(f);
+  if (!s || !Object.keys(s.edits).length) return 0;
+  const loaded = await load(root);
+  if (!loaded) return 0;
+  const now = Date.now();
+  const due = needsLog(s, closedKeys(loaded.index), now, Boolean(event.stop_hook_active));
+  if (!due) return 0;
+  writeSession(f, { ...s, lastAsk: now });
+  const h = t.hook;
+  const what = [...(due.ids.length ? [h.closedIds(due.ids.join(", "))] : []), h.editedFiles(listShort(due.files, 4, h.more))].join("; ");
+  console.log(JSON.stringify({ decision: "block", reason: h.askLog(what, s.lastLog ? clock(s.lastLog) : null) }));
+  return 0;
+}
+
 async function main(): Promise<number> {
   const command = args.shift();
   const schemaOption = option("--schema");
@@ -185,13 +375,18 @@ async function main(): Promise<number> {
   // As a Claude Code hook: the event on stdin, the answer as JSON. Never an error: outside a repo
   // with a schema, or for a file the schema does not index, it says nothing.
   if (command === "hook") {
+    const which = args[0] ?? "post-edit";
+    let event: HookEvent;
     try {
-      const event = JSON.parse(readFileSync(0, "utf8")) as { tool_input?: { file_path?: string }; cwd?: string };
-      const file = event.tool_input?.file_path;
-      if (!file || !existsSync(file)) return 0;
-      const root = rootOf(path.dirname(file));
-      const text = await impactOf(root, file, undefined, true);
-      if (text) console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: `${t.afterEdit}\n${text}` } }));
+      event = JSON.parse(readFileSync(0, "utf8") || "{}") as HookEvent;
+    } catch {
+      return 0;
+    }
+    try {
+      if (which === "session-start") return await hookSessionStart(event);
+      if (which === "post-edit") return await hookPostEdit(event);
+      if (which === "pre-push") return await hookPrePush(event);
+      if (which === "stop") return await hookStop(event);
     } catch {
       /* a hook that breaks the session is worse than a hook that says nothing */
     }

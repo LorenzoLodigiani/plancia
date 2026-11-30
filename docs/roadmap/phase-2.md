@@ -13,16 +13,18 @@
 ### The public repo
 
 - 🟡 2.4 Documentation in English: `project-context.md` and the review are still in Italian
-- ⬜ 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14), the plugin's own rules replaced by `plancia archive` and the schema's keys (D25)
+- 🟡 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14), the plugin's own rules replaced by `plancia archive` and the schema's keys (D25)
 - ⬜ 2.7 Real projects and people out of code, documents and history; a new git history on the public account (B3)
 - ⬜ 2.8 A tagged release: `@plancia/cli` on npm with the `plancia` command, the plugin, a CHANGELOG
 - ⬜ 2.9 README: what it is in one line, the video, the quickstart with the prompt for the agent, the manual install, how it works, the benchmark numbers, the links to the docs; the Apache 2.0 licence and NOTICE (D13)
 - ⬜ 2.10 The benchmark on real repos, before and after adopting the method
 - 🟡 2.12 Screens, CLI and hook in English and Italian (D22): done and tried on the local preview; it reaches production with the push of `main`
-- ⬜ 2.17 Documentation for users: getting started, the schema reference, self-hosting (Supabase project, migrations, Vercel, environment, admin script) with a deploy button
+- ⬜ 2.17 Documentation for users: getting started, the schema reference, self-hosting (Supabase project, migrations, Vercel, environment, admin script) with a deploy button; who installs what: the agent side needs nothing, the GitHub App only the web app (created once by whoever hosts it, installed once per repo, nothing for the team)
 - ⬜ 2.18 Community files: CI on pull requests, issue and PR templates, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY
 - ⬜ 2.19 `/plugin install plancia`: the plugin listed with a Claude Code marketplace manifest (after 2.6)
 - ⬜ 2.20 A public read-only demo instance on the invented workspace of `examples/demo`
+
+- ⬜ 2.25 The linked projects move from `os-plugin` to the `plancia` plugin, with their schema declaring the conventions (D25, D26), each with its owner's ok (D11)
 
 ### Launch
 

@@ -102,7 +102,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `archive [--write] [--json]` | The done items that leave their file for the type's `archive`; `--write` moves them, `--json` for tools |
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
-| `hook post-edit` | `impact` as a Claude Code PostToolUse hook: the event on stdin, the answer as JSON |
+| `hook <event>` | The plugin's Claude Code hooks (below): the event on stdin, the answer as JSON |
 
 `impact` compares the file with its last commit: for every item whose status changed, or that disappeared, it lists who cites it outside the file; then the IDs the file cites that match no item, and the file's broken links and duplicate IDs. As a hook it says each thing once per file and state, and nothing when there is nothing to say or the repo has no schema.
 
@@ -113,6 +113,19 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 **Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.
 
 **One reader (D19).** Tools that apply a project's own conventions on top of Plancia, like the plugin's checks and its archive of done steps, read the repo through `plancia read`: one JSON with the schema, the files of every type, the items with their fields and the diagnostics. They never read the formats themselves.
+
+## The plugin
+
+`plugin/` is the Claude Code plugin (D26), listed by the marketplace manifest in `.claude-plugin/`. It needs only Node: `plugin/bin/plancia.mjs` is the CLI's bundle (`npm run build:cli` writes it, CI checks it is in step), and every hook is one of its commands, reading the same cached index:
+
+| Hook | Does |
+|---|---|
+| `session-start` | The method in four lines, then what asks for an action: commits to pull or push, uncommitted files, a missing log for the last day with commits, overdue items, done items outside their archive, notes in the inbox, work a previous session left without a log |
+| `post-edit` | Moves done items to their archive (D25), counts the edit for the log, then `impact` on the file |
+| `pre-push` | A `git push` (also after `cd` or with `git -C`) from a repo whose `check` finds problems is stopped; `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
+| `stop` | When the session closed items or edited enough files without a log entry, the answer does not end until the agent writes it (3 files, 45 minutes of work, 30 minutes of pause; never twice in a row) |
+
+What a session did is kept in `.git/plancia/sessions/`, never in the working tree. The skills (`today`, `log`, `close`, `check`, `setup`, `source`) and the agents (`critic`, `researcher`) are Markdown; `template/` is the repo a new project starts from.
 
 ## Linking a repo
 
