@@ -74,11 +74,8 @@ switch (command) {
     if (!name || !repo || !email) fail("usage: link <name> <owner/repo> <email> [branch]");
     const ws = (await findWorkspace(repo)) ?? (await createWorkspace(name, repo, branch));
     await grantAccess(email, ws);
-    const token = await createToken(ws, "link");
-    console.log(`\nSet the two secrets of ${repo} (the token is shown only now):`);
-    console.log(`  gh secret set PLANCIA_URL -R ${repo} --body "<address of this Plancia>"`);
-    console.log(`  gh secret set PLANCIA_TOKEN -R ${repo} --body "${token}"`);
-    console.log("Then push to the repo, or Run workflow on GitHub. The workspace must exist before the first run: it does now.");
+    console.log(`\nNow install the GitHub App on ${repo} and press "Index now" at <address of this Plancia>/setup/github.`);
+    console.log("From then on every push to the branch is indexed. A repo not on GitHub uses plancia publish with create-token.");
     break;
   }
   case "create-workspace": {
@@ -108,7 +105,7 @@ switch (command) {
     if (!repo) fail("usage: create-token <owner/repo> [name]");
     const ws = await workspace(repo);
     const token = await createToken(ws, name);
-    console.log(`Token for ${ws.name} (shown only now, put it in the repo's secrets as PLANCIA_TOKEN):\n${token}`);
+    console.log(`Token for ${ws.name}, for plancia publish from a repo not on GitHub (shown only now):\n${token}`);
     break;
   }
   case "revoke-token": {

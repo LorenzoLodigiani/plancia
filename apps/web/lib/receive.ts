@@ -66,7 +66,7 @@ export function checkIndex(ix: unknown): string | null {
   const i = ix as Record<string, unknown>;
   // An index without `format` comes from an indexer older than the field: same shape as format 1.
   if (i.format !== undefined && i.format !== INDEX_FORMAT) {
-    return `index format ${String(i.format)} not supported (this Plancia reads format ${INDEX_FORMAT}): the Action and the web app are out of step, update the older one`;
+    return `index format ${String(i.format)} not supported (this Plancia reads format ${INDEX_FORMAT}): the indexer and the web app are out of step, update the older one`;
   }
   for (const k of ["documents", "items", "relations"] as const) {
     if (!Array.isArray(i[k])) return `index without ${k}`;

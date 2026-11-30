@@ -1,7 +1,5 @@
 node_modules
 dist
-# The Action's bundle is committed: GitHub runs it as it is.
-!actions/indicizza/dist
 *.tsbuildinfo
 .next
 next-env.d.ts

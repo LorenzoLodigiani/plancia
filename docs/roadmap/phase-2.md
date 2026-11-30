@@ -6,9 +6,6 @@
 
 ### Linking a repo (D24)
 
-- 🟡 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself (`/api/github`), and "Index now" does the first run; built and tested, live with B1
-- 🟡 2.15 The web app creates its own GitHub App from `/setup/github` (manifest flow), keys in `github_app`; built and tested, live after the push of `main` and the migration
-- ⬜ 2.16 The linked repos move from the Action to the App, their workflow and secrets removed with their owners' ok (D11); then the Action is retired, which closes D21
 
 ### The public repo
 
@@ -35,5 +32,5 @@
 ## Status
 
 - The method is in this repo: `plugin/` (Node only, hooks in the CLI, D26) and `template/` (English, the demo's layout, conventions declared in its schema, D25). The linked projects still run `os-plugin` until 2.25.
-- Linked repos are indexed by the Action at `@main`; D24 replaces it with the GitHub App (2.14–2.16), so the public release has no Action to tag.
+- Every linked repo is indexed by the GitHub App at each push (D24): no workflow, no secret, nothing of Plancia's in them but the schema. A repo not on GitHub will use `plancia publish` (1.13).
 - The landing promises what does not exist yet: `npx @plancia/cli init` (1.9), `/plugin install plancia` (2.19, needs the public account, B3), editing from the web (phase 3), the copy from Linear and Notion (2.21).

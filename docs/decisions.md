@@ -31,10 +31,10 @@
 | D18 | 2026-11-30 | The name stays Plancia; the npm packages are `@plancia/*`. The mark is the "window": a lowercase p whose bowl is the window of a ship's bridge, the sea in its lower half; monochrome, the four status colours stay in the interface | Chosen among four directions (rotta, scafo, finestra, telegrafo): the most legible at 16 px and the closest to the square geometry of the app |
 | D25 | 2026-11-30 | The conventions of the method are declared in the schema: `archive` per type (where done items move), `status_section` and `status_max_kb` (the Status of a file and its limit), `log` (where the daily log is). Core applies the archive and reports done items left outside it, so `check` fails until they move. The plugin keeps no rule of its own about the layout | Archive, log and checks must hold on any structure, not only the template's; one implementation (D4) |
 | D26 | 2026-11-30 | The plugin needs only Node: its hooks are commands of the CLI it ships (`plancia hook session-start`, `post-edit`, `pre-push`, `stop`), which read one cached index and apply core's rules; no Python. Plugin (`plugin/`) and template (`template/`) are in English and generic; the template follows the layout of `examples/demo` and declares the method's conventions in its schema (D25). The old `os-plugin` keeps serving the linked projects until they move (2.25) | One runtime and one reader for whoever installs it; the Python scripts were a second implementation of rules that core now has (D4) |
+| D21 | 2026-11-30 | The repos that carried the Plancia workflow without a workspace lose it, like every other repo: the GitHub App replaces the Action (D24), and a repo joins Plancia by installing the App | Their runs only skipped with a warning; the Action is retired |
 
 ## Decisions open
 
 | ID | Question | Options |
 |---|---|---|
 | D20 | Hosting plans when a company exists | Stay on the free plans · Vercel Pro and a paid database |
-| D21 | The repos that carry the Plancia workflow but have no workspace (their runs skip with a warning) | Link them with `admin link` · Remove the workflow |

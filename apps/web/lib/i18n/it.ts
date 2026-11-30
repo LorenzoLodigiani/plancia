@@ -352,7 +352,7 @@ export const it: Dict = {
     last: "Ultima indicizzazione",
     readIn: (ms) => `lettura in ${ms} ms`,
     commit: "commit",
-    never: "Mai indicizzato. Serve un push sul repo con il workflow di Plancia, oppure “Run workflow” su GitHub.",
+    never: "Mai indicizzato. Installa la GitHub App di Plancia sul repo, poi “Indicizza adesso” nella pagina della GitHub App; oppure fai un push sul repo.",
     toFix: "Da sistemare nel repo",
     toFixNote: "Quello che l'indicizzatore ha notato. Si corregge nei file; al prossimo push sparisce da qui.",
     noProblems: "Nessun problema.",

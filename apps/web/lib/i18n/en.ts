@@ -359,7 +359,7 @@ export const en = {
     last: "Last indexing run",
     readIn: (ms: string) => `read in ${ms} ms`,
     commit: "commit",
-    never: "Never indexed. It takes a push to the repo with the Plancia workflow, or “Run workflow” on GitHub.",
+    never: "Never indexed. Install the Plancia GitHub App on the repo, then “Index now” on the GitHub App page; or push to the repo.",
     toFix: "To fix in the repo",
     toFixNote: "What the indexer noticed. It is fixed in the files; at the next push it disappears from here.",
     noProblems: "No problems.",

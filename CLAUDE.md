@@ -6,13 +6,13 @@ Talk to the maintainers in Italian. Everything written in the repo (code, messag
 
 ## What it is
 
-An operating system for working together with an AI agent. A project's git repo is the memory, Claude Code works on it, and a web app shows everything to people: documents are read, work data (tasks, people, stages, deadlines) will be edited field by field. Three parts read the same repo with the same code: the indexing Action (to the web app), the `plancia` command (to the agent) and the hooks of the plugin.
+An operating system for working together with an AI agent. A project's git repo is the memory, Claude Code works on it, and a web app shows everything to people: documents are read, work data (tasks, people, stages, deadlines) will be edited field by field. Three parts read the same repo with the same code: the web app (which indexes every push through its GitHub App), the `plancia` command (to the agent) and the hooks of the plugin.
 
 ## Rules that do not change
 
 1. **The linked repo is the truth, the database is only an index** that can be rebuilt from scratch at any time (D1).
 2. **Agnostic.** Nothing of a real project in code, tests, examples or defaults. What is specific to a project lives in its `.plancia/schema.yaml`. Fixtures are invented and live in [examples/demo/](examples/demo/) (D3).
-3. **One implementation.** Reading the formats, indexing and editing live only in `packages/core`. Web app, Action and CLI import it; never a second version of a rule. `core` does not read the disk: it goes through a `Source` (D4).
+3. **One implementation.** Reading the formats, indexing and editing live only in `packages/core`. Web app and CLI import it; never a second version of a rule. `core` does not read the disk: it goes through a `Source` (D4).
 4. **Documents are read-only** from the interface; only structured fields are edited (D2).
 5. **Light for the agent:** compact answers, mechanical work in scripts.
 6. **A linked repo stays as it is:** only its schema and workflow are ours. Any other write there is declared and approved first (D11).
@@ -22,8 +22,7 @@ An operating system for working together with an AI agent. A project's git repo 
 ```
 packages/core/      reads schema and formats, builds the index
 packages/cli/       the `plancia` command for the agent (bundled in one file for the plugin)
-apps/web/           Next.js 16: sign-in, the screens, the API that receives the index, the admin script
-actions/indicizza/  the composite GitHub Action; `dist/index.mjs` is the bundle and is committed
+apps/web/           Next.js 16: sign-in, the screens, the GitHub App that indexes every push, the admin script
 plugin/             the Claude Code plugin (D26): skills, agents, hooks; `bin/plancia.mjs` is the CLI's bundle, committed
 template/           the repo a new project starts from, in English
 supabase/           config.toml and migrations/, the only source of the database schema
@@ -39,9 +38,8 @@ npm test                      # every package (the database runs on PGlite, no D
 npm run typecheck
 npm run plancia -- today      # this repo as Plancia reads it; also show <ID>, radius <ID>, find, check, map
 npm run inspect -- <folder> [--schema <file>] [--json <file>]   # the indexer on any folder, read-only
-npm run build:action          # after every change to core or to the Action: rebuild dist/index.mjs and commit it
 npm run build:cli             # packages/cli/dist/plancia.mjs and plugin/bin/plancia.mjs: after every change to core or to the CLI, commit the plugin's copy
-npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token, revoke-token, list, usage
+npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token (for plancia publish), revoke-token, list, usage
 ```
 
 Local preview, no network and no sign-in: `npm run inspect -- examples/demo --json /tmp/index.json`, then `cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev` and open `/w/preview`. Several files separated by commas become several projects.

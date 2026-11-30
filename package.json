@@ -4,14 +4,12 @@
   "type": "module",
   "workspaces": [
     "packages/*",
-    "apps/*",
-    "actions/*"
+    "apps/*"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "inspect": "npm run inspect -w @plancia/core --",
-    "build:action": "npm run build -w @plancia/action-index",
     "plancia": "npm run -s plancia -w @plancia/cli --",
     "build:cli": "npm run build -w @plancia/cli"
   },

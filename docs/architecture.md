@@ -60,13 +60,7 @@ Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`
 
 The same ID twice in the same type and file (a decision taken and then reopened): the row with the most recent date is current if all have one, otherwise the last; the others get the key `<type>:<id>@<path>#<line>` and a derived `supersedes`. Across files it stays ambiguous.
 
-Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links, tables, and the lines with code blocks emptied but line numbers kept), `formats.ts` (the four formats), `conventions.ts` (roles, status kinds, due dates; no Node imports, so client components can use it), `query.ts` (the `field~text` filter of views and of `plancia find`), `summary.ts`, `git.ts` (recent commits), `report.ts` (the text printed by `inspect` and by the Action).
-
-## The Action
-
-`actions/indicizza` is a composite Action. It downloads only `.plancia/`, translates the schema's `index` and `exclude` into a sparse checkout (whole history, no blobs), lists the files with `git ls-files` (so links to files it did not download are not broken), builds the index with core, adds the commits of the last 30 days and sends everything, gzip-compressed, to `POST <url>/api/index` with the workspace token. Problems become annotations on the commit. Without the secrets, or in a template repo, it skips with a notice instead of failing.
-
-`dist/index.mjs` is the esbuild bundle and is committed: GitHub runs it as it is, and CI fails when it is not the one the source builds. The folder keeps its Italian name, and linked repos call it at `@main`, until the first tagged release.
+Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links, tables, and the lines with code blocks emptied but line numbers kept), `formats.ts` (the four formats), `conventions.ts` (roles, status kinds, due dates; no Node imports, so client components can use it), `query.ts` (the `field~text` filter of views and of `plancia find`), `summary.ts`, `history.ts` (the versions of an item), `changelog.ts` (what closed and when, below), `git.ts` (recent commits, and the history of the item files for the changelog), `report.ts` (the text printed by `inspect` and by the Action).
 
 ## The database
 
@@ -85,7 +79,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 - `/w/[id]/` are the screens of a project: Today, Work (kanban, with the schema's kanban views as tabs), Roadmap (the `roadmap` view: phases, groups, the radius of a step), Decisions, Registries (one page per `registry` view), Documents (list and reader), Graph, Search, Index (the last run and what to fix), Item (`?k=<key>`, with its radius).
 - Pages read only through `dataSource()` (`lib/data.ts`), which has two implementations with the same shape: Supabase, and a JSON file written by `npm run inspect -- --json` (`PLANCIA_PREVIEW`, never active in production). Pure calculations are in `lib/view.ts`, `work.ts`, `today.ts`, `roadmap.ts`, `registry.ts`, `documents.ts`, `graph.ts`, `overview.ts`, each with its tests.
 - **Language** (D22): every text on screen is in `lib/i18n/en.ts` and `it.ts`, with the same keys (the type checks it, and a test). The language is the `plancia-lang` cookie (the EN/IT switch in the sidebar, the header and the sign-in page), otherwise the browser's `Accept-Language`, otherwise English. Server components call `getText()` (`lib/lang.ts`), client components `useText()`. Dates and numbers follow the language. Diagnostics carry their `params`, so `diagnosticText()` in core says them in either language; indexes built before keep their English text.
-- `POST /api/index` is `lib/receive.ts`: token, gzip, a check of the shape and of the format version, then `replace_index()`. The database is behind the `Store` interface, so the tests run it on PGlite.
+- `POST /api/index` is `lib/receive.ts`, for an index built elsewhere (`plancia publish`, 1.13): token, gzip, a check of the shape and of the format version, then `replace_index()`. The database is behind the `Store` interface, so the tests run it on PGlite.
 
 ## The CLI
 
@@ -100,11 +94,14 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `check [--file <path>] [--all]` | Problems and notes of the indexer; exit 1 when there are problems |
 | `read` | The index as JSON for other tools: schema, files per type, items with fields, diagnostics |
 | `archive [--write] [--json]` | The done items that leave their file for the type's `archive`; `--write` moves them, `--json` for tools |
+| `changelog [--since YYYY-MM-DD] [--json \| --md]` | The tasks closed and the decisions taken, by date (D27); `--md` for a CHANGELOG, `--json` for the site |
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `hook <event>` | The plugin's Claude Code hooks (below): the event on stdin, the answer as JSON |
 
 `impact` compares the file with its last commit: for every item whose status changed, or that disappeared, it lists who cites it outside the file; then the IDs the file cites that match no item, and the file's broken links and duplicate IDs. As a hook it says each thing once per file and state, and nothing when there is nothing to say or the repo has no schema.
+
+**Changelog** (D27). Nobody writes it: `fileHistory` (core's `git.ts`) gives every commit of the branch that touched the files of the task and decision types, oldest first, with those files as the commit left them (one `git log`, one `git cat-file --batch`; merges count once, `--first-parent`). `closings` reads each version with the type's own format and notes the commit where an item enters the done ones: moving to the archive does not change it, reopening and closing again takes the later date. A decision keeps the date written on its row. An item that first appears already done, in a file the commit creates, gets no date: it was closed where the schema did not read (a restructured roadmap, an older format, a shallow clone). On this repo the whole history takes about a second.
 
 **Cache.** The index of a state is built once: the key is the list of files with their size and time, the schema, the build of the command and the day. It is kept in `.git/plancia/index-cache` (never in the working tree), so the hooks that run after one edit share it: `read` on the largest linked repo goes from 0.85 to 0.23 seconds. `PLANCIA_NO_CACHE=1` turns it off.
 
@@ -142,4 +139,4 @@ The way a GitHub repo is linked (D24). An administrator creates the instance's A
 3. Install the GitHub App on the repo (from `/setup/github`), then "Index now". Every push to the workspace's branch is indexed from then on. Nothing is added to the repo.
 4. To unlink: uninstall the App from the repo, delete the workspace.
 
-Until the linked repos move to the App (2.16), the Action still works: `link` prints the two secrets (`PLANCIA_URL`, `PLANCIA_TOKEN`) and [actions/indicizza/workflow-example.yml](../actions/indicizza/workflow-example.yml) goes in `.github/workflows/`.
+A repo not on GitHub will send its index with `plancia publish` (1.13) to `POST /api/index`, with a token from `create-token`.
