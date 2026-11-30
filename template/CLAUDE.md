@@ -23,7 +23,7 @@ Every fact has one home, written in full there; other files link to it with half
 
 - Task: `- [ ] **T1 · Title** — owner: Name · due: YYYY-MM-DD` with `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done. Sub-items indented by two spaces.
 - Step: `- ⬜ 0.1 Title — owner: Name · due: YYYY-MM-DD` with ⬜ to do, 🟡 in progress, ✅ done, ⛔ blocked; owner and due are optional.
-- Decisions and blockers: tables under the headings "Decisions taken", "Decisions open" and "Needs you", the ID in the first column.
+- Decisions and blockers: tables under the headings "Decisions taken", "Decisions open" and "Needs you", the ID in the first column. A decision that changes is never rewritten: add a new row with the same ID and today's date, and leave the old one; Plancia shows the versions as the decision's history. Rewrite a row only to fix a typo.
 - People: one row per person, with a `Stage` column.
 - Sources: one file per card, `sources/S<n>-short-name.md`, with the front matter of [sources/README.md](sources/README.md).
 

@@ -29,7 +29,7 @@ Usually the user does not start it: the plugin's `Stop` hook asks for it when th
    - `plancia archive` shows nothing left to move; if it does, `plancia archive --write` moves the done items into the archive the schema declares (the post-edit hook usually did it already);
    - the Status section of the file the item came from (the schema's `status_section`) is **rewritten, not lengthened**: where we stand, what blocks, what comes next. The story goes in the log and in the commit;
    - the row of the phase in the roadmap index, and the panel's "Where we stand" if the state changed; "Needs you" if something now waits for a person, or no longer does;
-   - a decision taken has its row, with the next free ID;
+   - a decision taken has its row, with the next free ID; a decision that changed has a new row with the same ID and today's date, and the old row is still there (if it was rewritten, put the old one back and add the new one): Plancia builds the decision's history from those rows;
    - the rules of the project that say "after every item closed" (in `CLAUDE.md`);
    - `plancia check` reports no problems. Fix what this session caused.
 
