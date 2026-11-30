@@ -44,6 +44,8 @@
 - ✅ 1.4 Conformance test between core and the plugin's Python reader, on the demo and on real repos (removed with 1.6: there is one reader)
 - ✅ 1.5 Radius hook after every edit, in the plugin (B2 merged on 2026-11-30)
 - ✅ 1.6 The plugin's checks on the CLI (`plancia read`) instead of its Python reader; lines out of format and missing tables are diagnostics of core (D19)
+- ✅ 1.11 The archive of done items as a rule of core: `archive`, `status_section` and `log` declared in the schema, `plancia archive`, and the `done-outside-archive` and `status-section-long` notes (D25)
+- ✅ 1.14 The index of a repo state built once and cached in `.git/plancia/`: the hooks after an edit share it (0.85 to 0.23 seconds per call on the largest linked repo)
 
 ## Phase 2 · Open source release
 
