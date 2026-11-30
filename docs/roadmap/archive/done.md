@@ -51,6 +51,7 @@
 - ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
 - ✅ 2.3 Version of the index format, checked by the API
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
+- ✅ 2.11 The name stays Plancia, `@plancia/*` on npm; the logo changes (D18)
 
 ## Phase 4 · Dashboard and integrations
 

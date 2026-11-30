@@ -10,7 +10,6 @@
 - ⬜ 2.8 A tagged release, and the Action at `actions/index@v1` instead of `actions/indicizza@main`
 - ⬜ 2.9 Apache 2.0 licence file (D13) and a README with the numbers of the benchmark
 - ⬜ 2.10 The benchmark on real repos, before and after adopting the method
-- ⬜ 2.11 The final name (D18)
 - 🟡 2.12 Screens, CLI and hook in English and Italian (D22): done and tried on the local preview; it reaches production with the push of `main`
 - 🟡 2.13 Landing page of the release: a draft in English and Italian, light and dark, with `setup.md` and `llms.txt` for agents, exists as an artifact; it moves into this repo with the release
 
