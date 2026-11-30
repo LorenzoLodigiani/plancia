@@ -9,6 +9,7 @@
  *   plancia check [--file <path>] [--all]          what the indexer finds to fix; exit 1 when there are problems
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
+ *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
  *
@@ -19,10 +20,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, isLang, parseSchema, pickLang, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { buildIndex, isLang, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
-import { check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
+import { archiveText, check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
 
@@ -236,6 +237,20 @@ async function main(): Promise<number> {
     case "read":
       console.log(readJson(index, loaded.schema, lang));
       return 0;
+    case "archive": {
+      const write = flag("--write");
+      const json = flag("--json");
+      const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
+      if (write) {
+        for (const e of plan.edits) {
+          mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
+          writeFileSync(path.join(root, e.path), e.after);
+        }
+      }
+      const files = plan.edits.map((e) => e.path);
+      console.log(json ? JSON.stringify({ written: write, moves: plan.moves, emptied: plan.emptied, files }) : archiveText(plan, loaded.schema, write, lang));
+      return 0;
+    }
     default:
       console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
       return 2;

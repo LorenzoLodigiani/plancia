@@ -28,7 +28,9 @@ describe("roadmap", () => {
   it("makes one phase per file, with the file's groups and sub-items under their entry", () => {
     const [one, two] = phases();
     expect(one!.path).toBe("product/phase-1.md");
-    expect(one!.groups.map((g) => g.section)).toEqual(["Steps"]);
+    // 1.0 is in the archive (product/done.md), under the title of phase 1: it stays in its phase.
+    expect(one!.groups.map((g) => g.section)).toEqual(["Steps", "Done (archived)"]);
+    expect(one!.groups[1]!.entries.map((e) => e.item.id)).toEqual(["1.0"]);
     const entry12 = one!.groups[0]!.entries.find((v) => v.item.id === "1.2")!;
     expect(entry12.children.map((f) => [f.item.title, f.level])).toEqual([["Shared calendar", 1], ["Contact form", 1]]);
     expect(one!.groups[0]!.entries).toHaveLength(4); // sub-items are not entries of their own

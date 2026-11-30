@@ -1,3 +1,4 @@
+import picomatch from "picomatch";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { ROLES } from "./conventions.ts";
@@ -47,6 +48,18 @@ const TypeSchema = z
      * By default the type name, if it is one of these ("house-task" with `role: task` counts as a task).
      */
     role: z.enum(ROLES).optional(),
+    /**
+     * `lines`: the file where the done items go, each under a heading equal to the title of the file it
+     * left (`plancia archive`). It is read as a source of the type even when `source` does not list it.
+     */
+    archive: z.string().min(1).optional(),
+    /**
+     * The heading of the section that says where a file of this type stands ("Status"): it is rewritten,
+     * not lengthened. Several names are accepted (`[Status, Stato]`).
+     */
+    status_section: globs.optional(),
+    /** The size beyond which that section is reported as too long, in KB. Not checked when absent. */
+    status_max_kb: z.number().positive().optional(),
   })
   .strict();
 
@@ -90,6 +103,8 @@ export const PlanciaSchema = z
       .strict()
       .optional(),
     views: z.array(ViewSchema).default([]),
+    /** Where the log of a day goes, with `YYYY`, `MM` and `DD` for the date: `log/YYYY-MM-DD.md`. */
+    log: z.string().min(1).optional(),
   })
   .strict();
 
@@ -104,8 +119,8 @@ export class SchemaError extends Error {
 
 // ---------------------------------------------------------------- Italian keys (schemas written before 0.1)
 
-const TOP: Record<string, string> = { progetto: "project", categoria: "category", indicizza: "index", escludi: "exclude", aree: "areas", tipi: "types", id_citabili: "citable_ids", viste: "views" };
-const TYPE: Record<string, string> = { fonte: "source", formato: "format", etichetta: "label", plurale: "plural", modello: "pattern", stati: "statuses", campi: "fields", sezioni: "sections", titolo: "title_column", tabelle: "tables", stato_da: "status_from", registro: "registry", ruolo: "role" };
+const TOP: Record<string, string> = { diario: "log", progetto: "project", categoria: "category", indicizza: "index", escludi: "exclude", aree: "areas", tipi: "types", id_citabili: "citable_ids", viste: "views" };
+const TYPE: Record<string, string> = { fonte: "source", formato: "format", etichetta: "label", plurale: "plural", modello: "pattern", stati: "statuses", campi: "fields", sezioni: "sections", titolo: "title_column", tabelle: "tables", stato_da: "status_from", registro: "registry", ruolo: "role", archivio: "archive", sezione_stato: "status_section", stato_max_kb: "status_max_kb" };
 const VIEW: Record<string, string> = { nome: "name", tipo: "type", di: "of", dove: "where", colonne: "columns", campi: "fields", filtri: "filters" };
 const VALUES: Record<string, string> = { righe: "lines", tabella: "table", documento: "document", registro: "registry", decisione: "decision", bloccante: "blocker" };
 
@@ -158,6 +173,15 @@ export function parseSchema(text: string): Schema {
     check(`types.${name}.pattern`, type.pattern);
     check(`types.${name}.id`, type.id);
     if (type.format === "lines" && !type.pattern) problems.push(`types.${name}: the lines format needs a pattern`);
+    if (type.archive !== undefined) {
+      if (type.format !== "lines") problems.push(`types.${name}.archive: only the lines format has an archive`);
+      if (/[*?[\]{}]/.test(type.archive)) problems.push(`types.${name}.archive: one file, not a glob`);
+      // The archive is a source of the type: the items in it keep being read (and keep their phase, see `home`).
+      else if (!type.source.some((g) => picomatch(g, { dot: true })(type.archive!))) type.source.push(type.archive);
+    }
+  }
+  if (schema.log !== undefined && !["YYYY", "MM", "DD"].every((k) => schema.log!.includes(k))) {
+    problems.push("log: the path needs YYYY, MM and DD for the date (log/YYYY-MM-DD.md)");
   }
   if (problems.length) throw new SchemaError(problems);
   return schema;
@@ -170,4 +194,26 @@ export function compile(re: string, flags = ""): RegExp {
   } catch {
     return new RegExp(re, flags);
   }
+}
+
+// ---------------------------------------------------------------- log
+
+const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** The path of the log of a day (`2026-11-30`), or null when the schema declares no log. */
+export function logPath(schema: Pick<Schema, "log">, date: string): string | null {
+  const m = DATE_RE.exec(date);
+  if (!schema.log || !m) return null;
+  return schema.log.replace(/YYYY/g, m[1]!).replace(/MM/g, m[2]!).replace(/DD/g, m[3]!);
+}
+
+/** The day a path is the log of (`2026-11-30`), or null when it is not a log of the schema. */
+export function logDate(schema: Pick<Schema, "log">, path: string): string | null {
+  if (!schema.log) return null;
+  const re = schema.log
+    .split(/(YYYY|MM|DD)/)
+    .map((part) => (part === "YYYY" ? "(?<y>\\d{4})" : part === "MM" ? "(?<m>\\d{2})" : part === "DD" ? "(?<d>\\d{2})" : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    .join("");
+  const g = new RegExp(`^${re}$`).exec(path)?.groups;
+  return g ? `${g.y}-${g.m}-${g.d}` : null;
 }

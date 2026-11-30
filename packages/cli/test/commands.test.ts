@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildIndex, parseSchema, pruner, type Index, type Schema } from "@plancia/core";
+import { buildIndex, parseSchema, planArchive, pruner, type Index, type Schema } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
-import { check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
+import { archiveText, check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const NOW = new Date("2026-11-27T10:00:00Z");
@@ -104,8 +104,8 @@ describe("find", () => {
 describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
-    expect(r.problems).toBe(3);
-    expect(r.text.split("\n")[0]).toBe("3 problems, 5 notes · 33 items, 15 documents");
+    expect(r.problems).toBe(4);
+    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 34 items, 16 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });
@@ -113,7 +113,7 @@ describe("check", () => {
 describe("map", () => {
   it("gives the cost of the repo by area and of its heaviest documents", () => {
     const text = map(ix);
-    expect(text).toMatch(/^Aurora Bike Workshop: 15 documents/);
+    expect(text).toMatch(/^Aurora Bike Workshop: 16 documents/);
     expect(text).toMatch(/work\s+3 docs/);
   });
 });
@@ -160,7 +160,7 @@ describe("read", () => {
     };
     expect(r.schema.types.task!.format).toBe("lines");
     expect(r.files.source).toEqual(["sources/S1-bike-shop-market-2025.md", "sources/S2-regional-cycling-survey-2026.md"]);
-    expect(r.items).toHaveLength(33);
+    expect(r.items).toHaveLength(34);
     expect(r.items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", kind: "inProgress", path: "work/todo.md", line: 7, fields: { owner: "Marta" } });
     expect(r.items.find((o) => o.id === "S1")).toMatchObject({ superseded: true, kind: "done" });
     expect(r.items.find((o) => o.title.startsWith("Giulia Bianchi"))!.elsewhere).toMatchObject([{ path: "contacts/sponsors.md" }]);
@@ -178,5 +178,22 @@ describe("in Italian (D22)", () => {
     expect(ids(it_)).toEqual(ids(en));
     expect(radius(ix, "Z99", 30, "it")).toBe("Z99: nessun elemento, documento o ID citato con questo nome");
     expect(check(ix, { lang: "it" }).text).toMatch(/^\d+ problem[ai], \d+ not[ae]/);
+  });
+});
+
+describe("archive", () => {
+  it("says which done steps leave their phase for the archive, and that --write moves them", async () => {
+    const plan = await planArchive(localSource(DEMO, pruner(schema)), schema);
+    expect(plan.moves.map((m) => [m.id, m.from, m.to, m.section])).toEqual([["1.1", "product/phase-1.md", "product/done.md", "Phase 1 · Website and bookings"]]);
+    expect(archiveText(plan, schema, false).split("\n")).toEqual([
+      "To archive (1 item):",
+      "  1.1    Page with opening hours (T4)  product/phase-1.md:5 → product/done.md",
+      "plancia archive --write moves them.",
+    ]);
+    expect(archiveText({ moves: [], emptied: [], edits: [] }, schema, false, "it")).toBe("Niente da archiviare: nessun elemento fatto fuori dal suo archivio.");
+    const emptied = archiveText({ ...plan, emptied: [{ type: "product-step", path: "product/phase-1.md" }] }, schema, true);
+    expect(emptied).toContain('product/phase-1.md has nothing open left: rewrite its "Status" section and its row in the index.');
+    // The indexer reports the same step, so `check` fails until it is moved.
+    expect(ix.diagnostics.find((d) => d.code === "done-outside-archive")).toMatchObject({ path: "product/phase-1.md", line: 5 });
   });
 });

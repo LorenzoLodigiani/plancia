@@ -10,8 +10,12 @@ areas:
   bench: "bench/**"
 types:
   step:
-    # The steps of the roadmap. Done steps move to the archive, under the title of their phase.
-    source: [docs/roadmap/phase-*.md, docs/roadmap/archive/done.md]
+    # The steps of the roadmap. Done steps move to the archive, under the title of their phase
+    # (`plancia archive --write`); the indexer reports those still in a phase.
+    source: docs/roadmap/phase-*.md
+    archive: docs/roadmap/archive/done.md
+    status_section: Status
+    status_max_kb: 1.5
     format: lines
     role: task
     label: Step
@@ -31,6 +35,7 @@ types:
   log:
     source: "log/*.md"
     format: document
+log: log/YYYY-MM-DD.md
 citable_ids: '\b([DB]\d{1,2})\b'
 views:
   - { name: Work, type: kanban, of: step, columns: status }

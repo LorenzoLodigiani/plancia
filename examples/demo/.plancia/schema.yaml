@@ -31,6 +31,12 @@ types:
     label: Product step
     pattern: '^\s*- (?<status>⬜|🟡|✅|⛔) (?:(?<id>\d+\.\d+) )?(?<title>.+)'
     statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
+    # Done steps leave their phase for this file, under the title of the phase (plancia archive --write).
+    # 1.1 is still in phase 1: the indexer reports it (done-outside-archive).
+    archive: product/done.md
+    # Where a phase says how it stands: rewritten, not lengthened.
+    status_section: Status
+    status_max_kb: 1.5
   decision:
     source: ["work/decisions.md", "product/decisions.md"]
     format: table
@@ -67,6 +73,8 @@ types:
     format: file-per-record
     label: Source
     plural: Sources
+# The log of a day: where the agent writes what was done.
+log: log/YYYY-MM-DD.md
 citable_ids: '\b([TDPS]\d{1,2})\b'
 # The project's own status names: a customer at the "quote" stage counts as in progress, a signed one as done.
 status_words: { in_progress: [quote], done: [signed, read, superseded] }

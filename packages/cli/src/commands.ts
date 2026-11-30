@@ -12,6 +12,7 @@ import {
   roleOf,
   diagnosticText,
   history,
+  type ArchivePlan,
   type Commit,
   type Diagnostic,
   type Index,
@@ -394,4 +395,17 @@ export function readJson(ix: Index, schema: Schema, lang?: Lang): string {
     })),
     diagnostics: ix.diagnostics.map((d) => ({ level: d.level, code: d.code, message: diagnosticText(d, lang ?? "en"), path: d.path ?? null, line: d.line ?? null })),
   });
+}
+
+// ---------------------------------------------------------------- archive
+
+/** What `plancia archive` moves (or moved, with `--write`), and the files left with nothing open. */
+export function archiveText(plan: ArchivePlan, schema: Schema, written: boolean, lang?: Lang): string {
+  const t = textOf(lang);
+  if (plan.moves.length === 0) return t.nothingToArchive;
+  const out = [written ? t.archived(count(t, plan.moves.length, "item")) : t.toArchive(count(t, plan.moves.length, "item"))];
+  for (const m of plan.moves) out.push(`  ${(m.id ?? "·").padEnd(6)} ${cut(plain(m.title), 60)}  ${m.from}:${m.line} → ${m.to}`);
+  for (const e of plan.emptied) out.push(t.emptied(e.path, schema.types[e.type]?.status_section?.[0]));
+  if (!written) out.push(t.writeHint);
+  return out.join("\n");
 }

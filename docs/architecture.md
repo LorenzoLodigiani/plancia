@@ -24,6 +24,7 @@ Everything specific to a project is in its `.plancia/schema.yaml`, validated by 
 | `citable_ids` | The regular expression of the IDs that count as a citation when written in the text |
 | `status_words` | The project's own status names: which count as `done`, `in_progress`, `blocked`, `open` |
 | `views` | Screens declared by the project: `kanban`, `roadmap`, `registry` |
+| `log` | Where the log of a day goes, with `YYYY`, `MM`, `DD` for the date (`log/YYYY-MM-DD.md`); `logPath()` and `logDate()` in core |
 
 Four formats:
 
@@ -36,7 +37,12 @@ Four formats:
 
 A type can also declare: `label` and `plural` (its name on screen), `statuses` (from the raw value, like `~`, to the name), `role` (`task`, `decision` or `blocker`: what the screens treat it as, whatever it is called), `registry: true` (people, companies: the ID comes from the title when missing, rows with the same ID in different files are one item, and the title is cited by name in the text).
 
-Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`…) are accepted as they are.
+**Conventions a type can declare**, so that the method's rules hold on any layout, not only the template's:
+
+- `archive` (`lines`): one file where done items go, each with its sub-items, under a heading equal to the title of the file it left (without a trailing status like `— 🟡`). The archive is read as a source of the type even when `source` does not list it, and `home` keeps every archived item in its phase. A done item still outside it is the warning `done-outside-archive`. `plancia archive` shows what would move, `--write` moves it (`planArchive()` in `packages/core/src/archive.ts`: free text of a section first, then items in ID order, a new section in the order of the files, relative links rewritten for the new folder).
+- `status_section`: the heading (or headings) of the section that says where a file of the type stands; `status_max_kb` the size beyond which it is reported (`status-section-long`): it is rewritten, not lengthened.
+
+Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`, `archivio`, `sezione_stato`, `diario`…) are accepted as they are.
 
 ## The index
 
@@ -48,7 +54,7 @@ Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`
   - `home`: the file the item belongs to when it sits elsewhere. A done step moved to an archive, under a heading equal to the title of its phase file, stays in that phase;
   - `elsewhere`: for a registry item, its rows in the other files.
 - **Relations**, never written by hand: `link` (a Markdown link), `cites` (an ID or a registry name in the text; from the innermost item that contains the line, otherwise from the document), `field` (a front-matter field that points to an item), `contains` (document → item, item → sub-item), `supersedes` (declared in a field, or derived when an ID is repeated). An ID that matches no item, or more than one, becomes `id:<ID>` with `resolved: false`.
-- **Diagnostics**: `broken-link`, `ambiguous-id`, `duplicate-id`, `empty-source`, `source-not-indexed`, `invalid-yaml`, `line-out-of-format` (a line that looks like an item of a `lines` type but matches no pattern of its file), `table-not-found` (a `table` type whose files have no table under its headings) (problems); `superseded-id`, `item-without-id`, `registry-merged`, `unresolved-citation` (notes).
+- **Diagnostics**: `broken-link`, `ambiguous-id`, `duplicate-id`, `empty-source`, `source-not-indexed`, `invalid-yaml`, `line-out-of-format` (a line that looks like an item of a `lines` type but matches no pattern of its file), `table-not-found` (a `table` type whose files have no table under its headings), `done-outside-archive`, `status-section-long` (problems); `superseded-id`, `item-without-id`, `registry-merged`, `unresolved-citation` (notes).
 - **Summary**, for the overview of all projects: statuses by type, blockers, deadlines, open decisions.
 - `format`: the version of the index format (`INDEX_FORMAT`). The API refuses a version it does not know.
 
@@ -93,6 +99,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | A type as a table |
 | `check [--file <path>] [--all]` | Problems and notes of the indexer; exit 1 when there are problems |
 | `read` | The index as JSON for other tools: schema, files per type, items with fields, diagnostics |
+| `archive [--write] [--json]` | The done items that leave their file for the type's `archive`; `--write` moves them, `--json` for tools |
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `hook post-edit` | `impact` as a Claude Code PostToolUse hook: the event on stdin, the answer as JSON |
