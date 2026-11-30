@@ -99,6 +99,8 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 `impact` compares the file with its last commit: for every item whose status changed, or that disappeared, it lists who cites it outside the file; then the IDs the file cites that match no item, and the file's broken links and duplicate IDs. As a hook it says each thing once per file and state, and nothing when there is nothing to say or the repo has no schema.
 
+**Cache.** The index of a state is built once: the key is the list of files with their size and time, the schema, the build of the command and the day. It is kept in `.git/plancia/index-cache` (never in the working tree), so the hooks that run after one edit share it: `read` on the largest linked repo goes from 0.85 to 0.23 seconds. `PLANCIA_NO_CACHE=1` turns it off.
+
 **Language** (D22): the answers, the hook included, are in `PLANCIA_LANG` (`en` or `it`), otherwise in the language of the system (the locale, or on macOS the system setting), otherwise in English. Commands, options and IDs do not change.
 
 **Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.

@@ -16,12 +16,13 @@
  * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, isLang, parseSchema, pickLang, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { buildIndex, INDEX_FORMAT, isLang, parseSchema, pickLang, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
+import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
@@ -85,9 +86,29 @@ interface Loaded {
 async function load(root: string, schemaFile?: string): Promise<Loaded | null> {
   const file = schemaFile ?? path.join(root, ".plancia/schema.yaml");
   if (!existsSync(file)) return null;
-  const schema = parseSchema(await readFile(file, "utf8"));
-  const index = await buildIndex(localSource(root, pruner(schema)), schema);
+  const schemaText = await readFile(file, "utf8");
+  const schema = parseSchema(schemaText);
+  const source = localSource(root, pruner(schema));
+  const files = await source.list();
+  // The hooks call the command several times after one edit: the same state is built once (cache.ts).
+  const gitDir = process.env.PLANCIA_NO_CACHE ? null : git(root, "rev-parse", "--absolute-git-dir")?.trim();
+  const store = gitDir ? path.join(gitDir, "plancia", "index-cache") : null;
+  const key = store ? cacheKey({ root, files, schemaText, build: buildStamp(), day: new Date().toISOString().slice(0, 10) }) : "";
+  const cached = store ? readCached(store, key) : null;
+  if (cached) return { root, schema, index: cached };
+  const index = await buildIndex({ list: async () => files, read: source.read }, schema);
+  if (store) writeCached(store, key, index);
   return { root, schema, index };
+}
+
+/** What identifies this build of the command, so a new version never reads an index the old one built. */
+function buildStamp(): string {
+  try {
+    const s = statSync(process.argv[1] ?? "");
+    return `${INDEX_FORMAT}:${s.size}:${s.mtimeMs}`;
+  } catch {
+    return `${INDEX_FORMAT}:unknown`;
+  }
 }
 
 /** The notes left for the agent: every Markdown file in `.plancia/inbox/`, with its first line of text. */
