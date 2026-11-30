@@ -90,7 +90,9 @@ export type DiagnosticCode =
   | "invalid-yaml"
   | "item-without-id"
   | "registry-merged"
-  | "unresolved-citation";
+  | "unresolved-citation"
+  | "line-out-of-format"
+  | "table-not-found";
 
 export interface Diagnostic {
   level: "error" | "warning" | "info";

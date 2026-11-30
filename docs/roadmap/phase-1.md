@@ -4,8 +4,6 @@
 
 ## Steps
 
-- 🟡 1.5 Radius hook after every edit, in the plugin (written and tried on a copy of a real repo; waits for B2)
-- ⬜ 1.6 The plugin's checks on `plancia check`, in place of its Python reader (D19, B3)
 - ⬜ 1.7 Start-of-day brief from `plancia today`, with the tokens measured before and after
 - ⬜ 1.8 The overview of all projects for the agent: one call with a personal token
 - ⬜ 1.9 `plancia init`: read an existing repo and propose its schema
@@ -15,6 +13,5 @@
 
 ## Status
 
-- The CLI reads the working folder, uncommitted changes included, in about a second on the largest linked repo.
-- The two readers (core and the plugin's Python) give the same items on the demo and on five real repos: `packages/cli/test/conformance.test.ts` keeps it so.
-- Blocked on B2 and B3 for everything that changes the plugin.
+- One reader of the formats: the plugin's scripts read the repo through `plancia read` (D19), and its checks take lines out of format and missing tables from the indexer. A full round of hooks after an edit takes under 3 seconds on the largest linked repo.
+- The plugin's own conventions (archive of done steps, to-do, registries, sources) still live in its Python scripts, tied to the template's layout: 1.11 moves the archive into core, then the rest follows (see 2.6).

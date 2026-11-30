@@ -81,6 +81,14 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `${p.title}: one card for ${p.count} rows (${p.places})`,
     it: (p) => `${p.title}: una scheda per ${p.count} righe (${p.places})`,
   },
+  "line-out-of-format": {
+    en: (p) => `${p.count} ${n(p, "count") === 1 ? "line looks" : "lines look"} like ${p.type} but ${n(p, "count") === 1 ? "does" : "do"} not follow the schema's pattern, so the indexer does not see ${n(p, "count") === 1 ? "it" : "them"} (${n(p, "count") === 1 ? "line" : "lines"} ${p.lines})`,
+    it: (p) => `${p.count} ${n(p, "count") === 1 ? "riga sembra" : "righe sembrano"} ${p.type} ma non ${n(p, "count") === 1 ? "segue" : "seguono"} il modello dello schema, e l'indicizzatore non ${n(p, "count") === 1 ? "la vede" : "le vede"} (${n(p, "count") === 1 ? "riga" : "righe"} ${p.lines})`,
+  },
+  "table-not-found": {
+    en: (p) => `Type "${p.type}": no table${p.headings ? ` under ${p.headings}` : ""}${p.column ? ` with the column "${p.column}"` : ""} in ${p.files}, so its items are not read. A heading or a column has probably changed`,
+    it: (p) => `Tipo "${p.type}": nessuna tabella${p.headings ? ` sotto ${p.headings}` : ""}${p.column ? ` con la colonna "${p.column}"` : ""} in ${p.files}, e i suoi elementi non vengono letti. Probabilmente è cambiato un titolo o una colonna`,
+  },
 };
 
 /** A diagnostic with its text: what the indexer stores, in English, with the params to say it again in another language. */

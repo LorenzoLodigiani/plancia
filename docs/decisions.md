@@ -25,12 +25,12 @@
 | D17 | 2026-11-27 | Every claim about tokens rests on the numbers of the benchmark in `bench/` | The thesis must be defensible |
 | D22 | 2026-11-27 | What people read is in English or Italian: the web app, the `plancia` command and its hook. The web app remembers the choice per browser (cookie), with the browser's language as default; the CLI follows `PLANCIA_LANG` or the system's language; English when neither is Italian. Code, documents, the index and commands stay in English (D12) | The people who use it today work in Italian; the open source release needs English |
 | D23 | 2026-11-30 | An item's history is derived, never written: the versions linked by `supersedes`, which can be declared on the newer item (`supersedes`) or on the older one (`superseded_by`). Each version shows what it cites that the one before did not. Changes that overwrite a line (a status, a due date) stay in git and are not part of it | A timeline kept by hand would be one more file to keep true; the repo already keeps the old versions of what matters (reopened decisions, superseded sources) |
+| D18 | 2026-11-30 | The name stays Plancia; the npm packages are `@plancia/*` (`plancia` alone is taken). The logo changes: four coloured squares recall Microsoft | Lorenzo, on the draft of the landing page |
+| D19 | 2026-11-30 | The hooks may need Node. The plugin's scripts read the formats through the CLI (`plancia read`), never with a reader of their own; without Node the checks that need the items are skipped with a message | One reader of the formats (D4); Node is common where coding agents run |
 
 ## Decisions open
 
 | ID | Question | Options |
 |---|---|---|
-| D18 | The final name | `plancia` is taken on npm, `@plancia/*` is free · another name |
-| D19 | May the plugin's hooks need Node on the machine? | Yes: the hooks run on the CLI and the Python reader goes · No: Python stays and the conformance test keeps the two equal |
 | D20 | Hosting plans when a company exists | Stay on the free plans · Vercel Pro and a paid database |
 | D21 | The repos that carry the Plancia workflow but have no workspace (their runs skip with a warning) | Link them with `admin link` · Remove the workflow |

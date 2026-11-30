@@ -9,7 +9,7 @@
  *   plancia check [--file <path>] [--all]          what the indexer finds to fix; exit 1 when there are problems
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
- *   plancia items                                  the items as JSON (for other readers of the same formats)
+ *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
  *
  * Options for every command: --root <folder> (default: the git repo you are in), --schema <file>.
@@ -22,7 +22,7 @@ import path from "node:path";
 import { buildIndex, isLang, parseSchema, pickLang, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
-import { check, find, impact, impactText, itemsJson, map, radius, show, today } from "./commands.ts";
+import { check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
 
@@ -233,8 +233,8 @@ async function main(): Promise<number> {
     case "map":
       console.log(map(index, 12, lang));
       return 0;
-    case "items":
-      console.log(itemsJson(index));
+    case "read":
+      console.log(readJson(index, loaded.schema, lang));
       return 0;
     default:
       console.error(`${t.unknownCommand(command)}\n\n${t.help}`);

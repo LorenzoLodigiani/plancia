@@ -74,6 +74,7 @@ const en = {
   plancia check [--file <path>] [--all]        problems to fix in the repo (exit 1 if any)
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
+  plancia read                                 the index as JSON, for other tools
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
 Language: PLANCIA_LANG=en|it, otherwise the language of the system.`,

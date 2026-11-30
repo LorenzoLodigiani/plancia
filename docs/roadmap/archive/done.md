@@ -41,7 +41,9 @@
 - ✅ 1.1 The `plancia` command on core: today, show, radius, find, check, map, impact, in one bundled file
 - ✅ 1.2 What a status means is decided by the indexer: `status_words` in the schema, `kind` on every item (D16)
 - ✅ 1.3 IDs cited that match no item, as a diagnostic and in `plancia check`
-- ✅ 1.4 Conformance test between core and the plugin's Python reader, on the demo and on real repos
+- ✅ 1.4 Conformance test between core and the plugin's Python reader, on the demo and on real repos (removed with 1.6: there is one reader)
+- ✅ 1.5 Radius hook after every edit, in the plugin (B2 merged on 2026-11-30)
+- ✅ 1.6 The plugin's checks on the CLI (`plancia read`) instead of its Python reader; lines out of format and missing tables are diagnostics of core (D19)
 
 ## Phase 2 · Open source release
 

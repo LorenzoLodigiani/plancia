@@ -82,19 +82,19 @@ function indentOf(line: string): number {
 
 // ---------------------------------------------------------------- table
 
-function readTables(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem[] {
-  const idRe = cfg.id ? compile(cfg.id) : null;
+/**
+ * The tables of a file that belong to a type, each with the status its section gives: under the declared
+ * headings (`tables`, `sections`) and with the title column, when the type names one.
+ */
+export function matchingTables(cfg: TypeConfig, parsed: ParsedMarkdown): { table: ParsedMarkdown["tables"][number]; sectionStatus: string | null }[] {
   const sections = cfg.sections ? Object.entries(cfg.sections).map(([k, v]) => [normalize(k), v] as const) : null;
   const titleColumn = cfg.title_column ? fieldKey(cfg.title_column) : null;
-  const statusColumns = cfg.status_from ? [fieldKey(cfg.status_from)] : STATUS;
   const only = cfg.tables?.map(normalize);
-  const found: ParsedItem[] = [];
-
+  const out: { table: ParsedMarkdown["tables"][number]; sectionStatus: string | null }[] = [];
   for (const t of parsed.tables) {
     if (only && !only.some((k) => withoutSymbols(normalize(t.section ?? "")).startsWith(k))) continue;
-    const columns = t.columns.map(fieldKey);
     // A table without the title column is not of this type (a summary in the same file, for example).
-    if (titleColumn && !columns.includes(titleColumn)) continue;
+    if (titleColumn && !t.columns.map(fieldKey).includes(titleColumn)) continue;
     let sectionStatus: string | null = null;
     if (sections) {
       const s = withoutSymbols(normalize(t.section ?? ""));
@@ -102,6 +102,19 @@ function readTables(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
       if (!hit) continue;
       sectionStatus = hit[1];
     }
+    out.push({ table: t, sectionStatus });
+  }
+  return out;
+}
+
+function readTables(type: string, cfg: TypeConfig, path: string, parsed: ParsedMarkdown): ParsedItem[] {
+  const idRe = cfg.id ? compile(cfg.id) : null;
+  const titleColumn = cfg.title_column ? fieldKey(cfg.title_column) : null;
+  const statusColumns = cfg.status_from ? [fieldKey(cfg.status_from)] : STATUS;
+  const found: ParsedItem[] = [];
+
+  for (const { table: t, sectionStatus } of matchingTables(cfg, parsed)) {
+    const columns = t.columns.map(fieldKey);
     for (const r of t.rows) {
       const fields: Record<string, unknown> = {};
       columns.forEach((c, i) => {
@@ -169,6 +182,55 @@ function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
     section: null,
     indent: 0,
   };
+}
+
+// ---------------------------------------------------------------- lines out of format
+
+/**
+ * The start of a `lines` pattern, up to the end of its status group: `^- \[(?<status>.)\]` from the whole
+ * task pattern. A line that matches it looks like an item of the type.
+ */
+export function patternStart(pattern: string): RegExp | null {
+  const m = /\(\?<(?:status|stato)>/.exec(pattern);
+  if (!m) return null;
+  let depth = 0;
+  let j = m.index;
+  while (j < pattern.length) {
+    const ch = pattern[j]!;
+    if (ch === "\\") {
+      j += 2;
+      continue;
+    }
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    j++;
+    if (depth === 0) break;
+  }
+  try {
+    return compile(pattern.slice(0, j));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The lines of a file that look like an item of one of its `lines` types (they match the start of the
+ * pattern) but match none of the whole patterns: the indexer does not see them. One file can be the source
+ * of several types (an archive of done steps), so a line is in format when any of them reads it.
+ */
+export function linesOutOfFormat(cfgs: { name: string; cfg: TypeConfig }[], parsed: ParsedMarkdown): { type: string; lines: number[] }[] {
+  const whole = cfgs.filter((c) => c.cfg.pattern).map((c) => compile(c.cfg.pattern!));
+  const out: { type: string; lines: number[] }[] = [];
+  for (const { name, cfg } of cfgs) {
+    const start = cfg.pattern ? patternStart(cfg.pattern) : null;
+    if (!start) continue;
+    const lines: number[] = [];
+    parsed.textLines.forEach((text, i) => {
+      if (start.test(text) && !whole.some((re) => re.test(text))) lines.push(i + 1);
+    });
+    if (lines.length) out.push({ type: name, lines });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- shared

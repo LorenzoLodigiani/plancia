@@ -48,7 +48,7 @@ Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`
   - `home`: the file the item belongs to when it sits elsewhere. A done step moved to an archive, under a heading equal to the title of its phase file, stays in that phase;
   - `elsewhere`: for a registry item, its rows in the other files.
 - **Relations**, never written by hand: `link` (a Markdown link), `cites` (an ID or a registry name in the text; from the innermost item that contains the line, otherwise from the document), `field` (a front-matter field that points to an item), `contains` (document → item, item → sub-item), `supersedes` (declared in a field, or derived when an ID is repeated). An ID that matches no item, or more than one, becomes `id:<ID>` with `resolved: false`.
-- **Diagnostics**: `broken-link`, `ambiguous-id`, `duplicate-id`, `empty-source`, `source-not-indexed`, `invalid-yaml` (problems); `superseded-id`, `item-without-id`, `registry-merged`, `unresolved-citation` (notes).
+- **Diagnostics**: `broken-link`, `ambiguous-id`, `duplicate-id`, `empty-source`, `source-not-indexed`, `invalid-yaml`, `line-out-of-format` (a line that looks like an item of a `lines` type but matches no pattern of its file), `table-not-found` (a `table` type whose files have no table under its headings) (problems); `superseded-id`, `item-without-id`, `registry-merged`, `unresolved-citation` (notes).
 - **Summary**, for the overview of all projects: statuses by type, blockers, deadlines, open decisions.
 - `format`: the version of the index format (`INDEX_FORMAT`). The API refuses a version it does not know.
 
@@ -92,6 +92,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `radius <ID \| path>` | Everything that cites it, with file and line |
 | `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | A type as a table |
 | `check [--file <path>] [--all]` | Problems and notes of the indexer; exit 1 when there are problems |
+| `read` | The index as JSON for other tools: schema, files per type, items with fields, diagnostics |
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `hook post-edit` | `impact` as a Claude Code PostToolUse hook: the event on stdin, the answer as JSON |
@@ -102,7 +103,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 **Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.
 
-**Two readers, checked.** The plugin's Python hooks still read the formats with their own copy of the rules. `packages/cli/test/conformance.test.ts` runs both on the demo, and on the repos listed in `PLANCIA_CONFORMANCE_REPOS`, and fails when they do not give the same items.
+**One reader (D19).** Tools that apply a project's own conventions on top of Plancia, like the plugin's checks and its archive of done steps, read the repo through `plancia read`: one JSON with the schema, the files of every type, the items with their fields and the diagnostics. They never read the formats themselves.
 
 ## Linking a repo
 

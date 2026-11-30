@@ -357,11 +357,41 @@ export function impactText(path: string, i: Impact, max = 8, lang?: Lang): strin
 // ---------------------------------------------------------------- items (for other readers of the same formats)
 
 /** The items as the indexer reads them, one per line: what a second reader of the formats must agree with. */
-export function itemsJson(ix: Index): string {
+/**
+ * The index as JSON, for the tools that apply a project's own conventions on top of Plancia (the plugin's
+ * checks, the archive of done steps): the schema, the files of every type, the items with their fields and
+ * the diagnostics. They read the formats through this, never with a reader of their own (D19).
+ */
+export function readJson(ix: Index, schema: Schema, lang?: Lang): string {
   const superseded = supersededKeys(ix);
-  return JSON.stringify(
-    ix.items.map((o) => ({ type: o.type, id: o.id, status: o.status, kind: o.kind ?? null, path: o.path, line: o.line, title: plain(o.title), superseded: superseded.has(o.key), elsewhere: (o.elsewhere ?? []).map((a) => `${a.path}:${a.line}`) })),
-    null,
-    1,
-  );
+  const docs = ix.documents.map((d) => d.path);
+  const files: Record<string, string[]> = {};
+  // In the order of the type's sources (the open to-do before its archive), then by name.
+  for (const [name, cfg] of Object.entries(schema.types)) {
+    const seen = new Set<string>();
+    for (const glob of cfg.source) {
+      const match = picomatch(glob, { dot: true });
+      for (const p of docs.filter((d) => match(d)).sort()) seen.add(p);
+    }
+    files[name] = [...seen];
+  }
+  return JSON.stringify({
+    project: ix.project,
+    schema,
+    files,
+    items: ix.items.map((o) => ({
+      type: o.type,
+      id: o.id,
+      title: plain(o.title),
+      status: o.status,
+      kind: o.kind ?? null,
+      fields: o.fields,
+      path: o.path,
+      line: o.line,
+      endLine: o.endLine,
+      superseded: superseded.has(o.key),
+      elsewhere: (o.elsewhere ?? []).map((a) => ({ path: a.path, line: a.line, fields: a.fields })),
+    })),
+    diagnostics: ix.diagnostics.map((d) => ({ level: d.level, code: d.code, message: diagnosticText(d, lang ?? "en"), path: d.path ?? null, line: d.line ?? null })),
+  });
 }

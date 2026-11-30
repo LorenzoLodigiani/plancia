@@ -8,7 +8,7 @@
 | Phase | What | Status | In one line |
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
-| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The `plancia` command exists and the radius hook is written; the plugin's checks still run on their own Python reader |
+| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | One reader: the plugin reads through the CLI (1.6) and the radius hook is live (1.5); next the archive rule in core (1.11) |
 | [2](roadmap/phase-2.md) | Open source release | 🟡 | The English version is in production and CI is on; the EN/IT switch (2.12) waits for the push; plugin and template still live in their own repos, and there is no release yet |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | Waits for the GitHub App (B1) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
@@ -18,8 +18,6 @@
 | ID | What | Why it blocks |
 |---|---|---|
 | B1 | Create the GitHub App (contents read and write) and install it on one repo | Only the owner of the account can; without it nothing can be written from the web (phase 3) |
-| B2 | Try the `plancia-cli` branch of the plugin with `claude --plugin-dir` and merge it | On `main` the plugin reaches every linked repo by itself: the radius hook and the schema-driven deadlines wait for a yes |
-| B3 | Decide whether the hooks may need Node (D19) | Until then the plugin keeps its Python reader next to the CLI, and the conformance test keeps them equal |
 
 ## When to stop
 

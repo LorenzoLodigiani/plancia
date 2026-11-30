@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildIndex, parseSchema, pruner, type Index, type Schema } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
-import { check, find, impact, impactText, itemsJson, map, radius, resolveRef, show, today } from "../src/commands.ts";
+import { check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const NOW = new Date("2026-11-27T10:00:00Z");
@@ -150,11 +150,21 @@ describe("impact", () => {
   });
 });
 
-describe("items", () => {
-  it("lists the items as JSON, with what a second reader must agree on", () => {
-    const items = JSON.parse(itemsJson(ix)) as { type: string; id: string | null; status: string | null; path: string; line: number }[];
-    expect(items).toHaveLength(33);
-    expect(items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", path: "work/todo.md", line: 7 });
+describe("read", () => {
+  it("gives tools the schema, the files of every type, the items with their fields and the diagnostics", () => {
+    const r = JSON.parse(readJson(ix, schema, "it")) as {
+      schema: { types: Record<string, { format: string }> };
+      files: Record<string, string[]>;
+      items: { type: string; id: string | null; title: string; status: string | null; kind: string | null; fields: Record<string, unknown>; path: string; line: number; superseded: boolean; elsewhere: { path: string }[] }[];
+      diagnostics: { code: string; message: string }[];
+    };
+    expect(r.schema.types.task!.format).toBe("lines");
+    expect(r.files.source).toEqual(["sources/S1-bike-shop-market-2025.md", "sources/S2-regional-cycling-survey-2026.md"]);
+    expect(r.items).toHaveLength(33);
+    expect(r.items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", kind: "inProgress", path: "work/todo.md", line: 7, fields: { owner: "Marta" } });
+    expect(r.items.find((o) => o.id === "S1")).toMatchObject({ superseded: true, kind: "done" });
+    expect(r.items.find((o) => o.title.startsWith("Giulia Bianchi"))!.elsewhere).toMatchObject([{ path: "contacts/sponsors.md" }]);
+    expect(r.diagnostics.find((d) => d.code === "broken-link")!.message).toContain("non esiste");
   });
 });
 

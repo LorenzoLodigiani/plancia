@@ -330,6 +330,8 @@ export const it: Dict = {
       "item-without-id": "Oggetti senza ID: si leggono, ma per modificarli da qui serviranno identità stabili.",
       "empty-source": "Un tipo dello schema che non trova file.",
       "source-not-indexed": "I file di un tipo sono esclusi dai percorsi indicizzati.",
+      "line-out-of-format": "Righe che sembrano un elemento ma non seguono il modello dello schema: l'indicizzatore le salta.",
+      "table-not-found": "Un tipo a tabella i cui file non hanno tabelle sotto i suoi titoli: è cambiato un titolo o una colonna.",
       "invalid-yaml": "Intestazione YAML che non si riesce a leggere.",
       "registry-merged": "Righe in file diversi che descrivono la stessa voce di un registro: si vedono come una scheda sola.",
       "unresolved-citation": "Un ID citato nel testo che non corrisponde a nessun oggetto: chiuso e tolto, scritto male, o di un tipo che lo schema non dichiara.",

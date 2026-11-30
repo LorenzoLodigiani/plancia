@@ -1,7 +1,7 @@
 import path from "node:path/posix";
 import picomatch from "picomatch";
 import { field, ROLES, statusKind, type Role } from "./conventions.ts";
-import { idFromTitle, normalize, plainText, readItems, type ParsedItem } from "./formats.ts";
+import { idFromTitle, linesOutOfFormat, matchingTables, normalize, plainText, readItems, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 import { diagnostic } from "./messages.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
@@ -53,6 +53,8 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const documents: Document[] = [];
   const parsedFiles = new Map<string, ParsedMarkdown>();
   const raw: ParsedItem[] = [];
+  const tableFiles = new Map<string, string[]>();
+  const tablesFound = new Set<string>();
   for (const p of paths) {
     const content = await source.read(p);
     const parsed = parseMarkdown(content);
@@ -71,7 +73,28 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       bytes: Buffer.byteLength(content),
       content,
     });
-    for (const t of types) if (t.source(p)) raw.push(...readItems(t.name, t.cfg, p, parsed));
+    const mine = types.filter((t) => t.source(p));
+    for (const t of mine) raw.push(...readItems(t.name, t.cfg, p, parsed));
+    // Lines that look like an item but miss the pattern: the indexer would silently skip them.
+    for (const o of linesOutOfFormat(mine.filter((t) => t.cfg.format === "lines"), parsed)) {
+      const label = schema.types[o.type]?.label ?? o.type;
+      const lines = o.lines.slice(0, 5).join(", ") + (o.lines.length > 5 ? "…" : "");
+      diagnostics.push(diagnostic({ level: "warning", code: "line-out-of-format", params: { type: label, count: o.lines.length, lines }, path: p, line: o.lines[0]! }));
+    }
+    for (const t of mine) {
+      if (t.cfg.format !== "table") continue;
+      tableFiles.set(t.name, [...(tableFiles.get(t.name) ?? []), p]);
+      if (matchingTables(t.cfg, parsed).length) tablesFound.add(t.name);
+    }
+  }
+
+  // A table type whose files have no table it can read: an empty table is fine (a new project), none at all
+  // means a heading or a column changed and the type's items vanished without a word.
+  for (const [name, files] of tableFiles) {
+    if (tablesFound.has(name)) continue;
+    const cfg = schema.types[name]!;
+    const headings = (cfg.tables ?? Object.keys(cfg.sections ?? {})).map((h) => `"${h}"`).join(", ");
+    diagnostics.push(diagnostic({ level: "warning", code: "table-not-found", params: { type: name, headings, column: cfg.title_column ?? "", files: files.join(", ") }, path: files[0]!, line: 1 }));
   }
 
   const merged = mergeRegistries(raw, schema, types, diagnostics);
