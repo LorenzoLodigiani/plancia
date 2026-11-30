@@ -17,3 +17,4 @@ supabase/.temp
 
 # Token and password of the instance's Supabase project (see docs/operations.md)
 .env.supabase.local
+.claude/worktrees/
