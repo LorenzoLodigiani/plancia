@@ -32,6 +32,7 @@ types:
 
 | Command | What it answers |
 |---|---|
+| `hooks <codex \| cursor> [--write]` | The plugin's hooks for Codex (`.codex/hooks.json`) or Cursor (`.cursor/hooks.json`), merged into an existing file |
 | `init [--write] [--force] [--json]` | A first `.plancia/schema.yaml` for the files already in the repo, with what the index finds with it; `--write` saves it (the only file it writes) |
 | `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; notes left in `.plancia/inbox/` |
 | `show <ID \| path>` | An item or a document, with its history and who cites it |

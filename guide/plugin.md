@@ -29,6 +29,17 @@ They run on their own and say nothing when there is nothing to say.
 | Before `git push` | Runs `plancia check`; a problem stops the push, with the reason. `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
 | End of an answer | When the session closed items or changed several files without a log entry, it asks the agent to write one |
 
+## Codex and Cursor
+
+The same four hooks run in Codex and Cursor, through the `plancia` command (installed, or from npm with `npx`). In the repo:
+
+```bash
+npx plancia-cli hooks codex --write    # .codex/hooks.json
+npx plancia-cli hooks cursor --write   # .cursor/hooks.json
+```
+
+Without `--write` it prints the file. An existing file keeps its other hooks; Plancia's entries are replaced by the current ones. Codex runs project hooks only after the person trusts them with `/hooks`; Cursor reads its file at the next agent session. The skills are Claude Code's: in the other agents the same routines are a request in plain words ("write today's log entry"), and the hooks name the log file instead of `/log`.
+
 ## Skills
 
 | Skill | What it does |

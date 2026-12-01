@@ -79,6 +79,12 @@ const en = {
   initProblems: (n: number) => (n ? `With it, plancia check would find ${n} ${n === 1 ? "problem" : "problems"} in the repo.` : "With it, plancia check finds no problems."),
   initWriteHint: "Nothing written. Adjust it if needed, then: plancia init --write (it writes only .plancia/schema.yaml), and plancia check.",
   initWritten: "Written: .plancia/schema.yaml, the only file. Next: plancia check, then plancia today.",
+  hooksPrint: (file: string, agent: string) => `Nothing written: plancia hooks ${agent} --write saves it as ${file} (Plancia's entries replaced, the others kept).`,
+  hooksWritten: (file: string, agent: string) =>
+    agent === "codex"
+      ? `Written: ${file}. Codex runs project hooks once you trust them: open Codex in this repo and review them with /hooks.`
+      : `Written: ${file}. Cursor reads it at the next agent session; Hooks in Cursor's settings shows them.`,
+  hooksSame: (file: string) => `${file} already has Plancia's hooks: nothing to write.`,
   initExists: "This repo already has .plancia/schema.yaml: plancia init --write --force replaces it.",
   initExistsHint: "This repo already has .plancia/schema.yaml: nothing written (--write --force replaces it).",
   unknownCommand: (c: string) => `unknown command: ${c}`,
@@ -91,23 +97,24 @@ const en = {
 - The repo is the truth: project state, plans and rules go in its files, not in your memory.
 - Before a push, plancia check must report no problems: the pre-push hook stops a push that has them.`,
     brief: "Where this repo stands:",
+    viaNpx: "The plancia command is not installed here: run it as npx plancia-cli <command> (or npm install -g plancia-cli once).",
     behind: (b: string, n: number) => `${b}: ${n} ${n === 1 ? "commit" : "commits"} on the remote to pull (as of the last fetch)`,
     ahead: (b: string, n: number) => `${b}: ${n} ${n === 1 ? "commit" : "commits"} not pushed yet`,
     uncommitted: (n: number) => `${n} ${n === 1 ? "file" : "files"} with uncommitted changes`,
-    missingLog: (day: string, path: string) => `No log for ${day}, a day with commits: write ${path} from the commits with /log`,
+    missingLog: (day: string, path: string, skill = true) => `No log for ${day}, a day with commits: write ${path} from the commits${skill ? " with /log" : ""}`,
     overdue: (list: string) => `Overdue: ${list}`,
     outsideArchive: (n: number) => `${n === 1 ? "1 done item" : `${n} done items`} still outside the archive: plancia archive --write`,
     inbox: (n: number) => `${n === 1 ? "1 note" : `${n} notes`} left for you in .plancia/inbox/: plancia today`,
     othersChanged: (list: string) => `Changed by others since yesterday: ${list}. What cites them may need a look: plancia radius <ID>`,
-    unlogged: (when: string, what: string) => `Work without a log from the session of ${when}: ${what}. Rebuild it with /log`,
+    unlogged: (when: string, what: string, skill = true) => `Work without a log from the session of ${when}: ${what}. Rebuild it ${skill ? "with /log" : "from the commits, in the day's log"}`,
     closedIds: (ids: string) => `closed ${ids}`,
     files: (n: number, list: string) => `${n} ${n === 1 ? "file" : "files"} (${list})`,
     more: (k: number) => `and ${k} more`,
     archivedNow: (list: string) => `Moved to the archive: ${list}.`,
     pushStopped: "Push stopped by Plancia: plancia check finds problems in the repo (in the working folder, uncommitted files included).",
     pushFix: "Fix them, commit and push again. Only if the person explicitly asks to publish anyway: PLANCIA_PUSH_UNCHECKED=1 before git push.",
-    askLog: (what: string, already: string | null) =>
-      `Plancia: this session has work that is not in the log yet (${what}). Before you finish, write the entry with the log skill, checks included.` +
+    askLog: (what: string, already: string | null, skill = true) =>
+      `Plancia: this session has work that is not in the log yet (${what}). Before you finish, write the entry ${skill ? "with the log skill, checks included" : "in the day's log (the schema's log key says where), then run plancia check"}.` +
       (already ? ` You already wrote an entry at ${already}: add the new points to it instead of opening another.` : "") +
       " If the work does not deserve an entry (trials, undone edits, temporary files), write nothing. Then end with one line about the log; if your previous answer ended with questions or decisions for the person, repeat them briefly, since they are the last thing they read.",
     editedFiles: (list: string) => `files edited: ${list}`,
@@ -132,10 +139,11 @@ const en = {
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
+  plancia hooks <codex | cursor> [--write]     the same hooks for Codex or Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
   plancia read                                 the index as JSON, for other tools
-  plancia hook <session-start | post-edit | pre-push | stop>   the Claude Code hooks of the plugin (event on stdin)
+  plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   the hooks (event on stdin)
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
 Language: PLANCIA_LANG=en|it, otherwise the language of the system.`,
@@ -220,6 +228,12 @@ const it: Text = {
   initProblems: (n) => (n ? `Con questo schema, plancia check troverebbe ${n} ${n === 1 ? "problema" : "problemi"} nel repo.` : "Con questo schema, plancia check non trova problemi."),
   initWriteHint: "Niente scritto. Correggilo se serve, poi: plancia init --write (scrive solo .plancia/schema.yaml), e plancia check.",
   initWritten: "Scritto: .plancia/schema.yaml, l'unico file. Poi: plancia check, e plancia today.",
+  hooksPrint: (file, agent) => `Niente scritto: plancia hooks ${agent} --write lo salva come ${file} (le voci di Plancia sostituite, le altre tenute).`,
+  hooksWritten: (file, agent) =>
+    agent === "codex"
+      ? `Scritto: ${file}. Codex esegue gli hook di progetto dopo che li approvi: apri Codex in questo repo e rivedili con /hooks.`
+      : `Scritto: ${file}. Cursor lo legge alla prossima sessione dell'agente; Hooks nelle impostazioni di Cursor li mostra.`,
+  hooksSame: (file) => `${file} ha già gli hook di Plancia: niente da scrivere.`,
   initExists: "Questo repo ha già .plancia/schema.yaml: plancia init --write --force lo sostituisce.",
   initExistsHint: "Questo repo ha già .plancia/schema.yaml: niente scritto (--write --force lo sostituisce).",
   unknownCommand: (c) => `comando sconosciuto: ${c}`,
@@ -232,23 +246,24 @@ const it: Text = {
 - Il repo è la verità: stato del progetto, piani e regole stanno nei suoi file, non nella tua memoria.
 - Prima di un push, plancia check non deve trovare problemi: l'hook prima del push ferma un push che ne ha.`,
     brief: "A che punto è questo repo:",
+    viaNpx: "Il comando plancia non è installato qui: lancialo come npx plancia-cli <comando> (o npm install -g plancia-cli una volta).",
     behind: (b, n) => `${b}: ${n} commit sul remoto da prendere (all'ultimo fetch)`,
     ahead: (b, n) => `${b}: ${n} commit non ancora inviati`,
     uncommitted: (n) => `${n} file con modifiche non committate`,
-    missingLog: (day, path) => `Manca il log del ${day}, giorno con commit: scrivi ${path} dai commit con /log`,
+    missingLog: (day, path, skill = true) => `Manca il log del ${day}, giorno con commit: scrivi ${path} dai commit${skill ? " con /log" : ""}`,
     overdue: (list) => `Scadute: ${list}`,
     outsideArchive: (n) => `${n === 1 ? "1 voce fatta" : `${n} voci fatte`} ancora fuori dall'archivio: plancia archive --write`,
     inbox: (n) => `${n === 1 ? "1 nota lasciata" : `${n} note lasciate`} per te in .plancia/inbox/: plancia today`,
     othersChanged: (list) => `Cambiati da altri da ieri: ${list}. Chi li cita può aver bisogno di uno sguardo: plancia radius <ID>`,
-    unlogged: (when, what) => `Lavoro senza log dalla sessione del ${when}: ${what}. Ricostruiscilo con /log`,
+    unlogged: (when, what, skill = true) => `Lavoro senza log dalla sessione del ${when}: ${what}. Ricostruiscilo ${skill ? "con /log" : "dai commit, nel log del giorno"}`,
     closedIds: (ids) => `chiuse ${ids}`,
     files: (n, list) => `${n} file (${list})`,
     more: (k) => `e altri ${k}`,
     archivedNow: (list) => `Spostate nell'archivio: ${list}.`,
     pushStopped: "Push fermato da Plancia: plancia check trova problemi nel repo (nella cartella di lavoro, compresi i file non committati).",
     pushFix: "Correggili, fai commit e rifai il push. Solo se la persona chiede esplicitamente di pubblicare lo stesso: PLANCIA_PUSH_UNCHECKED=1 davanti a git push.",
-    askLog: (what, already) =>
-      `Plancia: in questa sessione c'è lavoro non ancora nel log (${what}). Prima di chiudere scrivi la voce con la skill log, controlli compresi.` +
+    askLog: (what, already, skill = true) =>
+      `Plancia: in questa sessione c'è lavoro non ancora nel log (${what}). Prima di chiudere scrivi la voce ${skill ? "con la skill log, controlli compresi" : "nel log del giorno (lo dice la chiave log dello schema), poi lancia plancia check"}.` +
       (already ? ` Hai già scritto una voce alle ${already}: aggiungi i punti nuovi a quella invece di aprirne un'altra.` : "") +
       " Se il lavoro non merita una voce (prove, modifiche annullate, file temporanei), non scrivere niente. Poi chiudi con una riga sul log; se la risposta di prima finiva con domande o decisioni per la persona, ripetile in breve, perché sono l'ultima cosa che legge.",
     editedFiles: (list) => `file modificati: ${list}`,
@@ -273,10 +288,11 @@ const it: Text = {
   plancia map                                  il repo con il costo di ogni parte
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
+  plancia hooks <codex | cursor> [--write]     gli stessi hook per Codex o Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva
   plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git
   plancia read                                 l'indice come JSON, per altri strumenti
-  plancia hook <session-start | post-edit | pre-push | stop>   gli hook di Claude Code del plugin (evento su stdin)
+  plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   gli hook (evento su stdin)
 
 Opzioni: --root <cartella> (di default: il repo git in cui sei), --schema <file>.
 Lingua: PLANCIA_LANG=en|it, altrimenti la lingua del sistema.`,

@@ -13,7 +13,8 @@
  *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
- *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
+ *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor (1.19)
+ *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
  *
  * Options for every command: --root <folder> (default: the git repo you are in), --schema <file>.
  * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
@@ -27,6 +28,7 @@ import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
+import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
 import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
@@ -187,16 +189,9 @@ async function impactOf(root: string, file: string, schemaFile: string | undefin
 
 // ---------------------------------------------------------------- hooks of the plugin (D26)
 
-interface HookEvent {
-  session_id?: string;
-  cwd?: string;
-  stop_hook_active?: boolean;
-  tool_input?: { file_path?: string; notebook_path?: string; command?: string };
-}
-
-/** The repo a hook works on: the project folder of Claude Code, otherwise the event's folder. */
+/** The repo a hook works on: the agent's project folder, otherwise the event's folder. */
 function hookRoot(event: HookEvent): string | null {
-  for (const d of [process.env.CLAUDE_PROJECT_DIR, event.cwd, process.cwd()]) {
+  for (const d of [process.env.CLAUDE_PROJECT_DIR, process.env.CURSOR_PROJECT_DIR, event.cwd, process.cwd()]) {
     if (!d || !existsSync(d)) continue;
     const r = git(d, "rev-parse", "--show-toplevel")?.trim();
     if (r) return r;
@@ -226,10 +221,9 @@ function writeSession(file: string, s: Session): void {
 }
 const clock = (ms: number) => new Date(ms).toTimeString().slice(0, 5);
 const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const hookOut = (hookEventName: string, additionalContext: string) => console.log(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext } }));
 
 /** SessionStart: the method in four lines, then only what asks for an action (at most 8 lines). */
-async function hookSessionStart(event: HookEvent): Promise<number> {
+async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number> {
   const root = hookRoot(event);
   if (!root) return 0;
   const loaded = await load(root);
@@ -254,7 +248,7 @@ async function hookSessionStart(event: HookEvent): Promise<number> {
   const lastDay = days[days.length - 1];
   if (lastDay) {
     const logFile = logPath({ log: schema.log ?? "log/YYYY-MM-DD.md" }, lastDay);
-    if (logFile && !existsSync(path.join(root, logFile))) lines.push(h.missingLog(lastDay, logFile));
+    if (logFile && !existsSync(path.join(root, logFile))) lines.push(h.missingLog(lastDay, logFile, agent === "claude"));
   }
   const overdue = index.items
     .map((i) => ({ i, due: String(dueOf(i) ?? "") }))
@@ -294,7 +288,7 @@ async function hookSessionStart(event: HookEvent): Promise<number> {
         if (p.files.length || p.ids.length) {
           const what = [...(p.ids.length ? [h.closedIds(p.ids.join(", "))] : []), ...(p.files.length ? [h.files(p.files.length, listShort(p.files, 3, h.more))] : [])];
           const when = new Date(last);
-          lines.push(h.unlogged(`${localDay(when)} ${clock(last)}`, what.join("; ")));
+          lines.push(h.unlogged(`${localDay(when)} ${clock(last)}`, what.join("; "), agent === "claude"));
         }
         writeSession(f, { ...s, reported: true });
       }
@@ -302,21 +296,29 @@ async function hookSessionStart(event: HookEvent): Promise<number> {
     if (!existsSync(mine)) writeSession(mine, newSession(now, closed));
   }
 
-  hookOut("SessionStart", [h.rules, ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n"));
+  // The agents without the plugin call the hooks through npx: tell them how to run the command too.
+  const viaNpx = agent !== "claude" && execFileSync("sh", ["-c", "command -v plancia || true"], { encoding: "utf8" }).trim() === "";
+  console.log(contextOutput(agent, "SessionStart", [h.rules, ...(viaNpx ? [h.viaNpx] : []), ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n")));
   return 0;
 }
 
-/** PostToolUse on an edit: done items to their archive, the edit counted for the log, then the radius. */
-async function hookPostEdit(event: HookEvent): Promise<number> {
-  const file = event.tool_input?.file_path ?? event.tool_input?.notebook_path;
-  if (!file) return 0;
-  const abs = path.resolve(event.cwd ?? process.cwd(), file);
-  if (!existsSync(abs)) return 0;
+/** After an edit: for every file it touched (a Codex patch can touch several), what `editedFile` says. */
+async function hookPostEdit(event: HookEvent, agent: Agent): Promise<number> {
+  const parts: string[] = [];
+  for (const file of event.files) parts.push(...(await editedFile(event, file)));
+  if (parts.length) console.log(contextOutput(agent, "PostToolUse", `${t.afterEdit}\n${parts.join("\n\n")}`));
+  return 0;
+}
+
+/** One edited file: done items to their archive, the edit counted for the log, then the radius. */
+async function editedFile(event: HookEvent, file: string): Promise<string[]> {
+  const abs = path.resolve(event.cwd ?? process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), file);
+  if (!existsSync(abs)) return [];
   const root = rootOf(path.dirname(abs));
   const rel = path.relative(root, abs).split(path.sep).join("/");
-  if (rel.startsWith("..") || rel.startsWith(".git/")) return 0;
+  if (rel.startsWith("..") || rel.startsWith(".git/")) return [];
   let loaded = await load(root);
-  if (!loaded) return 0;
+  if (!loaded) return [];
   const parts: string[] = [];
 
   if (Object.values(loaded.schema.types).some((ty) => ty.archive)) {
@@ -345,40 +347,51 @@ async function hookPostEdit(event: HookEvent): Promise<number> {
     const text = impactText(rel, onlyNew(root, rel, result), 8, lang);
     if (text) parts.push(text);
   }
-  if (parts.length) hookOut("PostToolUse", `${t.afterEdit}\n${parts.join("\n\n")}`);
-  return 0;
+  return parts;
 }
 
-/** PreToolUse on Bash: a `git push` from a repo whose check finds problems is stopped (exit 2, reason on stderr). */
-async function hookPrePush(event: HookEvent): Promise<number> {
-  const folder = pushFolder(event.tool_input?.command ?? "", event.cwd ?? process.cwd(), process.env.HOME);
-  if (!folder || !existsSync(folder)) return 0;
+/** Before a shell command: a `git push` from a repo whose check finds problems is stopped, in each agent's way. */
+async function hookPrePush(event: HookEvent, agent: Agent): Promise<number> {
+  const allow = () => {
+    const out = allowOutput(agent);
+    if (out) console.log(out);
+    return 0;
+  };
+  const folder = pushFolder(event.command ?? "", event.cwd ?? process.cwd(), process.env.HOME);
+  if (!folder || !existsSync(folder)) return allow();
   const loaded = await load(rootOf(folder));
-  if (!loaded) return 0;
+  if (!loaded) return allow();
   const r = check(loaded.index, { lang });
-  if (r.problems === 0) return 0;
-  console.error([t.hook.pushStopped, ...r.text.split("\n").slice(0, 10), t.hook.pushFix].join("\n"));
-  return 2;
+  if (r.problems === 0) return allow();
+  const out = blockOutput(agent, [t.hook.pushStopped, ...r.text.split("\n").slice(0, 10), t.hook.pushFix].join("\n"));
+  if (out.stdout) console.log(out.stdout);
+  if (out.stderr) console.error(out.stderr);
+  return out.code;
 }
 
 /** Stop: when there is real work without a log entry, the answer does not end until the agent writes it. */
-async function hookStop(event: HookEvent): Promise<number> {
+async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
+  const letEnd = () => {
+    const out = stopOutput(agent, null);
+    if (out) console.log(out);
+    return 0;
+  };
   const root = hookRoot(event);
-  if (!root) return 0;
+  if (!root) return letEnd();
   const dir = sessionsDir(root);
-  if (!dir) return 0;
+  if (!dir) return letEnd();
   const f = sessionFile(dir, event.session_id);
   const s = readSession(f);
-  if (!s || !Object.keys(s.edits).length) return 0;
+  if (!s || !Object.keys(s.edits).length) return letEnd();
   const loaded = await load(root);
-  if (!loaded) return 0;
+  if (!loaded) return letEnd();
   const now = Date.now();
   const due = needsLog(s, closedKeys(loaded.index), now, Boolean(event.stop_hook_active));
-  if (!due) return 0;
+  if (!due) return letEnd();
   writeSession(f, { ...s, lastAsk: now });
   const h = t.hook;
   const what = [...(due.ids.length ? [h.closedIds(due.ids.join(", "))] : []), h.editedFiles(listShort(due.files, 4, h.more))].join("; ");
-  console.log(JSON.stringify({ decision: "block", reason: h.askLog(what, s.lastLog ? clock(s.lastLog) : null) }));
+  console.log(stopOutput(agent, h.askLog(what, s.lastLog ? clock(s.lastLog) : null, agent === "claude")));
   return 0;
 }
 
@@ -393,24 +406,53 @@ async function main(): Promise<number> {
     return 0;
   }
 
-  // As a Claude Code hook: the event on stdin, the answer as JSON. Never an error: outside a repo
-  // with a schema, or for a file the schema does not index, it says nothing.
+  // As an agent's hook (Claude Code by default, `--agent codex|cursor`): the event on stdin, the answer in
+  // the agent's format. Never an error: outside a repo with a schema, or for a file the schema does not
+  // index, it says nothing (or what the agent needs to go on).
   if (command === "hook") {
+    const agentOption = option("--agent") ?? "claude";
+    const agent: Agent = isAgent(agentOption) ? agentOption : "claude";
     const which = args[0] ?? "post-edit";
     let event: HookEvent;
     try {
-      event = JSON.parse(readFileSync(0, "utf8") || "{}") as HookEvent;
+      event = readEvent(agent, JSON.parse(readFileSync(0, "utf8") || "{}") as Record<string, unknown>);
     } catch {
-      return 0;
+      return which === "pre-push" ? hookPrePush({ files: [] }, agent).then(() => 0) : 0;
     }
     try {
-      if (which === "session-start") return await hookSessionStart(event);
-      if (which === "post-edit") return await hookPostEdit(event);
-      if (which === "pre-push") return await hookPrePush(event);
-      if (which === "stop") return await hookStop(event);
+      if (which === "session-start") return await hookSessionStart(event, agent);
+      if (which === "post-edit") return await hookPostEdit(event, agent);
+      if (which === "pre-push") return await hookPrePush(event, agent);
+      if (which === "stop") return await hookStop(event, agent);
     } catch {
       /* a hook that breaks the session is worse than a hook that says nothing */
+      if (which === "pre-push" && allowOutput(agent)) console.log(allowOutput(agent));
+      if (which === "stop" && stopOutput(agent, null)) console.log(stopOutput(agent, null));
     }
+    return 0;
+  }
+
+  // The hooks file of Codex or Cursor for this repo: printed, or written with --write (merged into an existing one).
+  if (command === "hooks") {
+    const which = args[0];
+    if (which !== "codex" && which !== "cursor") return usage("plancia hooks <codex | cursor> [--write]");
+    const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
+    const file = hookFile(which);
+    const target = path.join(root, file.path);
+    const existing = existsSync(target) ? readFileSync(target, "utf8") : null;
+    const text = mergeHookFile(file, existing);
+    if (!flag("--write")) {
+      console.log(text ?? existing ?? "");
+      console.log(t.hooksPrint(file.path, which));
+      return 0;
+    }
+    if (text === null) {
+      console.log(t.hooksSame(file.path));
+      return 0;
+    }
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, text);
+    console.log(t.hooksWritten(file.path, which));
     return 0;
   }
 
