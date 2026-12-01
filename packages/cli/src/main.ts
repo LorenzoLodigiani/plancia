@@ -25,14 +25,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { addClosing, CLOSING_ROOT, closingPath, isClosingPath, newlyDone, parseClosings, planClosings, type ClosingEntry, type Source, cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { applyInside, insideRoot, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
 import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText } from "@plancia/core/originals";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
-import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
+import { archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
 
@@ -87,6 +87,38 @@ function rootOf(start: string): string {
   return git(start, "rev-parse", "--show-toplevel")?.trim() || start;
 }
 
+/**
+ * Whether this checkout is a parallel worktree (1.22): a linked git worktree, whose git folder is not the
+ * repo's common one. There an agent closes items in `.plancia/closing/<branch>.md`, not in their files.
+ * PLANCIA_PARALLEL=1 or 0 decides instead.
+ */
+function parallelWorktree(root: string): boolean {
+  const forced = process.env.PLANCIA_PARALLEL;
+  if (forced === "1" || forced === "0") return forced === "1";
+  const own = git(root, "rev-parse", "--absolute-git-dir")?.trim();
+  const common = git(root, "rev-parse", "--git-common-dir")?.trim();
+  if (!own || !common) return false;
+  return path.resolve(own) !== path.resolve(root, common);
+}
+
+/** The closing files of the repo, read from disk: the schema may leave `.plancia/` out of the index. */
+function closingsOf(root: string): ClosingEntry[] {
+  const dir = path.join(root, CLOSING_ROOT);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .map((f) => `${CLOSING_ROOT}/${f}`)
+    .filter(isClosingPath)
+    .sort()
+    .flatMap((p) => parseClosings(p, readFileSync(path.join(root, p), "utf8")));
+}
+
+/** A source of the repo's files that also lists the closing files, wherever the schema's exclude puts them. */
+function withClosings(root: string, schema: Schema): Source {
+  const base = localSource(root, pruner(schema));
+  const extra = closingsOf(root).map((c) => c.path);
+  return { list: async () => [...new Set([...(await base.list()), ...extra])], read: (p) => (isClosingPath(p) ? readFile(path.join(root, p), "utf8") : base.read(p)) };
+}
+
 interface Loaded {
   root: string;
   schema: Schema;
@@ -98,7 +130,8 @@ async function load(root: string, schemaFile?: string): Promise<Loaded | null> {
   if (!existsSync(file)) return null;
   const schemaText = await readFile(file, "utf8");
   const schema = parseSchema(schemaText);
-  const source = localSource(root, pruner(schema));
+  // The closing files count even where the schema leaves `.plancia/` out: they make items done (1.22).
+  const source = withClosings(root, schema);
   const files = await source.list();
   // The hooks call the command several times after one edit: the same state is built once (cache.ts).
   const gitDir = process.env.PLANCIA_NO_CACHE ? null : git(root, "rev-parse", "--absolute-git-dir")?.trim();
@@ -259,8 +292,12 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
     .filter(({ i, due }) => due && /^\d{4}-\d{2}-\d{2}$/.test(due) && due < today && !isClosed(i) && !i.key.includes("@"))
     .map(({ i, due }) => `${i.id ?? i.title} (${due})`);
   if (overdue.length) lines.push(h.overdue(listShort(overdue, 4, h.more)));
+  const parallel = parallelWorktree(root);
+  if (parallel) lines.push(h.parallel(branch || path.basename(root)));
   const outside = index.diagnostics.filter((d) => d.code === "done-outside-archive").length;
-  if (outside) lines.push(h.outsideArchive(outside));
+  if (outside && !parallel) lines.push(h.outsideArchive(outside));
+  const waiting = parallel ? [] : closingsOf(root);
+  if (waiting.length) lines.push(h.closingsWait(waiting.length, listShort(waiting.map((c) => c.id), 6, h.more)));
   const notes = inbox(root).length;
   if (notes) lines.push(h.inbox(notes));
   const old = staleMirrors(mirrorMetas(root), today);
@@ -332,7 +369,12 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
   // A mirror is written by `plancia mirror` only: an edit by hand is lost at the next refresh (2.21).
   if (isMirrorPath(rel) && rel.endsWith(".md")) parts.push(t.hook.mirrorEdited(rel.split("/")[2] ?? "the tool"));
 
-  if (Object.values(loaded.schema.types).some((ty) => ty.archive)) {
+  const parallel = parallelWorktree(root);
+  if (parallel) {
+    const closed = newlyDone(loaded.schema, rel, git(root, "show", `HEAD:${rel}`), readFileSync(abs, "utf8"));
+    if (closed.length) parts.push(t.hook.parallelClosed(closed.join(", "), rel));
+  }
+  if (!parallel && Object.values(loaded.schema.types).some((ty) => ty.archive)) {
     const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
     if (plan.moves.length) {
       try {
@@ -357,6 +399,8 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
 
   if (loaded.index.documents.some((d) => d.path === rel)) {
     const result = impact(loaded.index, loaded.schema, rel, git(root, "show", `HEAD:${rel}`), othersChanges(root, loaded.schema, 7));
+    // In a parallel worktree nothing is archived here: the note would ask for what the hook just advised against.
+    if (parallel) result.problems = result.problems.filter((d) => d.code !== "done-outside-archive");
     const text = impactText(rel, onlyNew(root, rel, result), 8, lang);
     if (text) parts.push(text);
   }
@@ -537,6 +581,10 @@ async function main(): Promise<number> {
       return 0;
     case "archive": {
       const write = flag("--write");
+      if (write && parallelWorktree(root)) {
+        console.error(t.close.notHere);
+        return 1;
+      }
       const json = flag("--json");
       const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
       if (write) {
@@ -544,6 +592,77 @@ async function main(): Promise<number> {
       }
       const files = plan.edits.map((e) => e.path);
       console.log(json ? JSON.stringify({ written: write, moves: plan.moves, emptied: plan.emptied, files }) : archiveText(plan, loaded.schema, write, lang));
+      return 0;
+    }
+    case "close": {
+      const id = args.find((a) => !a.startsWith("--"));
+      const note = option("--note") ?? null;
+      if (!id) return usage(t.close.usage);
+      const found = index.items.filter((o) => o.id === id && !o.key.includes("@"));
+      const open = found.filter((o) => !isClosed(o));
+      if (found.length === 0) {
+        console.error(t.close.unknown(id));
+        return 1;
+      }
+      if (open.length === 0) {
+        console.log(t.close.already(id));
+        return 0;
+      }
+      if (open.length > 1) {
+        console.error(t.close.ambiguous(id, open.map((o) => `${o.path}:${o.line}`).join(", ")));
+        return 1;
+      }
+      if (parallelWorktree(root)) {
+        const branch = git(root, "branch", "--show-current")?.trim() || path.basename(root);
+        const file = closingPath(branch);
+        const target = path.join(root, file);
+        writeInside(root, file, addClosing(existsSync(target) ? readFileSync(target, "utf8") : null, branch, id, note));
+        console.log(t.close.parallel(id, file));
+        return 0;
+      }
+      const plan = await planClosings(withClosings(root, loaded.schema), loaded.schema, [{ id, note, path: "", line: 0 }], { title: t.archiveTitle });
+      const left = plan.left[0];
+      if (left) {
+        console.error(left.problem === "by-hand" ? t.close.byHand(id, left.where ?? "") : left.problem === "ambiguous" ? t.close.ambiguous(id, left.where ?? "") : t.close.unknown(id));
+        return 1;
+      }
+      applyInside(root, plan.edits);
+      console.log([t.close.closed(id, plan.applied[0]!.file), ...(plan.moves.length ? [archiveText(plan, loaded.schema, true, lang)] : [])].join("\n"));
+      return 0;
+    }
+    case "closing": {
+      const write = flag("--write");
+      const json = flag("--json");
+      const entries = closingsOf(root);
+      if (!write) {
+        const titles = new Map(index.items.filter((o) => o.id).map((o) => [o.id!, o.title]));
+        if (json) console.log(JSON.stringify({ closings: entries.map((c) => ({ ...c, title: titles.get(c.id) ?? null })) }));
+        else if (!entries.length) console.log(t.close.none);
+        else console.log([t.close.head(entries.length, new Set(entries.map((c) => c.path)).size), ...entries.map((c) => t.close.entry(c.id, cut(titles.get(c.id) ?? "?", 60), c.note)), t.close.writeHint].join("\n"));
+        return 0;
+      }
+      if (parallelWorktree(root)) {
+        console.error(t.close.notHere);
+        return 1;
+      }
+      const plan = await planClosings(withClosings(root, loaded.schema), loaded.schema, entries, { title: t.archiveTitle });
+      applyInside(root, plan.edits, plan.removed);
+      if (json) {
+        console.log(JSON.stringify({ applied: plan.applied, left: plan.left, moves: plan.moves, emptied: plan.emptied, files: plan.edits.map((e) => e.path), removed: plan.removed }));
+        return 0;
+      }
+      if (!entries.length) {
+        console.log(t.close.none);
+        return 0;
+      }
+      const out = [t.close.applied(plan.applied.length), ...plan.applied.map((a) => t.close.entry(a.id, cut(a.title, 60), a.note))];
+      if (plan.left.length) out.push(t.close.left(plan.left.length), ...plan.left.map((l) => `  ${l.id.padEnd(6)} ${t.close.problem[l.problem]}${l.where ? ` (${l.where})` : ""}  ${l.path}:${l.line}`));
+      if (plan.moves.length) out.push(archiveText(plan, loaded.schema, true, lang));
+      // Each file that lost items: its Status needs the notes the worktrees left.
+      const byFile = new Map<string, string[]>();
+      for (const a of plan.applied) byFile.set(a.file, [...(byFile.get(a.file) ?? []), ...(a.note ? [`${a.id} ${a.note}`] : [a.id])]);
+      for (const [file, notes] of byFile) out.push(t.close.rewrite(file, notes.join("; ")));
+      console.log(out.join("\n"));
       return 0;
     }
     case "changelog": {

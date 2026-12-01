@@ -129,6 +129,11 @@ const en = {
     files: (n: number, list: string) => `${n} ${n === 1 ? "file" : "files"} (${list})`,
     more: (k: number) => `and ${k} more`,
     archivedNow: (list: string) => `Moved to the archive: ${list}.`,
+    parallel: (branch: string) =>
+      `Parallel worktree (${branch}): close items with plancia close <ID> --note "…", not by changing their status. Their status, the archive, the Status sections and the index of the roadmap are written on the main checkout after the merge, since other branches touch them too.`,
+    closingsWait: (n: number, ids: string) => `${n} ${n === 1 ? "item" : "items"} closed in parallel worktrees (${ids}): plancia closing --write, then rewrite the Status sections and index rows it names`,
+    parallelClosed: (ids: string, file: string) =>
+      `This is a parallel worktree: closing ${ids} in ${file} conflicts at merge with the other branches. Put the status back as it was and run plancia close <ID> --note "…" instead.`,
     pushStopped: "Push stopped by Plancia: plancia check finds problems in the repo (in the working folder, uncommitted files included).",
     pushFix: "Fix them, commit and push again. Only if the person explicitly asks to publish anyway: PLANCIA_PUSH_UNCHECKED=1 before git push.",
     askLog: (what: string, already: string | null, skill = true) =>
@@ -179,6 +184,25 @@ const en = {
     indexSame: (p: string) => `The index of ${p} is up to date.`,
     indexChanged: (p: string, n: number, write: boolean) => (write ? `Written: the index of ${p}, ${n} ${n === 1 ? "card" : "cards"}.` : `The index of ${p} is out of date (${n} ${n === 1 ? "card" : "cards"}): plancia source index --write rewrites it.`),
   },
+  close: {
+    usage: 'plancia close <ID> [--note "what the Status should say"]',
+    unknown: (id: string) => `${id}: no item with this ID.`,
+    ambiguous: (id: string, where: string) => `${id} is more than one item (${where}): fix the IDs first.`,
+    already: (id: string) => `${id} is done already.`,
+    parallel: (id: string, file: string) =>
+      `Closed ${id} in ${file}, not in its own file: this is a parallel worktree. After the merge, on the main checkout, plancia closing --write sets its status and archives it. Commit ${file} with your work.`,
+    closed: (id: string, path: string) => `Closed ${id} in ${path}.`,
+    byHand: (id: string, where: string) => `${id}: its status is not in a line Plancia can rewrite (${where}): set it by hand.`,
+    none: "No closings waiting in .plancia/closing/.",
+    head: (n: number, files: number) => `Closed in parallel worktrees, to apply on the main checkout (${n} in ${files} ${files === 1 ? "file" : "files"}):`,
+    entry: (id: string, title: string, note: string | null) => `  ${id.padEnd(6)} ${title}${note ? `  · ${note}` : ""}`,
+    writeHint: "plancia closing --write applies them: the statuses, the archive, the closing files removed.",
+    notHere: "This is a parallel worktree: closings are applied on the main checkout, after the merge. Nothing written.",
+    applied: (n: number) => `Applied (${n}):`,
+    left: (n: number) => `Left in their file (${n}):`,
+    problem: { unknown: "no item with this ID", ambiguous: "more than one item", "by-hand": "set the status by hand, then remove the line" } as Record<string, string>,
+    rewrite: (path: string, notes: string) => `Rewrite the Status of ${path} and its row in the index${notes ? `, with: ${notes}` : ""}.`,
+  },
   help: `plancia: the repo as the indexer reads it, on the local files.
 
   plancia today [--owner <text>] [--days 14]   due, blocked, to decide; notes left for you
@@ -189,6 +213,8 @@ const en = {
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
+  plancia close <ID> [--note <text>]           close an item; in a parallel worktree, in .plancia/closing/<branch>.md
+  plancia closing [--write] [--json]           items closed in parallel worktrees; --write applies them on the main checkout
   plancia hooks <codex | cursor> [--write]     the same hooks for Codex or Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
@@ -328,6 +354,11 @@ const it: Text = {
     closedIds: (ids) => `chiuse ${ids}`,
     files: (n, list) => `${n} file (${list})`,
     more: (k) => `e altri ${k}`,
+    parallel: (branch) =>
+      `Worktree parallelo (${branch}): chiudi gli elementi con plancia close <ID> --note "…", non cambiandone lo stato. Lo stato, l'archivio, le sezioni Status e l'indice della roadmap si scrivono sul checkout principale dopo il merge, perché li toccano anche gli altri branch.`,
+    closingsWait: (n, ids) => `${n === 1 ? "1 elemento chiuso" : `${n} elementi chiusi`} in worktree paralleli (${ids}): plancia closing --write, poi riscrivi le sezioni Status e le righe dell'indice che indica`,
+    parallelClosed: (ids, file) =>
+      `Questo è un worktree parallelo: chiudere ${ids} in ${file} va in conflitto al merge con gli altri branch. Rimetti lo stato com'era e usa plancia close <ID> --note "…".`,
     archivedNow: (list) => `Spostate nell'archivio: ${list}.`,
     pushStopped: "Push fermato da Plancia: plancia check trova problemi nel repo (nella cartella di lavoro, compresi i file non committati).",
     pushFix: "Correggili, fai commit e rifai il push. Solo se la persona chiede esplicitamente di pubblicare lo stesso: PLANCIA_PUSH_UNCHECKED=1 davanti a git push.",
@@ -379,6 +410,25 @@ const it: Text = {
     indexSame: (p) => `L'indice di ${p} è aggiornato.`,
     indexChanged: (p, n, write) => (write ? `Scritto: l'indice di ${p}, ${n} ${n === 1 ? "scheda" : "schede"}.` : `L'indice di ${p} non è aggiornato (${n} ${n === 1 ? "scheda" : "schede"}): plancia source index --write lo riscrive.`),
   },
+  close: {
+    usage: 'plancia close <ID> [--note "cosa deve dire lo Status"]',
+    unknown: (id) => `${id}: nessun elemento con questo ID.`,
+    ambiguous: (id, where) => `${id} è più di un elemento (${where}): prima sistema gli ID.`,
+    already: (id) => `${id} è già fatto.`,
+    parallel: (id, file) =>
+      `Chiuso ${id} in ${file}, non nel suo file: questo è un worktree parallelo. Dopo il merge, sul checkout principale, plancia closing --write ne scrive lo stato e lo archivia. Committa ${file} con il tuo lavoro.`,
+    closed: (id, path) => `Chiuso ${id} in ${path}.`,
+    byHand: (id, where) => `${id}: il suo stato non è in una riga che Plancia sa riscrivere (${where}): mettilo a mano.`,
+    none: "Nessuna chiusura in attesa in .plancia/closing/.",
+    head: (n, files) => `Chiusi in worktree paralleli, da applicare sul checkout principale (${n} in ${files} file):`,
+    entry: (id, title, note) => `  ${id.padEnd(6)} ${title}${note ? `  · ${note}` : ""}`,
+    writeHint: "plancia closing --write li applica: gli stati, l'archivio, i file di chiusura tolti.",
+    notHere: "Questo è un worktree parallelo: le chiusure si applicano sul checkout principale, dopo il merge. Niente scritto.",
+    applied: (n) => `Applicate (${n}):`,
+    left: (n) => `Rimaste nel loro file (${n}):`,
+    problem: { unknown: "nessun elemento con questo ID", ambiguous: "più di un elemento", "by-hand": "metti lo stato a mano, poi togli la riga" },
+    rewrite: (path, notes) => `Riscrivi lo Status di ${path} e la sua riga nell'indice${notes ? `, con: ${notes}` : ""}.`,
+  },
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
   plancia today [--owner <testo>] [--days 14]  scadenze, blocchi, decisioni; note lasciate per te
@@ -389,6 +439,8 @@ const it: Text = {
   plancia map                                  il repo con il costo di ogni parte
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
+  plancia close <ID> [--note <testo>]          chiude un elemento; in un worktree parallelo, in .plancia/closing/<branch>.md
+  plancia closing [--write] [--json]           elementi chiusi in worktree paralleli; --write li applica sul checkout principale
   plancia hooks <codex | cursor> [--write]     gli stessi hook per Codex o Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva
   plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git

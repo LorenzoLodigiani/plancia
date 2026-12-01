@@ -94,7 +94,7 @@ describe("show and radius", () => {
 
   it("lists every place that cites a decision", () => {
     const text = radius(ix, "D2");
-    expect(text).toContain("cited 4 times in 4 files");
+    expect(text).toContain("cited 5 times in 5 files");
     expect(text).toContain("work/todo.md:7  task T1 Buy the van");
   });
 });
@@ -125,7 +125,7 @@ describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
     expect(r.problems).toBe(4);
-    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 41 items, 25 documents");
+    expect(r.text.split("\n")[0]).toBe("4 problems, 6 notes · 41 items, 26 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });
@@ -133,7 +133,7 @@ describe("check", () => {
 describe("map", () => {
   it("gives the cost of the repo by area and of its heaviest documents", () => {
     const text = map(ix);
-    expect(text).toMatch(/^Aurora Bike Workshop: 25 documents/);
+    expect(text).toMatch(/^Aurora Bike Workshop: 26 documents/);
     expect(text).toMatch(/work\s+3 docs/);
   });
 });

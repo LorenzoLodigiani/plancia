@@ -361,6 +361,8 @@ export const it: Dict = {
       "ambiguous-id": "Un ID che corrisponde a più oggetti: le sue citazioni non si possono attribuire.",
       "duplicate-id": "Lo stesso ID in file diversi dello stesso tipo.",
       "superseded-id": "Lo stesso ID più volte nello stesso file: vale una riga, le altre sono superate.",
+      "closing-pending": "Elementi chiusi in un worktree parallelo (in .plancia/closing/): qui sono già fatti; sul checkout principale `plancia closing --write` ne scrive lo stato nei loro file e li archivia.",
+      "closing-unknown": "Una chiusura in .plancia/closing/ indica un ID che non corrisponde a nessun elemento.",
       "same-id-same-date": "Due righe con lo stesso ID e la stessa data ma titoli diversi: due elementi hanno preso lo stesso ID, come fanno due branch che scrivono ciascuno il prossimo libero.",
       "item-without-id": "Oggetti senza ID: si leggono, ma per modificarli da qui serviranno identità stabili.",
       "empty-source": "Un tipo dello schema che non trova file.",

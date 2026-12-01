@@ -42,6 +42,8 @@ types:
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `archive [--write] [--json]` | Done items to move to their type's archive |
+| `close <ID> [--note <text>]` | Closes an item; in a parallel worktree, in `.plancia/closing/<branch>.md` |
+| `closing [--write] [--json]` | Items closed in parallel worktrees; `--write` applies them on the main checkout |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
 | `mirror [<tool> [--write] [--scope <text>]] < records.json` | The issues or pages your agent read from a tool's MCP server (Linear, Notion) as read-only Markdown in `.plancia/mirror/<tool>/`; without a tool, the mirrors and when each was refreshed |
 | `read` | The index as JSON, for other tools |

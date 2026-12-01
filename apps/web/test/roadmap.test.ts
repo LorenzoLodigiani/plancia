@@ -35,7 +35,8 @@ describe("roadmap", () => {
     expect(entry12.children.map((f) => [f.item.title, f.level])).toEqual([["Shared calendar", 1], ["Contact form", 1]]);
     expect(one!.groups[0]!.entries).toHaveLength(4); // sub-items are not entries of their own
     expect(two!.groups.map((g) => [g.section, g.entries.length])).toEqual([["Van", 2], ["Routes", 2]]);
-    expect(two!.category).toBe("todo");
+    // 2.1 is closed in a parallel worktree (.plancia/closing/agent-van.md): the phase has started.
+    expect(two!.category).toBe("inProgress");
   });
 
   it("counts the links of every entry", () => {

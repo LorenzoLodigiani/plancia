@@ -61,6 +61,14 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `${p.id} has another row dated ${p.date} (line ${p.line}) with another title: two items took the same ID. Give this one the next free ID; a change made the same day goes in the row itself`,
     it: (p) => `${p.id} ha un'altra riga del ${p.date} (riga ${p.line}) con un altro titolo: due elementi hanno preso lo stesso ID. Dai a questo il prossimo ID libero; una modifica dello stesso giorno va nella riga stessa`,
   },
+  "closing-pending": {
+    en: (p) => `${p.count} ${n(p, "count") === 1 ? "item closed" : "items closed"} in a parallel worktree (${p.ids}): already done in the index; on the main checkout plancia closing --write sets ${n(p, "count") === 1 ? "its status" : "their statuses"} and archives`,
+    it: (p) => `${p.count} ${n(p, "count") === 1 ? "elemento chiuso" : "elementi chiusi"} in un worktree parallelo (${p.ids}): già fatti nell'indice; sul checkout principale plancia closing --write ne scrive lo stato e archivia`,
+  },
+  "closing-unknown": {
+    en: (p) => `${p.id} is closed here but matches no item: fix the ID or remove the line`,
+    it: (p) => `${p.id} è chiuso qui ma non corrisponde a nessun elemento: correggi l'ID o togli la riga`,
+  },
   "duplicate-id": {
     en: (p) => `${p.id} appears as ${p.type} in more than one file`,
     it: (p) => `${p.id} compare come ${p.type} in più di un file`,

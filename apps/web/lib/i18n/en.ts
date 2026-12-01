@@ -368,6 +368,8 @@ export const en = {
       "ambiguous-id": "An ID that matches more than one item: its citations cannot be attributed.",
       "duplicate-id": "The same ID in different files of the same type.",
       "superseded-id": "The same ID several times in the same file: one row is current, the others are superseded.",
+      "closing-pending": "Items closed in a parallel worktree (in .plancia/closing/): done here already; on the main checkout `plancia closing --write` sets their status in their files and archives them.",
+      "closing-unknown": "A closing in .plancia/closing/ names an ID that matches no item.",
       "same-id-same-date": "Two rows with the same ID and the same date but different titles: two items took the same ID, as two branches do when each writes the next free one.",
       "item-without-id": "Items without an ID: they are read, but changing them from here will need stable identities.",
       "empty-source": "A type of the schema that finds no files.",

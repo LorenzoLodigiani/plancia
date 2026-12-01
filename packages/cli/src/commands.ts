@@ -34,7 +34,7 @@ import { count, TEXT, type Text } from "./text.ts";
 
 const DAY = 86_400_000;
 const plain = (s: string) => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~]+/g, "").replace(/\s+/g, " ").trim();
-const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+export const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const where = (o: { path: string; line: number }) => `${o.path}:${o.line}`;
 const textOf = (lang: Lang = "en"): Text => TEXT[lang] ?? TEXT.en;
 

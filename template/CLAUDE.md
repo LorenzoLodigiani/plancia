@@ -35,6 +35,7 @@ Every fact has one home, written in full there; other files link to it with half
 
 - **At every change, update what depends on it** (a rule of the method): a closed task, a changed decision or a new number update the files that cite them. `plancia radius <ID>` lists them; the plugin's hook says it after every edit.
 - **After an item is closed**: it moves to its archive (`plancia archive --write`, done by the hook), the Status section of its phase is rewritten, not lengthened, and the panel changes if the state changed.
+- **In a parallel worktree** (several agents at once, each on its own branch): close items with `plancia close <ID> --note "…"`, which writes `.plancia/closing/<branch>.md` instead of their files; after the merge, on the main checkout, `plancia closing --write` applies them and the Status sections are rewritten once.
 - **Numbers** carry their source: a card with its page (the card's ID, then "p. 9"), or a link.
 - **New ideas** go among the open questions of the decisions or at the bottom of the to-do, not into today's work.
 - **Rules for whoever works here** live in this repo, not in the agent's memory. Secrets (`.env`, tokens) never go through git, chat or email, and the agent does not read them ([.claude/settings.json](.claude/settings.json)).

@@ -53,6 +53,11 @@ export interface Item {
   home?: string | null;
   /** Registries: the other rows, in other files, that describe the same item. */
   elsewhere?: Location[];
+  /**
+   * Closed in a parallel worktree (1.22): the entry of `.plancia/closing/` that makes it done. Its own file
+   * still has the old status until `plancia closing --write` runs on the main checkout.
+   */
+  closing?: { path: string; line: number; note: string | null };
 }
 
 /** Another row of the same item, with its own fields. */
@@ -86,6 +91,8 @@ export type DiagnosticCode =
   | "duplicate-id"
   | "superseded-id"
   | "same-id-same-date"
+  | "closing-pending"
+  | "closing-unknown"
   | "empty-source"
   | "source-not-indexed"
   | "invalid-yaml"

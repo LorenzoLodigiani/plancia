@@ -11,6 +11,7 @@ import { compile, logDate, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
 import type { Source } from "./source.ts";
 import { wikiResolver } from "./wikilinks.ts";
+import { doneStatus, isClosingPath, parseClosings } from "./closing.ts";
 
 const MARKDOWN = /\.md$/i;
 
@@ -217,6 +218,26 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   for (const o of items) if (o.id && !superseded.has(o.key)) byId.set(o.id, [...(byId.get(o.id) ?? []), o]);
   const byFile = new Map<string, Item[]>();
   for (const o of items) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
+
+  // Closings written in a parallel worktree (1.22): the item is done, though its file says so only once
+  // `plancia closing --write` runs on the main checkout.
+  for (const p of all.filter(isClosingPath).sort()) {
+    const closed: string[] = [];
+    for (const c of parseClosings(p, parsedFiles.has(p) ? documents.find((d) => d.path === p)!.content : await source.read(p))) {
+      const list = (byId.get(c.id) ?? []).filter((o) => o.kind !== "done");
+      const target = list.length === 1 ? list[0]! : null;
+      if (!target) {
+        if (!byId.has(c.id)) diagnostics.push(diagnostic({ level: "warning", code: "closing-unknown", params: { id: c.id }, path: p, line: c.line }));
+        continue;
+      }
+      const done = doneStatus(schema.types[target.type]!, schema.status_words);
+      target.status = done?.label ?? "done";
+      target.kind = "done";
+      target.closing = { path: p, line: c.line, note: c.note };
+      closed.push(c.id);
+    }
+    if (closed.length) diagnostics.push(diagnostic({ level: "info", code: "closing-pending", params: { count: closed.length, ids: closed.join(", ") }, path: p }));
+  }
   // The lines each item spans, file by file: for a merged registry also the lines in the other files.
   type Span = { key: string; id: string | null; line: number; endLine: number };
   const spans = new Map<string, Span[]>();
