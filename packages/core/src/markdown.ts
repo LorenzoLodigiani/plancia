@@ -50,6 +50,8 @@ export interface ParsedMarkdown {
   tables: Table[];
   /** The lines of the file, with code blocks and front matter blanked: the base for citations and lines. */
   textLines: string[];
+  /** The code blocks, blanked in `textLines`: first and last line, and the column they start at (1 = no indent). */
+  code: { line: number; endLine: number; column: number }[];
 }
 
 const YAML_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
@@ -76,7 +78,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
   const headings: Heading[] = [];
   const links: MdLink[] = [];
   const tables: Table[] = [];
-  const codeLines: [number, number][] = [];
+  const code: ParsedMarkdown["code"] = [];
 
   // Top-level nodes come in order: the last heading seen is the current section.
   let section: string | null = null;
@@ -94,7 +96,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
         links.push({ url: n.url, text: n.label ?? n.identifier, line });
         break;
       case "code":
-        codeLines.push([line, n.position?.end.line ?? line]);
+        code.push({ line, endLine: n.position?.end.line ?? line, column: n.position?.start.column ?? 1 });
         return;
       case "table":
         tables.push(readTable(n, section));
@@ -113,7 +115,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
   groups.sort((a, b) => a.line - b.line);
 
   const textLines = body.split(/\r?\n/);
-  for (const [from, to] of codeLines) for (let i = from; i <= to; i++) textLines[i - 1] = "";
+  for (const c of code) for (let i = c.line; i <= c.endLine; i++) textLines[i - 1] = "";
   const front = m ? (m[0].match(/\n/g) ?? []).length : 0;
   const frontLines = front ? text.split(/\r?\n/, front) : [];
   const wikilinks = findWikilinks(textLines.map((l, i) => (i < front ? (frontLines[i] ?? "") : l)));
@@ -130,6 +132,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
     wikilinks,
     tables,
     textLines,
+    code,
   };
 }
 

@@ -5,6 +5,7 @@
 ## Steps
 
 - 🟡 0.28 Users for everyone who works on a linked project — owner: Lorenzo
+- ⬜ 0.34 The local preview runs on a fresh clone with no `.env.local`, never with an admin's keys; search takes commas, parentheses and `*`
 
 ## Status
 

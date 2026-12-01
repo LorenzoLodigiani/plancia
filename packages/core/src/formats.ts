@@ -62,10 +62,19 @@ function readLines(type: string, cfg: TypeConfig, path: string, parsed: ParsedMa
 
   // An item extends over the lines below it (its sub-items) up to the first non-empty line
   // with equal or smaller indentation, or a heading.
+  // A code block indented under the item is part of it, though its lines are blanked (1.24).
+  const codeAt = new Map(parsed.code.map((c) => [c.line, c]));
   for (const o of found) {
     let end = o.line;
     for (let j = o.line; j < lines.length; j++) {
       const l = lines[j] ?? "";
+      const block = codeAt.get(j + 1);
+      if (block) {
+        if (block.column - 1 <= o.indent) break;
+        end = block.endLine;
+        j = block.endLine - 1;
+        continue;
+      }
       if (l.trim() === "") continue;
       if (indentOf(l) <= o.indent || /^#{1,6}\s/.test(l)) break;
       end = j + 1;

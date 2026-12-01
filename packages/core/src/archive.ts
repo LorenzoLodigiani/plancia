@@ -43,6 +43,8 @@ export interface ArchivePlan {
 export interface ArchiveOptions {
   /** The title of an archive file that does not exist yet, from the plural label of the type. */
   title?: (label: string) => string;
+  /** Only these types (the post-edit hook moves only those with `auto_archive`, D43). All of them when absent. */
+  types?: string[];
 }
 
 /**
@@ -99,22 +101,26 @@ export function moveLinks(line: string, from: string, to: string): string {
 /** Computes the moves of every type with an archive, as file edits. Reads through the source, writes nothing. */
 export async function planArchive(source: Source, schema: Schema, options: ArchiveOptions = {}): Promise<ArchivePlan> {
   const all = await source.list();
+  // Texts are worked on with \n and written back with the line ending of their file (1.24).
   const texts = new Map<string, string | null>();
   const originals = new Map<string, string | null>();
+  const eols = new Map<string, string>();
   const read = async (p: string): Promise<string | null> => {
     if (!texts.has(p)) {
       let t: string | null = null;
       if (all.includes(p)) t = await source.read(p);
-      texts.set(p, t);
       originals.set(p, t);
+      if (t !== null && t.includes("\r\n")) eols.set(p, "\r\n");
+      texts.set(p, t === null ? null : t.replace(/\r\n/g, "\n"));
     }
     return texts.get(p)!;
   };
 
   const moves: ArchiveMove[] = [];
   const emptied: ArchivePlan["emptied"] = [];
+  const receivers = new Set<string>();
   for (const [type, cfg] of Object.entries(schema.types)) {
-    if (cfg.format !== "lines" || !cfg.archive) continue;
+    if (cfg.format !== "lines" || !cfg.archive || (options.types && !options.types.includes(type))) continue;
     const archive = cfg.archive;
     const files = archivedFiles(all, schema, cfg);
     const incoming = new Map<string, Incoming>();
@@ -135,8 +141,10 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
         const block: string[] = [];
         for (let i = o.line - 1; i < o.endLine; i++) {
           gone.add(i);
-          if (lines[i]!.trim()) block.push(moveLinks(lines[i]!, path.dirname(file), path.dirname(archive)));
+          block.push(moveLinks(lines[i]!, path.dirname(file), path.dirname(archive)));
         }
+        // Empty lines inside the block stay (a code block keeps its own); those at its end do not.
+        while (block.length > 1 && !block[block.length - 1]!.trim()) block.pop();
         blocks.push(block);
         moves.push({ type, id: o.id, title: o.title, from: file, line: o.line, to: archive, section });
       }
@@ -150,14 +158,20 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
     if (!incoming.size) continue;
     const label = cfg.plural ?? cfg.label ?? type;
     const title = options.title?.(label) ?? `${label} · archive`;
-    texts.set(archive, intoArchive((await read(archive)) ?? `# ${title}\n`, incoming, cfg, titles));
+    const existing = await read(archive);
+    if (existing === null) eols.set(archive, eols.get([...incoming.values()][0]!.file) ?? "\n");
+    texts.set(archive, intoArchive(existing ?? `# ${title}\n`, incoming, cfg, titles));
+    receivers.add(archive);
   }
 
+  // The files that receive lines are written first: if a write fails halfway, a line is in two files, never in none.
   const edits: FileEdit[] = [];
-  for (const [p, after] of texts) {
+  for (const [p, text] of texts) {
     const before = originals.get(p) ?? null;
+    const after = text === null ? null : text.replace(/\n/g, eols.get(p) ?? "\n");
     if (after !== null && after !== before) edits.push({ path: p, before, after });
   }
+  edits.sort((a, b) => Number(receivers.has(b.path)) - Number(receivers.has(a.path)));
   return { moves, emptied, edits };
 }
 
@@ -191,14 +205,19 @@ interface Incoming {
 }
 
 /**
- * Adds the incoming blocks to the archive, each under the section of its file. A section that receives items
- * is written again: free text first, then the items in ID order (the same ID twice: the one that arrives wins),
- * then those without ID. A new section goes in the order of the files; the other sections stay as they are.
+ * Adds the incoming blocks to the archive, each under the section of its file. What a section already holds
+ * is never moved or dropped (free text, subheadings, code written by hand stay where they are): each block
+ * goes after the last item whose ID comes before its own, or after the last item when it has no ID. A block
+ * equal to one already there is not added twice; the same ID with another text is added too, as a newer
+ * version, so nothing is lost (1.24). A new section goes in the order of the files.
  */
 function intoArchive(text: string, incoming: Map<string, Incoming>, cfg: TypeConfig, titles: Map<string, number>): string {
   const sections: Section[] = [{ name: null, lines: [] }];
+  let fence: string | null = null;
   for (const l of text.replace(/\n+$/, "").split("\n")) {
-    const h = /^##\s+(.+?)\s*#*\s*$/.exec(l);
+    const f = /^\s*(`{3,}|~{3,})/.exec(l)?.[1];
+    if (f && (fence === null || (f[0] === fence[0] && f.length >= fence.length))) fence = fence === null ? f : null;
+    const h = fence === null && !f ? /^##\s+(.+?)\s*#*\s*$/.exec(l) : null;
     if (h) sections.push({ name: h[1]!, lines: [l] });
     else sections[sections.length - 1]!.lines.push(l);
   }
@@ -214,11 +233,12 @@ function intoArchive(text: string, incoming: Map<string, Incoming>, cfg: TypeCon
       if (at < 0) sections.push(s);
       else sections.splice(at, 0, s);
     }
-    s.lines = rewrite(s, blocks, cfg);
+    s.lines = insertBlocks(s.lines, blocks, cfg);
   }
 
   const out: string[] = [];
   sections.forEach((s, i) => {
+    while (s.lines.length > 1 && !s.lines[s.lines.length - 1]!.trim()) s.lines.pop();
     if (i > 0 && out.length && out[out.length - 1]!.trim()) out.push("");
     out.push(...s.lines);
   });
@@ -226,7 +246,38 @@ function intoArchive(text: string, incoming: Map<string, Incoming>, cfg: TypeCon
   return `${out.join("\n")}\n`;
 }
 
-function rewrite(s: Section, incoming: string[][], cfg: TypeConfig): string[] {
+/** The items already in a section: where each starts and ends, and its ID. Lines inside code blocks are not items. */
+function itemsOf(lines: string[], idOf: (l: string) => string | null | undefined): { id: string | null; start: number; end: number }[] {
+  const found: { id: string | null; start: number; end: number; indent: number }[] = [];
+  let fence: string | null = null;
+  let open: (typeof found)[number] | null = null;
+  const indent = (l: string) => /^[ \t]*/.exec(l)![0].replace(/\t/g, "    ").length;
+  lines.forEach((l, i) => {
+    const f = /^\s*(`{3,}|~{3,})/.exec(l)?.[1];
+    if (fence !== null) {
+      if (f && f[0] === fence[0] && f.length >= fence.length) fence = null;
+      if (open) open.end = i;
+      return;
+    }
+    if (f) {
+      fence = f;
+      if (open && indent(l) > open.indent) open.end = i;
+      else open = null;
+      return;
+    }
+    if (!l.trim()) return;
+    if (open && indent(l) > open.indent && !/^#{1,6}\s/.test(l)) {
+      open.end = i;
+      return;
+    }
+    const id = i > 0 ? idOf(l) : undefined;
+    open = id === undefined ? null : { id, start: i, end: i, indent: indent(l) };
+    if (open) found.push(open);
+  });
+  return found;
+}
+
+function insertBlocks(section: string[], incoming: string[][], cfg: TypeConfig): string[] {
   const re = compile(cfg.pattern!);
   const idRe = cfg.id ? compile(cfg.id) : null;
   const idOf = (line: string) => {
@@ -235,22 +286,26 @@ function rewrite(s: Section, incoming: string[][], cfg: TypeConfig): string[] {
     const id = m.groups?.id ?? m.groups?.ID;
     return id?.trim() || idRe?.exec(line)?.[0] || null;
   };
-  const free: string[] = [];
-  const blocks: { id: string | null; lines: string[] }[] = [];
-  for (const l of s.lines.slice(1)) {
-    if (!l.trim()) continue;
-    const id = /^\S/.test(l) ? idOf(l) : undefined;
-    if (id !== undefined) blocks.push({ id, lines: [l] });
-    else if (blocks.length) blocks[blocks.length - 1]!.lines.push(l);
-    else free.push(l);
+  let lines = [...section];
+  for (const block of incoming) {
+    const items = itemsOf(lines, idOf);
+    const same = (it: { start: number; end: number }) => lines.slice(it.start, it.end + 1).join("\n").trimEnd() === block.join("\n").trimEnd();
+    if (items.some(same)) continue;
+    const id = idOf(block[0]!) ?? null;
+    const withId = items.filter((it) => it.id !== null);
+    const prev = id === null ? undefined : withId.filter((it) => byNumber(it.id!, id) <= 0).pop();
+    const next = id === null ? undefined : withId.find((it) => byNumber(it.id!, id) > 0);
+    let at: number;
+    if (prev) at = prev.end + 1;
+    else if (next) at = next.start;
+    else if (items.length) at = items[items.length - 1]!.end + 1;
+    else {
+      // A section with no items yet: after its free text, one empty line between.
+      while (lines.length > 1 && !lines[lines.length - 1]!.trim()) lines.pop();
+      lines.push("");
+      at = lines.length;
+    }
+    lines = [...lines.slice(0, at), ...block, ...lines.slice(at)];
   }
-  for (const b of incoming) blocks.push({ id: idOf(b[0]!) ?? null, lines: b });
-  const byId = new Map<string, string[]>();
-  const without: string[][] = [];
-  for (const b of blocks) {
-    if (b.id) byId.set(b.id, b.lines);
-    else without.push(b.lines);
-  }
-  const sorted = [...byId.keys()].sort(byNumber).map((k) => byId.get(k)!);
-  return [s.lines[0]!, "", ...free, ...(free.length ? [""] : []), ...[...sorted, ...without].flat(), ""];
+  return lines;
 }

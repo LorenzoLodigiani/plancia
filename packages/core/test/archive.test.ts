@@ -136,7 +136,7 @@ Kept here so a phase shows only what is left.
     expect(plan.edits.find((e) => e.path === "roadmap/archive/done.md")!.before).toBeNull();
   });
 
-  it("puts a new section before the sections of later phases, and replaces a step archived twice", async () => {
+  it("puts a new section before the sections of later phases, and keeps both texts of a step archived twice", async () => {
     const repo = files({
       "roadmap/phase-1.md": "# Phase 1 · Website\n\n- ✅ 1.1 Opening hours, again\n",
       "roadmap/phase-2.md": "# Phase 2 · Van\n\n- ⬜ 2.2 Paint it\n",
@@ -146,7 +146,43 @@ Kept here so a phase shows only what is left.
     expect(repo.get("roadmap/archive/done.md")).toBe("# Done\n\n## Phase 1 · Website\n\n- ✅ 1.1 Opening hours, again\n\n## Phase 2 · Van\n\n- ✅ 2.1 Buy it\n\n## Notes\n\nFree text.\n");
     repo.apply([{ path: "roadmap/phase-1.md", after: "# Phase 1 · Website\n\n- ✅ 1.1 Opening hours, final\n" }]);
     repo.apply((await planArchive(repo.source, parseSchema(SCHEMA))).edits);
-    expect(repo.get("roadmap/archive/done.md")).toContain("## Phase 1 · Website\n\n- ✅ 1.1 Opening hours, final\n\n## Phase 2");
+    // The newer text goes after the older one, which is not dropped (1.24): the index reads the last as current.
+    expect(repo.get("roadmap/archive/done.md")).toContain("## Phase 1 · Website\n\n- ✅ 1.1 Opening hours, again\n- ✅ 1.1 Opening hours, final\n\n## Phase 2");
+    // The same text archived again is not written twice.
+    repo.apply([{ path: "roadmap/phase-1.md", after: "# Phase 1 · Website\n\n- ✅ 1.1 Opening hours, final\n" }]);
+    repo.apply((await planArchive(repo.source, parseSchema(SCHEMA))).edits);
+    expect(repo.get("roadmap/archive/done.md")!.match(/final/g)).toHaveLength(1);
+  });
+
+  it("never loses content (1.24): two items with one ID, a code block, a section edited by hand", async () => {
+    const repo = files({
+      "roadmap/phase-1.md": "# Phase 1 · Website\n\n- ✅ 1.5 First thing\n- ✅ 1.5 Second thing\n- ✅ 1.6 With code\n  ```yaml\n  a: 1\n\n  b: 2\n  ```\n- ⬜ 1.7 Open\n",
+      "roadmap/archive/done.md":
+        "# Done\n\n## Phase 1 · Website\n\nWritten by hand before the list.\n\n- ✅ 1.1 Old\n\n### A note\n\nA paragraph under it.\n\n```\n## not a heading\n```\n\n- ✅ 1.9 Later\n",
+    });
+    const plan = await planArchive(repo.source, parseSchema(SCHEMA));
+    expect(plan.moves.map((m) => m.title)).toEqual(["First thing", "Second thing", "With code"]);
+    repo.apply(plan.edits);
+    expect(repo.get("roadmap/phase-1.md")).toBe("# Phase 1 · Website\n\n- ⬜ 1.7 Open\n");
+    expect(repo.get("roadmap/archive/done.md")).toBe(
+      // Each new item right after the one before it by ID; the text written by hand stays as it was.
+      "# Done\n\n## Phase 1 · Website\n\nWritten by hand before the list.\n\n- ✅ 1.1 Old\n- ✅ 1.5 First thing\n- ✅ 1.5 Second thing\n- ✅ 1.6 With code\n  ```yaml\n  a: 1\n\n  b: 2\n  ```\n\n### A note\n\nA paragraph under it.\n\n```\n## not a heading\n```\n\n- ✅ 1.9 Later\n",
+    );
+  });
+
+  it("writes the archive before the files that lose lines, and keeps their line endings", async () => {
+    const repo = files({ "roadmap/phase-1.md": "# Phase 1 · Website\r\n\r\n- ✅ 1.1 Done\r\n- ⬜ 1.2 Open\r\n" });
+    const plan = await planArchive(repo.source, parseSchema(SCHEMA));
+    expect(plan.edits.map((e) => e.path)).toEqual(["roadmap/archive/done.md", "roadmap/phase-1.md"]);
+    repo.apply(plan.edits);
+    expect(repo.get("roadmap/phase-1.md")).toBe("# Phase 1 · Website\r\n\r\n- ⬜ 1.2 Open\r\n");
+    expect(repo.get("roadmap/archive/done.md")).toBe("# step · archive\r\n\r\n## Phase 1 · Website\r\n\r\n- ✅ 1.1 Done\r\n");
+  });
+
+  it("reads `./roadmap/archive/done.md` as the archive itself, which is never archived", async () => {
+    const schema = parseSchema(SCHEMA.replace("archive: roadmap/archive/done.md", "archive: ./roadmap//archive/done.md").replace('"roadmap/phase-*.md"', '"roadmap/**/*.md"'));
+    expect(schema.types.step!.archive).toBe("roadmap/archive/done.md");
+    expect((await planArchive(memorySource({ "roadmap/archive/done.md": ARCHIVE }), schema)).moves).toEqual([]);
   });
 
   it("does nothing for a type without archive", async () => {
@@ -173,5 +209,12 @@ describe("diagnostics of the conventions", () => {
     expect(ix.items.find((o) => o.id === "1.1")!.home).toBe("roadmap/phase-1.md");
     // The archive itself is not a phase: what is done there stays there.
     expect(of("done-outside-archive").some((d) => d.path === "roadmap/archive/done.md")).toBe(false);
+  });
+
+  it("makes a done item outside the archive a problem only where the hook moves it by itself (D43)", async () => {
+    const level = async (text: string) => (await buildIndex(memorySource({ "roadmap/phase-1.md": PHASE_1 }), parseSchema(text))).diagnostics.find((d) => d.code === "done-outside-archive")?.level;
+    expect(await level(SCHEMA)).toBe("info");
+    expect(await level(SCHEMA.replace("    archive: roadmap/archive/done.md\n", "    archive: roadmap/archive/done.md\n    auto_archive: true\n"))).toBe("warning");
+    expect(() => parseSchema(SCHEMA.replace("    archive: roadmap/archive/done.md\n", "    auto_archive: true\n"))).toThrow(/auto_archive: needs an archive/);
   });
 });

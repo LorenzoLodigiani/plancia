@@ -54,6 +54,13 @@ export function observe(s: Session, closed: Map<string, string[]>, files: Iterab
   return { ...s, closedSeen: [...closed.keys()].sort(), closedHere: [...here].sort() };
 }
 
+/** How the repo archives its done items (D43): `auto` when some type asks the hook to, `manual` when it only has an archive. */
+export function archiving(schema: Pick<Schema, "types">): "auto" | "manual" | null {
+  const types = Object.values(schema.types);
+  if (types.some((ty) => ty.archive && ty.auto_archive)) return "auto";
+  return types.some((ty) => ty.archive) ? "manual" : null;
+}
+
 /** The log of the schema, or `log/YYYY-MM-DD.md` when the schema does not declare one. */
 export function isLog(schema: Pick<Schema, "log">, rel: string): boolean {
   return logDate({ log: schema.log ?? "log/YYYY-MM-DD.md" }, rel) !== null;

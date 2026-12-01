@@ -115,7 +115,8 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
         const done = doneToArchive(raw.filter((g) => g.type === t.name && g.path === p), schema.status_words);
         if (done.length) {
           const which = done.slice(0, 5).map((g) => g.id ?? `${g.line}`).join(", ") + (done.length > 5 ? "…" : "");
-          diagnostics.push(diagnostic({ level: "warning", code: "done-outside-archive", params: { type: t.cfg.label ?? t.name, count: done.length, items: which, archive }, path: p, line: done[0]!.line }));
+          // A problem only where the plugin moves them by itself (D43): elsewhere the move waits for a yes.
+          diagnostics.push(diagnostic({ level: t.cfg.auto_archive ? "warning" : "info", code: "done-outside-archive", params: { type: t.cfg.label ?? t.name, count: done.length, items: which, archive }, path: p, line: done[0]!.line }));
         }
       }
       if (heading && maxKb) {

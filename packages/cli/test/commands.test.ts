@@ -124,8 +124,9 @@ describe("find", () => {
 describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
-    expect(r.problems).toBe(4);
-    expect(r.text.split("\n")[0]).toBe("4 problems, 6 notes · 41 items, 26 documents");
+    // 1.1 left in its phase is a note: the demo's archive is moved by hand (D43).
+    expect(r.problems).toBe(3);
+    expect(r.text.split("\n")[0]).toBe("3 problems, 7 notes · 41 items, 26 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });

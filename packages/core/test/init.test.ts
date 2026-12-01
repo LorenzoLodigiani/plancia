@@ -22,6 +22,8 @@ describe("proposeSchema on the demo", () => {
     ]);
     expect(schema.types.decision).toMatchObject({ sections: { "Decisions taken": "taken", "Decisions open": "open" } });
     expect(schema.types.step).toMatchObject({ archive: "product/done.md", role: "task", statuses: { "✅": "done", "⬜": "to do" } });
+    // The archive is proposed, never the move after every edit: that waits for a yes (D43).
+    expect(Object.values(schema.types).some((t) => t.auto_archive)).toBe(false);
     const ix = await buildIndex(memorySource(Object.fromEntries(await Promise.all((await source.list()).map(async (f) => [f, await source.read(f)])))), schema);
     for (const f of p.found.filter((x) => x.format !== "document")) expect([f.type, ix.items.filter((i) => i.type === f.type).length]).toEqual([f.type, f.count]);
     // The tasks keep their IDs, owners and due dates.

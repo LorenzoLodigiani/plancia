@@ -55,6 +55,9 @@
 - ✅ 1.20 Wikilinks are links (D37): `[[Note]]` found by name like a vault, in the index, `radius`, the graph and the documents of the web app; a note not written yet is not a broken link; `init` leaves out `.obsidian/` and `.trash/`. Tried on an invented vault and on the local preview
 - ✅ 1.21 Parallel agents in worktrees, tried on a clone with three branches: closing steps of one phase in two branches conflicts in the four files of the method (1.22), and a decision ID taken in two branches merged as two versions of one decision. Now two rows with the same ID and date but another title are a problem (`same-id-same-date`, D39): none on the linked repos, D18 here became one row
 - ✅ 1.22 Closing items in parallel without conflicts (D40): in a linked worktree `plancia close <ID> --note` writes `.plancia/closing/<branch>.md`, the hooks archive nothing and point out an item marked done by hand, the index counts it as done; on the main checkout the session start lists what waits and `plancia closing --write` sets the statuses and archives. Tried on a clone: two worktrees closing 1.7 and 1.8 merged without a conflict, applied with `check` clean
+- ✅ 1.23 The post-edit hook moves done items only for the types whose schema asks (`auto_archive`, D43); otherwise it reports them and `done-outside-archive` is a note
+- ✅ 1.24 `plancia archive` never loses content: two items with the same ID, a failed write, a code block at the end of an item, a section of the archive edited by hand, a path like `./done.md`, CRLF files
+- ✅ 1.25 The stop hook asks for no log when the schema declares none
 
 ## Phase 2 · Open source release
 

@@ -30,7 +30,7 @@ import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { applyInside, insideRoot, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
 import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText } from "@plancia/core/originals";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
-import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
+import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
 import { archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
@@ -283,8 +283,9 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (dirty) lines.push(h.uncommitted(dirty));
   const days = (git(root, "log", "--since=30 days ago", "--format=%cd", "--date=format:%Y-%m-%d") ?? "").split("\n").filter((d) => d && d < today).sort();
   const lastDay = days[days.length - 1];
-  if (lastDay) {
-    const logFile = logPath({ log: schema.log ?? "log/YYYY-MM-DD.md" }, lastDay);
+  // A repo whose schema declares no log is never asked for one (1.25).
+  if (lastDay && schema.log) {
+    const logFile = logPath(schema, lastDay);
     if (logFile && !existsSync(path.join(root, logFile))) lines.push(h.missingLog(lastDay, logFile, agent === "claude"));
   }
   const overdue = index.items
@@ -325,7 +326,7 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
           writeSession(f, { ...s, reported: true });
           continue;
         }
-        if (s.reported) continue;
+        if (s.reported || !schema.log) continue;
         // What that session closed in its own files, as it recorded it: not what was pulled since.
         const p = pending(s);
         if (p.files.length || p.ids.length) {
@@ -344,7 +345,7 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   const viaNpx =
     agent !== "claude" &&
     ((process.argv[1] ?? "").includes(`${path.sep}_npx${path.sep}`) || execFileSync("sh", ["-c", "command -v plancia || true"], { encoding: "utf8" }).trim() === "");
-  console.log(contextOutput(agent, "SessionStart", [h.rules, ...(viaNpx ? [h.viaNpx] : []), ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n")));
+  console.log(contextOutput(agent, "SessionStart", [h.rules(archiving(schema)), ...(viaNpx ? [h.viaNpx] : []), ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n")));
   return 0;
 }
 
@@ -374,8 +375,14 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
     const closed = newlyDone(loaded.schema, rel, git(root, "show", `HEAD:${rel}`), readFileSync(abs, "utf8"));
     if (closed.length) parts.push(t.hook.parallelClosed(closed.join(", "), rel));
   }
-  if (!parallel && Object.values(loaded.schema.types).some((ty) => ty.archive)) {
-    const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
+  // Only the types that ask for it move by themselves (D43); for the others the edit is only told what could move.
+  const auto = Object.entries(loaded.schema.types).filter(([, ty]) => ty.archive && ty.auto_archive).map(([name]) => name);
+  if (!parallel) {
+    const waiting = loaded.index.diagnostics.find((d) => d.code === "done-outside-archive" && d.level === "info" && d.path === rel);
+    if (waiting) parts.push(t.hook.canArchive(Number(waiting.params?.count ?? 1), rel));
+  }
+  if (!parallel && auto.length) {
+    const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle, types: auto });
     if (plan.moves.length) {
       try {
         applyInside(root, plan.edits);
@@ -441,7 +448,7 @@ async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
   const s = readSession(f);
   if (!s || !Object.keys(s.edits).length) return letEnd();
   const loaded = await load(root);
-  if (!loaded) return letEnd();
+  if (!loaded?.schema.log) return letEnd();
   const now = Date.now();
   const due = needsLog(s, closedKeys(loaded.index), now, Boolean(event.stop_hook_active));
   if (!due) return letEnd();

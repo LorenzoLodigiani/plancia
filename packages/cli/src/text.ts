@@ -2,6 +2,9 @@ import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
 
 /** What the `plancia` command says, in every language it speaks (D22). Commands and options stay in English. */
 
+/** How a repo archives its done items (D43): by the hook, by hand, or not at all. */
+export type Archiving = "auto" | "manual" | null;
+
 const en = {
   plural: (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`,
   word: { item: ["item", "items"], time: ["time", "times"], file: ["file", "files"], source: ["source", "sources"], problem: ["problem", "problems"], note: ["note", "notes"], place: ["place", "places"], id: ["ID", "IDs"] } as Record<string, [string, string]>,
@@ -107,9 +110,9 @@ const en = {
   usage: "usage",
   archiveTitle: (label: string) => `${label} · archive`,
   hook: {
-    rules: `Plancia's method in this repo (.plancia/schema.yaml says where each kind of item lives):
+    rules: (archive: Archiving) => `Plancia's method in this repo (.plancia/schema.yaml says where each kind of item lives):
 - Ask the index before reading files: plancia show <ID>, radius <ID>, find <type>, today. Answers come with file and line.
-- When something changes, update everything that depends on it in the same turn: the post-edit hook lists who cites what you touched. Done items move to their archive by themselves.
+- When something changes, update everything that depends on it in the same turn: the post-edit hook lists who cites what you touched.${archive === "auto" ? " Done items move to their archive by themselves." : archive === "manual" ? " Done items stay where they are until plancia archive --write moves them: ask the user first." : ""}
 - The repo is the truth: project state, plans and rules go in its files, not in your memory.
 - Before a push, plancia check must report no problems: the pre-push hook stops a push that has them.`,
     brief: "Where this repo stands:",
@@ -129,6 +132,7 @@ const en = {
     files: (n: number, list: string) => `${n} ${n === 1 ? "file" : "files"} (${list})`,
     more: (k: number) => `and ${k} more`,
     archivedNow: (list: string) => `Moved to the archive: ${list}.`,
+    canArchive: (n: number, file: string) => `${n === 1 ? "1 done item" : `${n} done items`} in ${file} can move to the archive: plancia archive --write, if the user agrees.`,
     parallel: (branch: string) =>
       `Parallel worktree (${branch}): close items with plancia close <ID> --note "…", not by changing their status. Their status, the archive, the Status sections and the index of the roadmap are written on the main checkout after the merge, since other branches touch them too.`,
     closingsWait: (n: number, ids: string) => `${n} ${n === 1 ? "item" : "items"} closed in parallel worktrees (${ids}): plancia closing --write, then rewrite the Status sections and index rows it names`,
@@ -333,9 +337,9 @@ const it: Text = {
   usage: "uso",
   archiveTitle: (label) => `${label} · archivio`,
   hook: {
-    rules: `Il metodo di Plancia in questo repo (.plancia/schema.yaml dice dove sta ogni tipo di elemento):
+    rules: (archive) => `Il metodo di Plancia in questo repo (.plancia/schema.yaml dice dove sta ogni tipo di elemento):
 - Chiedi all'indice prima di leggere i file: plancia show <ID>, radius <ID>, find <tipo>, today. Le risposte hanno file e riga.
-- Quando qualcosa cambia, aggiorna nello stesso turno tutto quello che ne dipende: l'hook dopo ogni modifica elenca chi cita quello che hai toccato. Le voci fatte vanno nell'archivio da sole.
+- Quando qualcosa cambia, aggiorna nello stesso turno tutto quello che ne dipende: l'hook dopo ogni modifica elenca chi cita quello che hai toccato.${archive === "auto" ? " Le voci fatte vanno nell'archivio da sole." : archive === "manual" ? " Le voci fatte restano dove sono finché plancia archive --write non le sposta: chiedi prima all'utente." : ""}
 - Il repo è la verità: stato del progetto, piani e regole stanno nei suoi file, non nella tua memoria.
 - Prima di un push, plancia check non deve trovare problemi: l'hook prima del push ferma un push che ne ha.`,
     brief: "A che punto è questo repo:",
@@ -360,6 +364,7 @@ const it: Text = {
     parallelClosed: (ids, file) =>
       `Questo è un worktree parallelo: chiudere ${ids} in ${file} va in conflitto al merge con gli altri branch. Rimetti lo stato com'era e usa plancia close <ID> --note "…".`,
     archivedNow: (list) => `Spostate nell'archivio: ${list}.`,
+    canArchive: (n, file) => `${n === 1 ? "1 voce fatta" : `${n} voci fatte`} in ${file} ${n === 1 ? "può andare" : "possono andare"} nell'archivio: plancia archive --write, se l'utente è d'accordo.`,
     pushStopped: "Push fermato da Plancia: plancia check trova problemi nel repo (nella cartella di lavoro, compresi i file non committati).",
     pushFix: "Correggili, fai commit e rifai il push. Solo se la persona chiede esplicitamente di pubblicare lo stesso: PLANCIA_PUSH_UNCHECKED=1 davanti a git push.",
     askLog: (what, already, skill = true) =>

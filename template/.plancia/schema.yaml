@@ -18,8 +18,10 @@ types:
     label: Task
     pattern: '^- \[(?<status>.)\] \*\*(?<id>T\d+) · (?<title>[^*]+)\*\*.*?owner: (?<owner>[^·]+?)(?: · due: (?<due>\d{4}-\d{2}-\d{2}))?(?: · |\s*$)'
     statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
-    # Done tasks leave the to-do for this file (plancia archive --write; the plugin does it after every edit).
+    # Done tasks leave the to-do for this file: the plugin moves them after every edit (auto_archive);
+    # without it they wait for plancia archive --write.
     archive: work/done.md
+    auto_archive: true
   step:
     # The product roadmap: one file per phase, one line per step with the ID phase.number.
     source: "product/phase-*.md"
@@ -30,6 +32,7 @@ types:
     pattern: '^\s*- (?<status>⬜|🟡|✅|⛔) (?<id>\d+\.\d+) (?<title>.+?)(?: — owner: (?<owner>[^·]+?))?(?: · due: (?<due>\d{4}-\d{2}-\d{2}))?\s*$'
     statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
     archive: product/done.md
+    auto_archive: true
     # Where a phase says how it stands: rewritten, not lengthened.
     status_section: Status
     status_max_kb: 1.5

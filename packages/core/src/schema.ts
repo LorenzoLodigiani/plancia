@@ -54,6 +54,11 @@ const TypeSchema = z
      */
     archive: z.string().min(1).optional(),
     /**
+     * `lines` with an `archive`: the plugin's post-edit hook moves the done items there by itself (D43).
+     * Without it nothing moves until `plancia archive --write`, and a done item outside is only a note.
+     */
+    auto_archive: z.boolean().optional(),
+    /**
      * The heading of the section that says where a file of this type stands ("Status"): it is rewritten,
      * not lengthened. Several names are accepted (`[Status, Stato]`).
      */
@@ -173,7 +178,10 @@ export function parseSchema(text: string): Schema {
     check(`types.${name}.pattern`, type.pattern);
     check(`types.${name}.id`, type.id);
     if (type.format === "lines" && !type.pattern) problems.push(`types.${name}: the lines format needs a pattern`);
+    if (type.auto_archive && type.archive === undefined) problems.push(`types.${name}.auto_archive: needs an archive`);
     if (type.archive !== undefined) {
+      // `./done.md` and `done.md` are one file: compared as written, the archive would archive itself.
+      if (!repoPathProblem(type.archive)) type.archive = type.archive.split(/[\\/]+/).filter((x) => x && x !== ".").join("/");
       if (type.format !== "lines") problems.push(`types.${name}.archive: only the lines format has an archive`);
       const unsafe = repoPathProblem(type.archive);
       if (unsafe) problems.push(`types.${name}.archive: ${unsafe}`);

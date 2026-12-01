@@ -25,9 +25,9 @@ They run on their own and say nothing when there is nothing to say.
 | When | What it does |
 |---|---|
 | Session start | A short brief of what asks for action: commits to pull or push, uncommitted files, a missing log, overdue items, done items outside their archive, notes in the inbox, what others changed since yesterday, mirrors not refreshed for two weeks, items closed in parallel worktrees that wait to be applied; in a worktree, how to close items there |
-| After every edit | Moves done items to their archive, notes the file for the log, and lists what the edit touches elsewhere: the radius of the items whose status changed. An edit by hand to a mirror is pointed out: the next refresh would undo it. In a [parallel worktree](where-it-runs.md#several-agents-in-parallel-in-worktrees) it archives nothing and points out an item marked done by hand: there items close with `plancia close <ID>` |
+| After every edit | Moves done items to their archive for the types with `auto_archive: true`, and for the others says how many could move; notes the file for the log, and lists what the edit touches elsewhere: the radius of the items whose status changed. An edit by hand to a mirror is pointed out: the next refresh would undo it. In a [parallel worktree](where-it-runs.md#several-agents-in-parallel-in-worktrees) it archives nothing and points out an item marked done by hand: there items close with `plancia close <ID>` |
 | Before `git push` | Runs `plancia check`; a problem stops the push, with the reason. `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
-| End of an answer | When the session closed items or changed several files without a log entry, it asks the agent to write one |
+| End of an answer | When the schema declares a `log` and the session closed items or changed several files without a log entry, it asks the agent to write one |
 
 ## Codex and Cursor
 

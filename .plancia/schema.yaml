@@ -10,10 +10,11 @@ areas:
   bench: "bench/**"
 types:
   step:
-    # The steps of the roadmap. Done steps move to the archive, under the title of their phase
-    # (`plancia archive --write`); the indexer reports those still in a phase.
+    # The steps of the roadmap. Done steps move to the archive, under the title of their phase:
+    # the plugin does it after every edit (auto_archive, D43), `plancia archive --write` by hand.
     source: docs/roadmap/phase-*.md
     archive: docs/roadmap/archive/done.md
+    auto_archive: true
     status_section: Status
     status_max_kb: 1.5
     format: lines
