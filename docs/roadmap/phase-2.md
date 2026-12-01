@@ -10,7 +10,6 @@
 - ⬜ 2.10 The benchmark on real repos, before and after adopting the method
 - 🟡 2.12 Screens, CLI and hook in English and Italian (D22): done and tried on the local preview; it reaches production with the push of `main`
 - 🟡 2.17 Documentation for users: getting started, the schema reference, self-hosting (Supabase project, migrations, Vercel, environment, admin script) with a deploy button; who installs what: the agent side needs nothing, the GitHub App only the web app (created once by whoever hosts it, installed once per repo, nothing for the team); where they live and how they are served is D29. Written in `guide/` and served at https://plancia.xyz/docs, raw at `/docs/<page>.md`; the repo is public (2.7) and the package on npm (2.8): the deploy button is left to try from a fresh account
-- 🟡 2.31 The web app on hosts other than Vercel (D41): `apps/web/Dockerfile` and "Other hosts" in `guide/self-hosting.md`, which says what is tried and what is not; the image tried in a local container against a local Supabase: sign-in, the pages, `POST /api/index` and the webhook's work after its answer
 - ⬜ 2.20 A public read-only demo instance on the invented workspace of `examples/demo`
 
 - ⬜ 2.25 The linked projects move from `os-plugin` to the `plancia` plugin, with their schema declaring the conventions (D25, D26), each with its owner's ok (D11)
