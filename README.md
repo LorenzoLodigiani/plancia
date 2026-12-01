@@ -1,38 +1,134 @@
 # Plancia
 
-An operating system for working together with an AI agent. The project's git repo is the memory; Claude Code works on it; a web app shows everything to people. "Plancia" is a provisional name.
+**One shared memory for every agent on your team.**
 
-The idea: a repo of Markdown organised in levels (a map, small indexes, detail opened by ID, history out of the way), with IDs and strict line formats, is something an agent can work in for months without rereading it every time, and something a program can read. Plancia is that program, three times over:
+Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state: your agent asks the index instead of rereading files, a hook tells it what an edit touches elsewhere, and a web app shows the same index to the people who never open a terminal.
 
-- **the indexer** (a GitHub Action) reads the repo at every push and sends an index to the web app;
-- **the web app** shows today's deadlines, blockers and decisions, the roadmap, the registries of people and companies, every document with what it cites and who cites it, and the overview of all your projects;
-- **the `plancia` command** gives the agent the same answers on the local files, and a hook tells it what an edit touches elsewhere.
+[Site](https://plancia-site.vercel.app) · [Set it up](site/setup.md) · [How it works](docs/architecture.md) · [Benchmark](bench/README.md) · Apache 2.0
 
-What is specific to a project (its types, formats, IDs, views) lives in one file of its repo, `.plancia/schema.yaml`. The repo stays the source of truth: the database is an index that can be rebuilt from scratch.
+## Why
 
-Does the structure save tokens? [bench/](bench/README.md) measures it on the same invented company in three layouts: over a working session, the levelled layout reads 65% less and costs 48% less than a repo grown without a method, with the same accuracy.
+Each person works with their own agent, in their own session, on their own files. A decision changes in one of them and the others keep working on the old version, until someone notices in a meeting.
 
-## Try it
+Plancia keeps one index of what the repo says: tasks, decisions, roadmap steps, people, sources, with their status, owner, due date and everything that cites them. Every session starts from the same state, and when a decision changes, the index says which tasks and documents cite it and need a look.
+
+## Set it up
+
+Paste this into Claude Code, Codex or Cursor, inside your repo:
+
+```text
+Set up Plancia on this repo. Follow the guide at https://plancia-site.vercel.app/setup.md. Don't move, rename or rewrite any of my files.
+```
+
+The agent reads your files, finds what repeats, writes `.plancia/schema.yaml` (the only new file), checks it until the counts match your repo, and asks before touching anything else. The guide it follows is [site/setup.md](site/setup.md).
+
+By hand:
+
+```bash
+# Claude Code: the plugin, with the command, the hooks and the /today and /log routines
+/plugin marketplace add LorenzoLodigiani/plancia
+/plugin install plancia@plancia
+
+# Any agent, or you: the command alone (Node 20 or later)
+npx @plancia/cli check
+npx @plancia/cli today
+```
+
+## How it works
+
+**Your structure, described once.** One file says where each kind of item lives and how to read it. Nothing in the repo moves.
+
+```yaml
+# .plancia/schema.yaml
+project: Aurora Bike
+types:
+  task:
+    source: work/todo.md
+    format: lines          # one item per line, read with a pattern
+    pattern: '^- \[(?<status>.)\] (?<id>T\d+) (?<title>.+)$'
+    statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
+  decision:
+    source: work/decisions.md
+    format: table          # one item per row
+    id: 'D\d+'
+  person:
+    source: people/*.md
+    format: file-per-record   # fields from the front matter
+status_words:
+  done: [shipped]          # your words for a status
+```
+
+Lines with a repeatable shape, tables and files with front matter become items. Everything else is indexed as documents, with their links and the IDs they cite.
+
+**One index, three readers**, all built on the same code ([packages/core](packages/core)):
+
+- **`plancia`**, the command for agents: compact answers with file and line.
+
+  | Command | What it answers |
+  |---|---|
+  | `today` | What is due, blocked, to decide and in progress |
+  | `show <ID>` | One item, its fields, its history and who cites it |
+  | `radius <ID>` | Everything that cites it: what to review if it changes |
+  | `find <type>` | One type as a table, with filters |
+  | `check` | Broken links, IDs cited but never defined, items out of format; exit 1 when there are problems |
+  | `changelog` | Tasks closed and decisions taken, by date, from the git history |
+
+  All of them in the [CLI's README](packages/cli/README.md).
+- **The Claude Code plugin** ([plugin/](plugin/)): after every edit a hook lists what cites the item that changed; before a push the check stops a broken link or an orphan ID; at the end of real work it asks for the log. Skills for the day (`/today`, `/log`, `/close`) and for sources: a document read once, its facts written down with their page, every quote checked word for word.
+- **The web app** ([apps/web](apps/web)): what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. Its GitHub App indexes every push, with nothing added to your repo.
+
+**The rules it keeps:**
+
+- **The repo is the truth.** The database is only an index: drop it and the next push rebuilds it.
+- **Nothing moves.** Plancia adds one schema file; any other write waits for your yes.
+- **History is derived.** Old versions stay in the repo; Plancia shows how each decision changed and why, and nobody writes a changelog.
+- **Measured.** Every claim about tokens rests on a benchmark you can rerun.
+
+## Does it save tokens?
+
+[bench/](bench/README.md) runs the same working session (10 requests: a morning brief, questions, closing a task, recording a decision) on one invented company in three layouts, with Claude Sonnet, 3 sessions each, medians:
+
+| Layout | Read from the repo | Cost | Right |
+|---|---|---|---|
+| Grown without a method | 15.3k tokens | $2.33 | 30/30 |
+| Flat, with IDs | 7.0k tokens | $1.52 | 30/30 |
+| Plancia's method | 5.4k tokens | $1.22 | 30/30 |
+
+Against the repo grown without a method: **65% less read, 48% less cost**, the same accuracy. The limits are stated in the benchmark's README; rerun it on your own repo.
+
+## The web app is self-hosted
+
+There is no Plancia instance run by us. The agent side (the command and the plugin) needs no server and no account. The web app runs on your own Vercel and Supabase, and creates its GitHub App from its setup page in a few clicks; [docs/architecture.md](docs/architecture.md) describes every part, and a step-by-step guide is being written.
+
+## In this repo
+
+```text
+packages/core/      reads the schema and the formats, builds the index
+packages/cli/       the plancia command, bundled in one file for npm and the plugin
+apps/web/           the web app (Next.js, Supabase) and its GitHub App
+plugin/             the Claude Code plugin: skills, agents, hooks
+template/           a repo to start a new project from
+examples/demo/      an invented workspace: the tests' fixture and an example of configuration
+bench/              the benchmark behind every claim about tokens
+site/               the site, setup.md and llms.txt
+docs/               roadmap, decisions, architecture
+```
 
 ```bash
 npm install
-npm test
-npm run inspect -- examples/demo           # what the indexer finds in the example workspace
+npm test                                     # every package; the database runs on PGlite, no Docker
 npm run plancia -- today --root examples/demo
 npm run plancia -- radius D2 --root examples/demo
-```
 
-The web app without network or sign-in:
-
-```bash
+# the web app on the example, without network or sign-in
 npm run inspect -- examples/demo --json /tmp/index.json
 cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev    # then open /w/preview
 ```
 
-## Where things are
+Plancia is built with its own method: its [roadmap](docs/roadmap.md) and [decisions](docs/decisions.md) are indexed by Plancia like any other project, and [CLAUDE.md](CLAUDE.md) is what the agent working on it reads first.
 
-- [docs/architecture.md](docs/architecture.md): the schema, the index, the database, the Action, the CLI, how to link a repo.
-- [docs/roadmap.md](docs/roadmap.md): where the work stands. [docs/decisions.md](docs/decisions.md): what was decided.
-- [CLAUDE.md](CLAUDE.md): instructions for the agent that works on this repo.
+## Licence
 
-Not released yet: there is no licence file and no tagged version (see phase 2 of the roadmap).
+[Apache 2.0](LICENSE). See [NOTICE](NOTICE).
+
+*Plancia* is Italian for a ship's bridge: the place you steer from.
