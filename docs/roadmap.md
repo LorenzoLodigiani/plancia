@@ -18,6 +18,7 @@
 | ID | What | Why it blocks |
 |---|---|---|
 | B4 | Launch date and channels | The posts and the video are written for them (2.24) |
+| B5 | How agents in parallel worktrees close items and take IDs | Every two branches that close steps of one phase conflict, and a decision ID taken twice is read as history (1.21) |
 
 ## When to stop
 

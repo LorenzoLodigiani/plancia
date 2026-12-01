@@ -71,6 +71,7 @@
 - ✅ 2.27 Analytics on the site, without cookies and without a banner: Umami Cloud on the landing and the docs, only on plancia.xyz; clicks on the GitHub button (`github`) and on "Set it up" (`setup`) as events (D28)
 - ✅ 2.28 A changelog page on the site that nobody writes (D27): https://plancia.xyz/changelog, built at every deploy from `plancia changelog --json` on the full history (`VERCEL_DEEP_CLONE` on the Vercel project); `plancia changelog` prints the same (text, `--md`, `--json`)
 - ✅ 2.29 The site, `setup.md` and the docs say self-hosted wherever they speak of the web app and the GitHub App: the team's own Vercel and Supabase, the App created from its own instance (D32)
+- ✅ 2.30 The guide says where Plancia runs (`guide/where-it-runs.md`): what each part needs, Claude Code on every surface and in the cloud, Codex and Cursor, Obsidian, parallel worktrees; the cloud behaviour of the plugin's hooks is marked as not tried
 
 ## Phase 4 · Dashboard and integrations
 

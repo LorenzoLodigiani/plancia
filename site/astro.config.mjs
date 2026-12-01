@@ -51,7 +51,7 @@ export default defineConfig({
         {
           label: "Documentation",
           // Listed by slug: autogenerate only knows src/content/docs, and the guide lives at the repo's top level.
-          items: ["docs", "docs/getting-started", "docs/schema", "docs/commands", "docs/plugin", "docs/mirrors", "docs/self-hosting"],
+          items: ["docs", "docs/getting-started", "docs/schema", "docs/commands", "docs/plugin", "docs/mirrors", "docs/where-it-runs", "docs/self-hosting"],
         },
         { label: "Changelog", link: "/changelog/" },
         { label: "Home", link: "/" },

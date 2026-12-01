@@ -2,7 +2,7 @@
 title: Self-hosting the web app
 description: Run the web app on your own Supabase and Vercel, create its GitHub App, and add the first users.
 sidebar:
-  order: 6
+  order: 7
 ---
 
 The web app shows the index to the people on the team: what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. There is no instance run by the project: whoever wants it hosts it, on free plans of Supabase and Vercel. Your agents do not need it; the command and the plugin work without it.

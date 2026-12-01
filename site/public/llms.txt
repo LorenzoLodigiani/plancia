@@ -15,6 +15,7 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - [Commands](https://plancia.xyz/docs/commands.md): what `plancia` answers and how agents use it
 - [The Claude Code plugin](https://plancia.xyz/docs/plugin.md): hooks, skills and what they write
 - [Linear, Notion and other tools](https://plancia.xyz/docs/mirrors.md): issues and pages from outside the repo, mirrored as read-only Markdown through their MCP servers
+- [Where it runs](https://plancia.xyz/docs/where-it-runs.md): what Plancia needs from the way you work: terminal, editor, desktop app, cloud sessions, Codex, Cursor, Obsidian, parallel worktrees
 - [Self-hosting the web app](https://plancia.xyz/docs/self-hosting.md): Supabase, Vercel, the GitHub App, users
 - [Changelog](https://plancia.xyz/changelog/): steps closed and decisions taken, by date
 

@@ -28,5 +28,5 @@
 
 - The method is in this repo: `plugin/` (Node only, hooks in the CLI, D26) and `template/` (English, the demo's layout, conventions declared in its schema, D25). The linked projects still run `os-plugin` until 2.25.
 - Every linked repo is indexed by the GitHub App at each push (D24): no workflow, no secret, nothing of Plancia's in them but the schema. A repo not on GitHub will use `plancia publish` (1.13).
-- The site is Astro and Starlight: the landing as it was, the docs from `guide/` (2.17), the changelog derived at every deploy, analytics (D28); the GitHub button and the docs' links wait for the repo to be public (2.7, D30).
+- The site is Astro and Starlight: the landing as it was, the docs from `guide/` (2.17) with where Plancia runs (2.30), the changelog derived at every deploy, analytics (D28); the GitHub button and the docs' links wait for the repo to be public (2.7, D30).
 - What the site shows gets built, not removed (D33): Linear and Notion are mirrors (2.21, D36); editing from the web (phase 3) is left. Plancia is self-hosted only (D32), and the site and the docs say so (2.29); `plancia-cli` is on npm (2.8), the plugin (2.19) waits for the public repo.
