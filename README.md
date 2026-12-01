@@ -130,6 +130,6 @@ Plancia is built with its own method: its [roadmap](docs/roadmap.md) and [decisi
 
 ## Licence
 
-[Apache 2.0](LICENSE). See [NOTICE](NOTICE).
+[Apache 2.0](LICENSE). See [NOTICE](NOTICE). The name Plancia and its logo are not covered by the licence: a fork uses a name and a logo of its own.
 
 *Plancia* is Italian for a ship's bridge: the place you steer from.
