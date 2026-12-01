@@ -363,6 +363,6 @@ export async function proposeSchema(source: Source, project: string, { exclude =
     ...(letters.size ? { citable_ids: `\\b((?:${[...letters].sort().map(escape).join("|")})-?\\d+)\\b` } : {}),
     ...(taskTypes.length ? { views: [{ name: "Work", type: "kanban", of: taskTypes.length === 1 ? taskTypes[0] : taskTypes, columns: "status" }] } : {}),
   };
-  const header = "# Proposed by `plancia init` from the files already in this repo: check it, then `plancia check`.\n# What the keys mean: https://github.com/LorenzoLodigiani/plancia/blob/main/docs/architecture.md#the-schema\n";
+  const header = "# Proposed by `plancia init` from the files already in this repo: check it, then `plancia check`.\n# What the keys mean: https://plancia.xyz/docs/schema/\n";
   return { yaml: header + stringify(schema, { lineWidth: 0 }), found, log };
 }
