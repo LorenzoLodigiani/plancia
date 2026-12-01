@@ -3,7 +3,7 @@
 project: Plancia
 category: personal
 index: ["docs/**", "guide/**", "private/**", "*.md", "bench/README.md", "bench/results/**"]
-exclude: ["examples/**", "bench/out/**", "bench/runs/**"]
+exclude: ["examples/**", "bench/out/**", "bench/runs/**", "CHANGELOG.md"]  # CHANGELOG.md is derived from the index (D27)
 areas:
   docs: "docs/**"
   private: "private/**"
