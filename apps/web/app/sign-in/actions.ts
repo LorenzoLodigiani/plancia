@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getText } from "@/lib/lang";
+import { returnPath } from "@/lib/paths";
 import { userClient } from "@/lib/supabase";
 
 export async function signIn(_previous: string | null, form: FormData): Promise<string | null> {
@@ -14,7 +15,5 @@ export async function signIn(_previous: string | null, form: FormData): Promise<
   const { error } = await db.auth.signInWithPassword({ email, password });
   if (error) return error.status === 400 ? t.signIn.wrong : t.signIn.failed(error.message);
 
-  const from = String(form.get("from") ?? "");
-  // Internal paths only: no redirects to other sites.
-  redirect(from.startsWith("/") && !from.startsWith("//") ? from : "/");
+  redirect(returnPath(String(form.get("from") ?? "")));
 }

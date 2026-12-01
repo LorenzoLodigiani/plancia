@@ -4,9 +4,10 @@ dist
 .next
 next-env.d.ts
 .vercel
-.env
-.env.local
+.env*
+!.env*.example
 *.local
+.claude/settings.local.json
 .DS_Store
 
 # Supabase CLI local state
