@@ -33,7 +33,14 @@ npx plancia-cli today      # what is due, blocked, to decide and in progress
 npx plancia-cli find task  # one type as a table
 ```
 
-Write the schema starting from a small one, and grow it until `check` is clean and the counts are right. [The schema](schema.md) has every key; [examples/demo/.plancia/schema.yaml](../examples/demo/.plancia/schema.yaml) is a commented example on an invented workspace.
+To start the schema, let `init` propose one from what repeats in the repo:
+
+```bash
+npx plancia-cli init            # prints a proposed schema, the count of each type and the problems check would find
+npx plancia-cli init --write    # saves it as .plancia/schema.yaml (not over an existing one without --force)
+```
+
+Then refine it until `check` is clean and the counts are right: drop the types that are noise, rename the others as the project calls them. [The schema](schema.md) has every key; [examples/demo/.plancia/schema.yaml](../examples/demo/.plancia/schema.yaml) is a commented example on an invented workspace.
 
 ```yaml
 project: My project

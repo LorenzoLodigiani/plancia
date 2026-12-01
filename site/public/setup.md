@@ -29,6 +29,16 @@ Plancia adapts to the repo. One file, `.plancia/schema.yaml`, says where each ki
 
 ### 2. Write `.plancia/schema.yaml`
 
+Start from a draft. `init` reads the repo, proposes a schema for what repeats, and writes nothing:
+
+```bash
+npx plancia-cli init --json
+```
+
+It returns `schema` (the proposed YAML), `types` (each with its `format`, `source`, `count` and some `items`), `problems` (what `check` would report with that schema) and `exists` (true when the repo already has a schema). Compare it with what you saw in step 1: drop the types that are noise, give the others the names the project uses, and fix the patterns that miss lines. Then save it with `npx plancia-cli init --write`, which refuses to overwrite an existing schema, and edit it, or write the file yourself.
+
+The shape of a schema, by hand:
+
 ```yaml
 project: <name of the project>
 index: ["**/*.md"]             # globs of what is read

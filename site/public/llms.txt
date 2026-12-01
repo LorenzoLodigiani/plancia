@@ -23,6 +23,7 @@ Each page is also served as raw Markdown at the same address with `.md`.
 
 ## Commands
 
+- `plancia init --json`: a proposed `.plancia/schema.yaml` for the repo, with the count of each type; `--write` saves it
 - `plancia today`: what is due, blocked, to decide and in progress
 - `plancia show <ID>`: one item, its fields, its history (the versions that superseded each other, and what each one brought) and who cites it
 - `plancia radius <ID>`: everything that cites an item, with file and line

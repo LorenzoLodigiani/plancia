@@ -18,6 +18,7 @@ The Claude Code plugin ships the same command, so with the plugin it is already 
 
 | Command | What it answers |
 |---|---|
+| `init [--write [--force]] [--json]` | A proposed schema for the files already in the repo, the count of each type and the problems `check` would find; `--write` saves it |
 | `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; what others changed since yesterday; notes left in `.plancia/inbox/` |
 | `show <ID \| path>` | One item or document: its fields, its history (the versions that superseded each other) and who cites it |
 | `radius <ID \| path>` | Everything that cites it, with file and line: what to review when it changes |
