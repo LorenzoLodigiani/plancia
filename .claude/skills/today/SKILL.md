@@ -11,7 +11,7 @@ Read-only. The repo is tracked with its own method: the answers come from the `p
 
 1. **In one go**, in parallel:
    - `npm run -s plancia -- today` (deadlines, blockers, decisions to take, steps in progress, notes in `.plancia/inbox/`, problems to fix);
-   - the last entry of the most recent `log/*.md` (`ls log | tail -1`, then only from its last `## HH:MM`): its "Next steps" have priority;
+   - the last entry of the most recent `private/log/*.md` (`ls private/log | tail -1`, then only from its last `## HH:MM`): its "Next steps" have priority;
    - `git status -sb` and `git log --oneline -3`; the branch, and whether `main` is behind or ahead of GitHub.
 
 2. **Read the index only**: `docs/roadmap.md` ("Where we stand" and "Needs you"). Do not open the phase files: for one step, `npm run -s plancia -- show <ID>`.

@@ -13,6 +13,9 @@ next-env.d.ts
 supabase/.branches
 supabase/.temp
 
-# Token and password of the instance's Supabase project (see docs/operations.md)
+# Token and password of the instance's Supabase project (see private/operations.md)
 .env.supabase.local
 .claude/worktrees/
+
+# The private documents of this repo (log, operations, context, review): a git repo of their own, not public (D31)
+/private/

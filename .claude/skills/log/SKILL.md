@@ -1,11 +1,11 @@
 ---
 name: log
-description: Records what was done in the session in the log of the day (log/YYYY-MM-DD.md) and checks that roadmap, archive and decisions were updated for the steps closed. Use it when the user writes /log, asks to "log", "save the progress", "loggare", "salvare i progressi", or at the end of a session.
+description: Records what was done in the session in the log of the day (private/log/YYYY-MM-DD.md) and checks that roadmap, archive and decisions were updated for the steps closed. Use it when the user writes /log, asks to "log", "save the progress", "loggare", "salvare i progressi", or at the end of a session.
 ---
 
 # Log
 
-One entry per session in `log/YYYY-MM-DD.md`, and the check that the tracking files say the same thing as the work. The log is the thread between sessions: `/today` reads it the next morning.
+One entry per session in `private/log/YYYY-MM-DD.md`, and the check that the tracking files say the same thing as the work. The log is the thread between sessions: `/today` reads it the next morning.
 
 ## Procedure
 

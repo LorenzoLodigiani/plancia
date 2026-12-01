@@ -1,6 +1,6 @@
 # Decisions
 
-> One row per decision. A decision that changes is not rewritten: a new row with the same ID is added under "Decisions open" or "Decisions taken", and Plancia shows the old one as superseded. Why and how in detail: [project-context.md](project-context.md) for the first ones, the log of the day for the others.
+> One row per decision. A decision that changes is not rewritten: a new row with the same ID is added under "Decisions open" or "Decisions taken", and Plancia shows the old one as superseded. Why and how in detail: the first context (private, D31) for the first ones, the log of the day for the others.
 
 ## Decisions taken
 
@@ -36,6 +36,7 @@
 | D28 | 2026-11-30 | The site's analytics is Umami Cloud on the free plan: one script, the visits, and the clicks on the GitHub button and on "Set it up" as `data-umami-event` events. No cookies, so no banner | Visits and two clicks are all that is needed; it is open source and self-hostable like Plancia, and Vercel counts custom events only on Pro |
 | D29 | 2026-11-30 | The user documentation is Markdown in this repo, readable on GitHub as it is; the site renders it at `/docs` (Astro and Starlight) and serves it raw to agents next to `llms.txt`. It has a folder of its own, not `docs/`, which is the project's memory (roadmap, decisions) | One source for GitHub, the site and agents, and no other service to run; a `docs.` subdomain only if it grows |
 | D30 | 2026-12-01 | The public repo is this one, `LorenzoLodigiani/plancia`, made public once it is put in order (2.7); no new repo elsewhere. The site already links to it | Lorenzo: the account with his name is his; the `plancia` organisation on GitHub is not |
+| D31 | 2026-12-01 | What is public is the code, the roadmap, the decisions and the architecture. The daily log, operations (our instance), the first context and the review live in `private/`, a git repo of their own that this one ignores; the history of this repo is rewritten without them and without the names of real projects and people (2.7) | Lorenzo, before the repo becomes public (D30) |
 
 ## Decisions open
 

@@ -2,11 +2,11 @@
 # What the keys mean: docs/architecture.md, "The schema".
 project: Plancia
 category: personal
-index: ["docs/**", "log/**", "*.md", "bench/README.md", "bench/results/**"]
+index: ["docs/**", "private/**", "*.md", "bench/README.md", "bench/results/**"]
 exclude: ["examples/**", "bench/out/**", "bench/runs/**"]
 areas:
   docs: "docs/**"
-  log: "log/**"
+  private: "private/**"
   bench: "bench/**"
 types:
   step:
@@ -33,9 +33,9 @@ types:
     id: 'B\d+'
     sections: { "Needs you": open }
   log:
-    source: "log/*.md"
+    source: "private/log/*.md"
     format: document
-log: log/YYYY-MM-DD.md
+log: private/log/YYYY-MM-DD.md
 citable_ids: '\b([DB]\d{1,2})\b'
 views:
   - { name: Work, type: kanban, of: step, columns: status }

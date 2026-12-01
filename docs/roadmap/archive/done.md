@@ -52,6 +52,7 @@
 - ✅ 2.1 English: core, Action, database, web app, admin script (D12)
 - ✅ 2.2 CI: types, tests, web build, and the Action bundle in step with its source
 - ✅ 2.3 Version of the index format, checked by the API
+- ✅ 2.4 Documentation in English: everything public is in English; the context and the review, in Italian, are private (D31)
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
 - ✅ 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14); the plugin's hooks are commands of the CLI, with no Python (D26)
 - ✅ 2.11 The name stays Plancia, `@plancia/*` on npm; the logo changes (D18)

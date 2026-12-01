@@ -30,7 +30,5 @@
 ## Documents
 
 - [architecture.md](architecture.md): how the packages, the database, the Action and the CLI work.
-- [operations.md](operations.md): where our instance runs and how a change is deployed.
 - [decisions.md](decisions.md): what was decided, and what is open.
-- [review/2026-11-27-review.md](review/2026-11-27-review.md): the review this version of the roadmap comes from (in Italian).
-- [project-context.md](project-context.md): the context the project started from, written on 2026-11-13 (in Italian).
+- Private, in `private/` (D31): `operations.md` (where our instance runs and how a change is deployed), the daily log, the review of 2026-11-27 and the context the project started from.
