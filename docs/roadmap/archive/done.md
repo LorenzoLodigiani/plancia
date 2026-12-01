@@ -67,6 +67,7 @@
 - ✅ 2.22 New logo: the window p, in the web app (favicon and headers), the landing and the video (D18)
 - ✅ 2.27 Analytics on the site, without cookies and without a banner: Umami Cloud on the landing and the docs, only on plancia.xyz; clicks on the GitHub button (`github`) and on "Set it up" (`setup`) as events (D28)
 - ✅ 2.28 A changelog page on the site that nobody writes (D27): https://plancia.xyz/changelog, built at every deploy from `plancia changelog --json` on the full history (`VERCEL_DEEP_CLONE` on the Vercel project); `plancia changelog` prints the same (text, `--md`, `--json`)
+- ✅ 2.29 The site, `setup.md` and the docs say self-hosted wherever they speak of the web app and the GitHub App: the team's own Vercel and Supabase, the App created from its own instance (D32)
 
 ## Phase 4 · Dashboard and integrations
 
