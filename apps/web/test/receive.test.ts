@@ -12,6 +12,10 @@ describe("checkIndex, beyond the three tables", () => {
     expect(checkIndex({ ...base, labels: [] })).toBe("invalid labels or roles");
     expect(checkIndex({ ...base, items: [{ key: "t:1", type: "t", title: "x", path: "a.md", line: 1, endLine: 1, fields: "no" }] })).toBe("invalid item");
     expect(checkIndex({ ...base, commits: [{ sha: "a", date: "2026-12-01", message: 3 }] })).toBe("invalid commits");
+    expect(checkIndex({ ...base, commits: [{ sha: "a", date: "2026-12-01", message: "m" }] })).toBe("invalid commits");
+    const item = { key: "t:1", type: "t", title: "x", path: "a.md", line: 1, endLine: 1 };
+    expect(checkIndex({ ...base, items: [{ ...item, line: 1.5 }] })).toBe("invalid item");
+    expect(checkIndex({ ...base, items: [item, item] })).toBe("the same item key twice");
   });
 });
 

@@ -10,7 +10,8 @@ import { githubStore, serviceClient } from "@/lib/supabase-service";
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const back = (q = "") => NextResponse.redirect(new URL(`/setup/github${q}`, url));
+  // Relative: behind a proxy or in a container `request.url` is the server's own address, not the browser's.
+  const back = (q = "") => new NextResponse(null, { status: 307, headers: { Location: `/setup/github${q}` } });
   const { user } = await requireSession();
   if (!user.isAdmin) return back();
   const jar = await cookies();

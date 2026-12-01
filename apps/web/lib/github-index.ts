@@ -50,32 +50,49 @@ export async function indexCommit(
 ): Promise<Outcome> {
   const { store, github } = deps;
   const t0 = performance.now();
-  const source = tarSource(await github.tarball(target.repo, target.commit, target.token));
-  let schemaText: string;
-  try {
-    schemaText = await source.read(".plancia/schema.yaml");
-  } catch {
-    return { status: "skipped", reason: "no-schema" };
-  }
-  const fail = async (reason: string): Promise<Outcome> => {
-    await store.recordFailure(target.workspace, target.commit, reason);
+  // Is this commit still the head of the branch? An older push that fails says nothing about the index on screen.
+  const current = async () => {
+    try {
+      return (await github.head(target.repo, target.branch, target.token)) === target.commit;
+    } catch {
+      return true; // GitHub unreachable: the failure is worth showing
+    }
+  };
+  // Every failure goes on the screen of the index (0.35), unless a newer push has already replaced this one.
+  const fail = async (e: unknown): Promise<Outcome> => {
+    const reason = (e instanceof Error ? e.message : String(e)).slice(0, 2000);
+    if (!(await current())) return { status: "skipped", reason: "superseded" };
+    await store.recordFailure(target.workspace, target.commit, reason).catch((err) => console.error("failure not recorded", err));
     return { status: "failed", reason };
   };
+
   let index: Index;
   try {
+    // A tarball beyond 512 MB uncompressed cannot be read: the error says so (`tar-source.ts`).
+    const source = tarSource(await github.tarball(target.repo, target.commit, target.token));
+    let schemaText: string;
+    try {
+      schemaText = await source.read(".plancia/schema.yaml");
+    } catch {
+      return { status: "skipped", reason: "no-schema" };
+    }
+    // A schema that does not parse is the commonest: its message says which key, and goes on screen.
     index = await buildIndex(source, parseSchema(schemaText));
   } catch (e) {
-    // A schema that does not parse is the commonest: its message says which key, and goes on screen.
-    return fail(e instanceof Error ? e.message.slice(0, 2000) : String(e));
+    return fail(e);
   }
   index.commits = target.commits;
   const durationMs = Math.round(performance.now() - t0);
   const problem = checkIndex(index);
-  if (problem) return fail(problem);
+  if (problem) return fail(new Error(problem));
   // Two pushes close together: the older must not overwrite the newer, which has its own run.
-  if ((await github.head(target.repo, target.branch, target.token)) !== target.commit) return { status: "skipped", reason: "superseded" };
-  const indexing = await store.replaceIndex(target.workspace, index, target.commit, durationMs);
-  return { status: "indexed", workspace: target.workspace, commit: target.commit, indexing, items: index.items.length, durationMs };
+  if (!(await current())) return { status: "skipped", reason: "superseded" };
+  try {
+    const indexing = await store.replaceIndex(target.workspace, index, target.commit, durationMs);
+    return { status: "indexed", workspace: target.workspace, commit: target.commit, indexing, items: index.items.length, durationMs };
+  } catch (e) {
+    return fail(e);
+  }
 }
 
 /** A push event from GitHub: indexed when it moves the branch of a workspace. */

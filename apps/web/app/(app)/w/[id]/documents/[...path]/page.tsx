@@ -29,7 +29,14 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
 
   const nodes = nodesByKey(documents, items);
   const indexed = new Set(documents.map((d) => d.path));
-  const frontMatter = parseMarkdown(doc.content).frontMatter;
+  // A file the indexer could not parse (file-not-read) still has its page: without its front matter.
+  let frontMatter: Record<string, unknown> | null = null;
+  let readable = true;
+  try {
+    frontMatter = parseMarkdown(doc.content).frontMatter;
+  } catch {
+    readable = false; // shown as plain text: rendering it would fail the same way
+  }
   const toc = tocEntries(doc.headings);
   const inDocument = items.filter((o) => o.path === path).sort((a, b) => a.line - b.line);
   const cites = outgoing(doc.key, relations, nodes);
@@ -74,7 +81,11 @@ export default async function DocumentReader({ params }: { params: Promise<{ id:
                 ))}
               </dl>
             )}
-            <DocumentMarkdown ws={id} path={path} text={withoutFrontMatter(doc.content)} indexed={indexed} />
+            {readable ? (
+              <DocumentMarkdown ws={id} path={path} text={withoutFrontMatter(doc.content)} indexed={indexed} />
+            ) : (
+              <pre className="overflow-x-auto font-mono text-xs whitespace-pre-wrap break-all">{doc.content.slice(0, 200_000)}</pre>
+            )}
           </CardContent>
         </Card>
 

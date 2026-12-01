@@ -13,7 +13,7 @@ One person sets it up once. After that, linking a repo is installing a GitHub Ap
 
 - A [Supabase](https://supabase.com) project: the database (an index, which can always be rebuilt from the repos) and the sign-in.
 - A [Vercel](https://vercel.com) project: the web app, Next.js. Or any host that runs Node or a container: see [Other hosts](#other-hosts).
-- A GitHub account or organisation that owns the repos you want to index.
+- A GitHub account or organisation that owns the repos you want to index. Each push downloads the repo's tarball: a repo larger than 512 MB uncompressed, PDFs and images included, is not indexed, and the screen of the index says so.
 - On your machine: Node 22 or later, a clone of this repo and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
 
 ## 1. The database

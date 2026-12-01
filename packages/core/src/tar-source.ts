@@ -21,7 +21,16 @@ export interface TarOptions {
 
 export function tarEntries(archive: Uint8Array, { stripFirst = true }: TarOptions = {}): Map<string, Uint8Array> {
   const gz = archive[0] === 0x1f && archive[1] === 0x8b;
-  const buf = gz ? new Uint8Array(gunzipSync(archive, { maxOutputLength: MAX_TAR_BYTES })) : archive;
+  let buf: Uint8Array;
+  try {
+    buf = gz ? new Uint8Array(gunzipSync(archive, { maxOutputLength: MAX_TAR_BYTES })) : archive;
+  } catch (e) {
+    // The message reaches the screen of the index: say what the limit is, not "Cannot create a Buffer".
+    if (e instanceof RangeError || (e as { code?: string }).code === "ERR_BUFFER_TOO_LARGE") {
+      throw new Error(`the repo is larger than ${MAX_TAR_BYTES / 1024 / 1024} MB uncompressed, everything in it counted (PDFs and images too): Plancia does not index a repo this large`);
+    }
+    throw e;
+  }
   const files = new Map<string, Uint8Array>();
   const text = (from: number, len: number) => {
     const s = buf.subarray(from, from + len);

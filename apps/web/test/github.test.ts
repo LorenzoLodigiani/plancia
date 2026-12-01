@@ -83,12 +83,15 @@ describe("the GitHub client", () => {
 // ---------------------------------------------------------------- indexing a push
 
 const HEAD = "a1b2c3";
-function fakes(opts: { installed?: boolean; head?: string; tar?: Uint8Array } = {}) {
+function fakes(opts: { installed?: boolean; head?: string; tar?: Uint8Array; saveFails?: boolean } = {}) {
   const saved: { workspace: string; index: Index; commit: string | null }[] = [];
   const failures: { workspace: string; commit: string; reason: string }[] = [];
   const store: IndexStore = {
     workspaceFor: async (repo, branch) => (repo.toLowerCase() === "acme/demo" && branch === "main" ? "ws-1" : null),
-    replaceIndex: async (workspace, index, commit) => (saved.push({ workspace, index, commit }), saved.length),
+    replaceIndex: async (workspace, index, commit) => {
+      if (opts.saveFails) throw new Error("unsupported Unicode escape sequence");
+      return saved.push({ workspace, index, commit });
+    },
     recordFailure: async (workspace, commit, reason) => void failures.push({ workspace, commit, reason }),
   };
   const tar = opts.tar ?? demoTarball();
@@ -151,6 +154,15 @@ describe("indexing a push", () => {
     expect(r).toMatchObject({ status: "failed" });
     expect(f.saved).toHaveLength(0);
     expect(f.failures).toMatchObject([{ workspace: "ws-1", commit: HEAD, reason: expect.stringContaining("types.t.format") }]);
+  });
+
+  it("keeps a failure of the database too, and none for a push a newer one replaced", async () => {
+    const f = fakes({ saveFails: true });
+    expect(await indexPush(f, push())).toMatchObject({ status: "failed", reason: "unsupported Unicode escape sequence" });
+    expect(f.failures).toHaveLength(1);
+    const old = fakes({ head: "newer", tar: demoTarball([], { ".plancia/schema.yaml": "project: X\ntypes:\n  t: { source: a.md, format: nope }\n" }) });
+    expect(await indexPush(old, push())).toEqual({ status: "skipped", reason: "superseded" });
+    expect(old.failures).toHaveLength(0);
   });
 
   it("indexes the branch as it is now, with the recent commits, for the first run", async () => {

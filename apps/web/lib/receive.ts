@@ -102,7 +102,8 @@ export function checkIndex(ix: unknown): string | null {
   }
   if (i.commits !== undefined && (!Array.isArray(i.commits) || i.commits.length > LIMITS.commits)) return "invalid commits";
   const str = (v: unknown) => typeof v === "string";
-  const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+  // The database keeps lines and sizes as int4: a fraction or a number beyond it would fail there, as a 500.
+  const num = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 2_147_483_647;
   for (const d of i.documents as Record<string, unknown>[]) {
     if (!d || !str(d.key) || !str(d.path) || !str(d.title) || !num(d.tokens) || !num(d.bytes) || !str(d.content)) return "invalid document";
   }
@@ -127,7 +128,12 @@ export function checkIndex(ix: unknown): string | null {
   if (!optional(i.labels, obj) || !optional(i.roles, obj)) return "invalid labels or roles";
   const entries = (v: unknown) => Array.isArray(v) && v.every((e) => obj(e) && str((e as Record<string, unknown>).key) && str((e as Record<string, unknown>).title));
   if (!optional(i.summary, (s) => obj(s) && Array.isArray((s as Record<string, unknown>).statuses) && num((s as Record<string, unknown>).openDecisions) && entries((s as Record<string, unknown>).blockers) && entries((s as Record<string, unknown>).deadlines))) return "invalid summary";
-  if (Array.isArray(i.commits) && !i.commits.every((c) => obj(c) && str(c.sha) && str(c.date) && str(c.message) && optional(c.files, Array.isArray))) return "invalid commits";
+  if (Array.isArray(i.commits) && !i.commits.every((c) => obj(c) && str(c.sha) && str(c.author) && str(c.date) && !Number.isNaN(Date.parse(c.date)) && str(c.message) && optional(c.files, (f) => Array.isArray(f) && f.every(str))))
+    return "invalid commits";
+  // Keys are unique per workspace in the database: the same key twice is refused here, not by a constraint.
+  const twice = (list: Record<string, unknown>[]) => new Set(list.map((x) => x.key)).size !== list.length;
+  if (twice(i.documents as Record<string, unknown>[])) return "the same document key twice";
+  if (twice(i.items as Record<string, unknown>[])) return "the same item key twice";
   return null;
 }
 

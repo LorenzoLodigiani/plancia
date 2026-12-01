@@ -36,6 +36,7 @@
 - ✅ 0.32 Archived steps stay in their phase (`item.home`): Roadmap and Today count them again
 - ✅ 0.33 This repo linked to its own instance: workspace, secrets and a first run
 - ✅ 0.34 The local preview runs on a fresh clone with no `.env.local`, never with an admin's keys; search takes commas, parentheses and `*`
+- ✅ 0.35 Every failed push on screen, redirects that work on any host, the page of a document that could not be parsed, a 400 for a malformed index
 
 ## Phase 1 · Agent side: CLI, hooks, method
 
