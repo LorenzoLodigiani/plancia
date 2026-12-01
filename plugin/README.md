@@ -30,9 +30,9 @@ Then, in the repo: `/setup`. On a repo born from the template it fills the place
 They run on their own and say nothing when there is nothing to say.
 
 - **Session start**: a short brief of what asks for action (overdue items, problems, a missing log, git out of step, a mirror not refreshed for two weeks).
-- **After every edit**: what the edit touches elsewhere (the radius of the items whose status changed), done items moved to their archive, and the file noted for the log.
+- **After every edit**: what the edit touches elsewhere (the radius of the items whose status changed), done items moved to their archive where the schema says `auto_archive: true` (elsewhere it only says what could move), and the file noted for the log.
 - **Before `git push`**: `plancia check`; a problem stops the push, with the reason.
-- **End of an answer**: when the session closed items or changed several files without a log entry, it asks for one.
+- **End of an answer**: when the schema declares a `log` and the session closed items or changed several files without a log entry, it asks for one.
 
 ## Agents
 

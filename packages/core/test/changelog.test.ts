@@ -85,7 +85,7 @@ describe("changelog", () => {
     const ix = await indexOf({ "plan/phase-1.md": phase("- ✅ 1.2 Hire a baker"), "plan/done.md": archive("- ✅ 1.1 Buy the oven"), "decisions.md": decisions(["| D1 | 2026-03-08 | Gas |"]) });
     const entries = changelog(ix, closings(SCHEMA, { commits: HISTORY, shallow: false }), { since: "2026-03-05" });
     expect(entries.map((e) => e.id)).toEqual(["1.2", "D1"]);
-    expect(changelogMarkdown(entries)).toBe("# Changelog\n\n## 2026-03-12\n\n- **1.2** Hire a baker\n\n## 2026-03-08\n\n- **D1** Gas\n");
+    expect(changelogMarkdown(entries)).toBe("# Changelog\n\n## 2026-03-12\n\n- **Step 1.2** Hire a baker\n\n## 2026-03-08\n\n- **D1** Gas\n");
   });
 
   it("reads the files of the task and decision types only", () => {

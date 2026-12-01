@@ -58,13 +58,13 @@ The repo keeps its structure. Rules:
    - **documents**: everything else (logs, notes, specs), indexed with their links and the IDs they cite.
    Find the IDs in use (`T12`, `D3`, `ADR-7`, `2.1`), the status words (`[x]`, `✅`, `shipped`), where done items are archived, which heading says where a file stands, and where the daily log goes.
 
-2. **Write `.plancia/schema.yaml`.** The reference is the README of the Plancia repository and its example `examples/demo/.plancia/schema.yaml`. In short: `project`, `index`, `exclude`, `types` (each with `source` and `format`; `pattern` with named groups for `lines`; `id`, `sections` for tables), `citable_ids`, `status_words` for words Plancia does not know. The method's conventions, when the repo has them: `archive` on a `lines` type (where its done items go), `status_section` and `status_max_kb` (the heading that says where a file stands, and its limit), and a top-level `log` (`log/YYYY-MM-DD.md`).
+2. **Write `.plancia/schema.yaml`.** The reference is the schema guide (https://plancia.xyz/docs/schema.md) and the example schema at https://github.com/LorenzoLodigiani/plancia/blob/main/examples/demo/.plancia/schema.yaml. In short: `project`, `index`, `exclude`, `types` (each with `source` and `format`; `pattern` with named groups for `lines`; `id`, `sections` for tables), `citable_ids`, `status_words` for words Plancia does not know. The method's conventions, when the repo has them: `archive` on a `lines` type (where its done items go), `status_section` and `status_max_kb` (the heading that says where a file stands, and its limit), and a top-level `log` (`log/YYYY-MM-DD.md`).
 
 3. **Check it**: `plancia check`, `plancia today`, `plancia find <type>` for every type. Compare each count with what you saw in step 1 and adjust the patterns until they match: a line the pattern misses is an item lost; a pattern that is too loose picks up lines that are not items.
 
 4. **Report** in a few lines: the types and how many items each has, what is due and blocked according to `plancia today`, the problems `plancia check` reports. Show the schema.
 
-5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (list them and the ID each would get); a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide of the Plancia repository.
+5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (list them and the ID each would get); a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide (https://plancia.xyz/docs/self-hosting.md).
 
 ## Principles
 

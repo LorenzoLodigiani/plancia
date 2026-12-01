@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-`plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent asks the index instead of reading whole files. It works on the local files, uncommitted changes included, with no network and no account.
+`plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent gets an item, its history and who cites it in one call instead of reading whole files. On a repo where every fact has an ID, `grep` finds a single fact as well: the benchmark measured the command at 4-12% more cost per question, and no gain in right answers. It works on the local files, uncommitted changes included, with no network and no account.
 
 ```bash
 npx plancia-cli today          # with Node 20 or later, nothing to install

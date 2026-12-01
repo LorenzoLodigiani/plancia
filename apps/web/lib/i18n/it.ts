@@ -395,7 +395,7 @@ export const it: Dict = {
     hideIsolated: "Nascondi isolati",
     hideIsolatedNote: "Nasconde i nodi senza legami visibili",
     noNodes: "Nessun nodo con questi filtri. Riaccendi qualche tipo o legame.",
-    counts: (nodes, edges) => `${nodes} nodi · ${edges} legami`,
+    counts: (nodes, edges) => `${nodes} nodi visibili · ${edges} legami`,
     unresolved: "ID non risolto",
     supersedes: "supera",
     hint: "Dimensione = legami · clicca per aprire",

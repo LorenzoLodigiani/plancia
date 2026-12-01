@@ -6,7 +6,7 @@ sidebar:
   order: 0
 ---
 
-Plancia indexes the Markdown your repo already keeps (tasks, decisions, roadmap steps, people, sources, logs) in the structure you already use. Agents ask the index instead of rereading files, hooks tell them what an edit touches elsewhere, and a web app shows the same index to the people on the team.
+Plancia indexes the Markdown your repo already keeps (tasks, decisions, roadmap steps, people, sources, logs) in the structure you already use. Agents ask the index for what a search cannot see (who cites an item, its history), hooks tell them what an edit touches elsewhere, and a web app shows the same index to the people on the team.
 
 These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/plancia/tree/main/guide) folder of the repo. Agents can read each one raw by adding `.md` to its address, for example [/docs/schema.md](https://plancia.xyz/docs/schema.md).
 
@@ -17,7 +17,7 @@ These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/p
 | `.plancia/schema.yaml` | Every repo that uses Plancia | One file, written by your agent. Nothing else in the repo moves |
 | The `plancia` command | Anyone whose agent works on the repo | Nothing to set up: `npx plancia-cli`, Node 20 or later, no account, no network |
 | The Claude Code plugin | Claude Code users who want the hooks and the routines | Two commands in Claude Code |
-| The web app | Teams who want a shared screen | One person hosts it on their own Vercel and Supabase and creates its GitHub App once; each repo installs the App once; teammates only sign in |
+| The web app | Teams who want a shared screen | One person hosts it on their own Supabase and Vercel (Vercel Pro for a company: Hobby is non-commercial) or on a server of theirs, and creates its GitHub App once; each repo installs the App once; the administrator creates each teammate's account, one command each |
 
 The agent side works on its own: a repo with a schema and the command is already Plancia. The web app is optional, and there is no instance run by the project: it is always self-hosted.
 

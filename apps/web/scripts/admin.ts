@@ -7,6 +7,7 @@
  *   npm run admin -w @plancia/web -- grant-access <email> <owner/repo>
  *   npm run admin -w @plancia/web -- create-token <owner/repo> [name]
  *   npm run admin -w @plancia/web -- revoke-token <owner/repo>
+ *   npm run admin -w @plancia/web -- delete-workspace <owner/repo> --yes
  *   npm run admin -w @plancia/web -- list
  *   npm run admin -w @plancia/web -- usage [days]
  *
@@ -117,6 +118,16 @@ switch (command) {
     const ws = await workspace(repo);
     const token = await createToken(ws, name);
     console.log(`Token for ${ws.name}, for POST /api/index from a repo not on GitHub (shown only now; the plancia publish command that will use it is step 1.13):\n${token}`);
+    break;
+  }
+  case "delete-workspace": {
+    // Removes the workspace and, by cascade, its index, accesses and tokens. The repo is not touched.
+    const [repo, confirm] = args;
+    if (!repo) fail("usage: delete-workspace <owner/repo[@branch]> --yes");
+    const ws = await workspace(repo);
+    if (confirm !== "--yes") fail(`this deletes ${ws.name} and its index from this Plancia (the repo stays as it is): run it again with --yes`);
+    ok(await db.from("workspace").delete().eq("id", ws.id));
+    console.log(`workspace ${ws.name} deleted`);
     break;
   }
   case "revoke-token": {

@@ -168,7 +168,9 @@ export function changelogMarkdown(entries: ChangelogEntry[], { title = "Changelo
       day = e.date;
       out.push("", `## ${day ?? undated}`, "");
     }
-    out.push(`- ${e.id ? `**${e.id}** ` : ""}${e.title}`);
+    // A step's ID (1.9) reads like a version on its own: it says it is a step.
+    const label = e.id ? (/^\d+(?:\.\d+)+$/.test(e.id) ? `Step ${e.id}` : e.id) : null;
+    out.push(`- ${label ? `**${label}** ` : ""}${e.title}`);
   }
   return `${out.join("\n")}\n`;
 }

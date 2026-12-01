@@ -25,15 +25,7 @@ The agent follows [setup.md](https://plancia.xyz/setup.md), a guide written for 
 
 ## By hand
 
-The command needs Node 20 or later and nothing else:
-
-```bash
-npx plancia-cli check      # problems in the schema and in the repo
-npx plancia-cli today      # what is due, blocked, to decide and in progress
-npx plancia-cli find task  # one type as a table
-```
-
-To start the schema, let `init` propose one from what repeats in the repo:
+The command needs Node 20 or later and nothing else. First the schema: `init` proposes one from what repeats in the repo.
 
 ```bash
 npx plancia-cli init            # prints a proposed schema, the count of each type and the problems check would find
@@ -54,6 +46,14 @@ types:
     source: docs/decisions.md
     format: table
     id: 'D\d+'
+```
+
+From then on:
+
+```bash
+npx plancia-cli check      # problems in the schema and in the repo
+npx plancia-cli today      # what is due, blocked, to decide and in progress
+npx plancia-cli find task  # one type as a table
 ```
 
 With Claude Code, add the plugin for the hooks and the routines:

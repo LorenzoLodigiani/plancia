@@ -7,6 +7,8 @@ sidebar:
 
 Part of the work often lives outside the repo: issues in Linear, a database of events in Notion, a handbook in a Notion page. Plancia reads only the repo, so your agent brings those items in as a **mirror**: one read-only Markdown file per issue or page in `.plancia/mirror/<tool>/`, read through the tool's MCP server.
 
+> **Tried with recorded data, not yet against a live MCP server.** `plancia mirror` is tested with the JSON records an agent passes it, in the shape this page shows; reading them from Linear's or Notion's real MCP server is the agent's part and has not been run end to end yet. Reports are welcome.
+
 The tool stays the truth for those items. The mirror only lets the index link them to the rest: a task that writes `WEB-12` points to the Linear issue, `plancia today` lists its due date next to your tasks, and `plancia radius WEB-12` says what in the repo depends on it.
 
 ## What a mirror looks like

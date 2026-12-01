@@ -402,7 +402,7 @@ export const en = {
     hideIsolated: "Hide isolated",
     hideIsolatedNote: "Hides the nodes without visible relations",
     noNodes: "No nodes with these filters. Turn some type or relation back on.",
-    counts: (nodes: number, edges: number) => `${nodes} nodes · ${edges} relations`,
+    counts: (nodes: number, edges: number) => `${nodes} nodes shown · ${edges} relations`,
     unresolved: "unresolved ID",
     supersedes: "supersedes",
     hint: "Size = relations · click to open",

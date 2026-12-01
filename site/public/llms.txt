@@ -1,6 +1,6 @@
 # Plancia
 
-> Open source (Apache 2.0). Plancia reads the Markdown a project already keeps (tasks, decisions, roadmap, people, logs) and builds an index of it. Agents query the index with the `plancia` command instead of rereading files; teams see it in a web app. It adapts to the repo through one file, `.plancia/schema.yaml`, and never moves or rewrites existing files.
+> Open source (Apache 2.0). Plancia reads the Markdown a project already keeps (tasks, decisions, roadmap, people, logs) and builds an index of it. Agents query the index with the `plancia` command for what a search cannot see (who cites an item, its history, what an edit touches); teams see it in a web app. It adapts to the repo through one file, `.plancia/schema.yaml`, and never moves or rewrites existing files.
 
 ## For agents
 

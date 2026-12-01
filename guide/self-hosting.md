@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-The web app shows the index to the people on the team: what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. There is no instance run by the project: whoever wants it hosts it, on their own Supabase and Vercel (or any Node host, below). Supabase's free plan is enough for a team; Vercel's free Hobby plan is for [personal, non-commercial use](https://vercel.com/docs/limits/fair-use-guidelines), so a company runs the web app on Vercel Pro or on its own server with the Docker image. Your agents do not need it; the command and the plugin work without it.
+The web app shows the index to the people on the team: what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. There is no instance run by the project: whoever wants it hosts it, on their own Supabase and Vercel (or any Node host, below). Supabase's free plan is enough for a small team, but it pauses a project after a week without use, so a paid plan avoids finding it asleep after a holiday; Vercel's free Hobby plan is for [personal, non-commercial use](https://vercel.com/docs/limits/fair-use-guidelines), so a company runs the web app on Vercel Pro or on its own server with the Docker image. Your agents do not need it; the command and the plugin work without it.
 
 One person sets it up once. After that, linking a repo is installing a GitHub App on it, and teammates only sign in.
 
@@ -103,7 +103,7 @@ The App is private to the account that creates it, so create it from the account
 
 The order of 2 and 3 does not matter, but a repo shows up under "Linked repos" on `/setup/github` only once it has a workspace: if you installed the App first, run `link`, then reload the page.
 
-From then on every push to the workspace's branch is indexed, with nothing added to the repo. To unlink a repo, uninstall the App from it and delete the workspace.
+From then on every push to the workspace's branch is indexed, with nothing added to the repo. To unlink a repo, uninstall the App from it and delete the workspace: `npm run admin -w @plancia/web -- delete-workspace owner/repo --yes` (its index, accesses and tokens go with it; the repo is not touched).
 
 ## Teammates
 
