@@ -1,6 +1,6 @@
 /**
  * Indexing through the GitHub App (D24): a push to a workspace's branch, or a request to index it now,
- * becomes a new index built from the commit's tarball, with the same core as the CLI and the Action.
+ * becomes a new index built from the commit's tarball, with the same core as the CLI and `plancia publish`.
  * Nothing runs in the linked repo. The database and GitHub come in as interfaces, for the tests.
  */
 import { buildIndex, parseSchema, type Commit, type Index } from "@plancia/core";

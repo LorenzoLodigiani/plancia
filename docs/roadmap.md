@@ -9,9 +9,9 @@
 | Phase | Status | Done | Next |
 |---|---|---|---|
 | [Phase 0 · Read-only web app](roadmap/phase-0.md) | 🟡 | 33/34 | 0.28 Users for everyone who works on a linked project |
-| [Phase 1 · Agent side: CLI, hooks, method](roadmap/phase-1.md) | 🟡 | 26/31 | 1.7 Start-of-day brief from `plancia today`, with the tokens measured… |
+| [Phase 1 · Agent side: CLI, hooks, method](roadmap/phase-1.md) | 🟡 | 27/31 | 1.7 Start-of-day brief from `plancia today`, with the tokens measured… |
 | [Phase 2 · Open source release](roadmap/phase-2.md) | 🟡 | 32/41 | 2.9 README: what it is in one line, the video, the quickstart with the… |
-| [Phase 4 · Dashboard and integrations](roadmap/phase-4.md) | 🟡 | 1/7 | 4.1 Contributions calendar: one square per day, closed work rebuilt… |
+| [Phase 4 · Dashboard](roadmap/phase-4.md) | 🟡 | 1/6 | 4.1 Contributions calendar: one square per day, closed work rebuilt… |
 <!-- /plancia:rollup -->
 
 ## Needs you

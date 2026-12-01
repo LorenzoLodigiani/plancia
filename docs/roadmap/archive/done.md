@@ -48,6 +48,7 @@
 - ✅ 1.6 The plugin's checks on the CLI (`plancia read`) instead of its Python reader; lines out of format and missing tables are diagnostics of core (D19)
 - ✅ 1.9 `plancia init`: reads a repo that has no schema and proposes one for the files already there (checklists and status lines, ID tables, record folders, the log), with what the index finds with it; `--write` saves `.plancia/schema.yaml` only; the site's manual install (`npx plancia-cli init`, D33). Tried on the demo, the template and four linked repos, read only
 - ✅ 1.11 The archive of done items as a rule of core: `archive`, `status_section` and `log` declared in the schema, `plancia archive`, and the `done-outside-archive` and `status-section-long` notes (D25)
+- ✅ 1.13 `plancia publish`: the index of the commit on the remote (upstream, otherwise HEAD, or `--ref`), built from `git archive` with the GitHub App's `tarSource`, sent gzip-compressed to `POST /api/index` with the commits of 30 days, for repos not on GitHub, by hand or from any CI (D24). Token only from `PLANCIA_TOKEN`, HTTPS only, redirects reported; `--dry-run` sends nothing
 - ✅ 1.14 The index of a repo state built once and cached in `.git/plancia/`: the hooks after an edit share it (0.85 to 0.23 seconds per call on the largest linked repo)
 - ✅ 1.15 `plancia source`: the mechanical work of sources in the CLI, for the plugin's `/source` (D38): `add` checks an original (sha256, duplicates) and writes a new card with the next free ID, `text` gives the original's text by page, `check` finds every quote word for word with its page, `index` rewrites the folder's table. PDFs through `pdftotext` when installed, otherwise the text on `--text`; no library in the bundle
 - ✅ 1.16 A type whose files do not exist yet does not stop a push in a new repo: `empty-source` is a note when the type's globs match nothing yet (`sources/*.md`), still a problem for a named file that is missing
@@ -102,6 +103,6 @@
 - ✅ 2.40 The public changelog starts at the launch (D46): the site's page and `CHANGELOG.md` read the day from `config.changelogSince`, with no links to commits
 - ✅ 2.41 The plugin in the guide, one page each: the four hooks and every skill (`guide/hooks.md`, `guide/skill-*.md`), in a sidebar group of its own; the landing without the real screens (they are in the README) and the plain-code section moved to the README, with why it matters
 
-## Phase 4 · Dashboard and integrations
+## Phase 4 · Dashboard
 
 - ✅ 4.7 History of an item: the versions linked by `supersedes`, declared on the newer or on the older item, with what each version brought, in `plancia show` and on the item page (D23)

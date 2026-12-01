@@ -14,7 +14,7 @@ What changes from one way of working to another is how much of Plancia comes wit
 | The index and the `plancia` command | Node 20 or later and the folder; git for history and the cache | Anywhere a shell runs |
 | The hooks (session start, after an edit, before a push, end of an answer) | An agent that runs hooks | Claude Code through the [plugin](plugin.md); Codex and Cursor through `plancia hooks codex\|cursor --write`, [not tried inside those agents yet](plugin.md#codex-and-cursor) |
 | The skills (`/today`, `/log`, `/close`…) | Claude Code's plugins | Claude Code; elsewhere the same routines are a request in plain words |
-| The web app | Pushes to GitHub (a repo elsewhere waits for `plancia publish`, step 1.13, not built yet) | Wherever you work: it reads the repo, not your machine |
+| The web app | Pushes to GitHub, or `plancia publish` from a repo elsewhere (experimental, [how](self-hosting.md#a-repo-not-on-github)) | Wherever you work: it reads the repo, not your machine |
 
 ## Claude Code: terminal, editor, desktop app
 

@@ -36,3 +36,4 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - `plancia ids`: the items without an ID and the ID each would get; `--write` adds them, after the person's yes
 - `plancia rollup --write`: rewrites the blocks between `<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->` with where each file of the type stands
 - `plancia mirror <tool> --write < records.json` (experimental): issues or pages read from a tool's MCP server, written as read-only Markdown in `.plancia/mirror/<tool>/`
+- `plancia publish` (experimental): for a repo not on GitHub, the index of the commit on the remote sent to a Plancia web app, by hand or from CI (`PLANCIA_URL`, token in `PLANCIA_TOKEN`; `--dry-run` sends nothing)

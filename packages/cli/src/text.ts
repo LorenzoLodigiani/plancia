@@ -1,4 +1,5 @@
 import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
+import type { PublishFailure } from "./publish.ts";
 
 /** What the `plancia` command says, in every language it speaks (D22). Commands and options stay in English. */
 
@@ -213,6 +214,27 @@ const en = {
     head: (file: string) => `The entry for ${file}: write the sentences in place of <…>, then append it.`,
     written: (file: string) => `Skeleton appended to ${file}: write the sentences in place of <…>.`,
   },
+  publish: {
+    usage: "plancia publish [--ref <rev>] [--url <address>] [--dry-run]  (the token in PLANCIA_TOKEN)",
+    tokenArgument: "The token goes in PLANCIA_TOKEN, not on the command line, where it stays in the shell's history and in the CI's log. If it was typed there, revoke it (admin revoke-token) and create a new one.",
+    built: (ref: string, sha: string, items: number, documents: number, commits: number, mb: string) => `${ref} (${sha}): ${items} items, ${documents} documents, ${commits} commits, ${mb} MB compressed`,
+    dryRun: (what: string) => `Would publish ${what}. Nothing sent.`,
+    sent: (what: string, where: string, run: number) => `Published ${what} to ${where}: run ${run}.`,
+    problems: (n: number) => `${n === 1 ? "1 problem" : `${n} problems`} in the index: the Index screen lists them.`,
+    failed: {
+      "no-git": () => "Not a git repo: publish sends the index of a commit.",
+      "no-ref": (ref: string) => `${ref} is not a commit of this repo.`,
+      "no-schema": (ref: string) => `${ref} has no .plancia/schema.yaml: commit and push the schema first, or pass --schema <file>.`,
+      "too-large": (mb: string) => `The commit is larger than ${mb} MB, everything in it counted: Plancia does not index a repo this large.`,
+      "no-url": () => "No address: --url https://your-plancia or PLANCIA_URL.",
+      "bad-url": (url: string) => `${url}: not an address publish can use (https://host, with no user, query or fragment).`,
+      "insecure-url": (url: string) => `${url}: the token would travel unencrypted. Use https (plain http only to localhost).`,
+      "no-token": () => "No token in PLANCIA_TOKEN: the instance's administrator creates one with npm run admin -w @plancia/web -- create-token <owner/repo>.",
+      redirect: (to: string) => `The address redirects (${to}): give the final one with --url.`,
+      unreachable: (why: string) => `The instance did not answer (${why}). Nothing changed there; try again.`,
+      refused: (why: string) => `The instance refused the index: ${why}.`,
+    } satisfies Record<PublishFailure, (detail: string) => string> as Record<PublishFailure, (detail: string) => string>,
+  },
   close: {
     usage: 'plancia close <ID> [--note "what the Status should say"]',
     unknown: (id: string) => `${id}: no item with this ID.`,
@@ -253,9 +275,11 @@ const en = {
   plancia mirror [<tool> --write] < records.json   a tool outside the repo (Linear, Notion) as read-only Markdown in .plancia/mirror/<tool>/
   plancia source [add <file> | text <ID> | check <ID> | index]   sources: a new card, the original's text, quotes checked word for word, the index
   plancia read                                 the index as JSON, for other tools
+  plancia publish [--ref <rev>] [--url <address>] [--dry-run]   the index of the commit on the remote, sent to Plancia (repos not on GitHub; token in PLANCIA_TOKEN)
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   the hooks (event on stdin)
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
+No network, except publish.
 Language: PLANCIA_LANG=en|it, otherwise the language of the system.`,
 };
 
@@ -468,6 +492,27 @@ const it: Text = {
     head: (file) => `La voce per ${file}: scrivi le frasi al posto di <…>, poi aggiungila.`,
     written: (file) => `Scheletro aggiunto a ${file}: scrivi le frasi al posto di <…>.`,
   },
+  publish: {
+    usage: "plancia publish [--ref <rev>] [--url <indirizzo>] [--dry-run]  (il token in PLANCIA_TOKEN)",
+    tokenArgument: "Il token va in PLANCIA_TOKEN, non sulla riga di comando, dove resta nella storia della shell e nel log della CI. Se è stato scritto lì, revocalo (admin revoke-token) e creane uno nuovo.",
+    built: (ref, sha, items, documents, commits, mb) => `${ref} (${sha}): ${items} elementi, ${documents} documenti, ${commits} commit, ${mb} MB compressi`,
+    dryRun: (what) => `Pubblicherei ${what}. Niente inviato.`,
+    sent: (what, where, run) => `Pubblicato ${what} su ${where}: esecuzione ${run}.`,
+    problems: (n) => `${n === 1 ? "1 problema" : `${n} problemi`} nell'indice: li elenca la schermata Indice.`,
+    failed: {
+      "no-git": () => "Non è un repo git: publish invia l'indice di un commit.",
+      "no-ref": (ref) => `${ref} non è un commit di questo repo.`,
+      "no-schema": (ref) => `${ref} non ha .plancia/schema.yaml: prima committa e pusha lo schema, o passa --schema <file>.`,
+      "too-large": (mb) => `Il commit supera ${mb} MB, contando tutto quello che contiene: Plancia non indicizza un repo così grande.`,
+      "no-url": () => "Manca l'indirizzo: --url https://la-tua-plancia o PLANCIA_URL.",
+      "bad-url": (url) => `${url}: non è un indirizzo che publish può usare (https://host, senza utente, query o frammento).`,
+      "insecure-url": (url) => `${url}: il token viaggerebbe in chiaro. Usa https (http semplice solo verso localhost).`,
+      "no-token": () => "Manca il token in PLANCIA_TOKEN: l'amministratore dell'istanza ne crea uno con npm run admin -w @plancia/web -- create-token <owner/repo>.",
+      redirect: (to) => `L'indirizzo rimanda altrove (${to}): passa quello finale con --url.`,
+      unreachable: (why) => `L'istanza non ha risposto (${why}). Lì non è cambiato niente; riprova.`,
+      refused: (why) => `L'istanza ha rifiutato l'indice: ${why}.`,
+    },
+  },
   close: {
     usage: 'plancia close <ID> [--note "cosa deve dire lo Status"]',
     unknown: (id) => `${id}: nessun elemento con questo ID.`,
@@ -508,9 +553,11 @@ const it: Text = {
   plancia mirror [<strumento> --write] < record.json   uno strumento fuori dal repo (Linear, Notion) come Markdown di sola lettura in .plancia/mirror/<strumento>/
   plancia source [add <file> | text <ID> | check <ID> | index]   fonti: una scheda nuova, il testo dell'originale, citazioni controllate parola per parola, l'indice
   plancia read                                 l'indice come JSON, per altri strumenti
+  plancia publish [--ref <rev>] [--url <indirizzo>] [--dry-run]   l'indice del commit sul remote, inviato a Plancia (repo non su GitHub; token in PLANCIA_TOKEN)
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   gli hook (evento su stdin)
 
 Opzioni: --root <cartella> (di default: il repo git in cui sei), --schema <file>.
+Niente rete, tranne publish.
 Lingua: PLANCIA_LANG=en|it, altrimenti la lingua del sistema.`,
 };
 

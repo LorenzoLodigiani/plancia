@@ -1,6 +1,6 @@
 # plancia-cli
 
-The `plancia` command: the Markdown a project already keeps (tasks, decisions, roadmap steps, people, logs) indexed as [Plancia](https://plancia.xyz) reads it, and answered in compact tables, so a coding agent asks the index instead of rereading files. It works on the local files, uncommitted changes included, with no network and no account.
+The `plancia` command: the Markdown a project already keeps (tasks, decisions, roadmap steps, people, logs) indexed as [Plancia](https://plancia.xyz) reads it, and answered in compact tables, so a coding agent asks the index instead of rereading files. It works on the local files, uncommitted changes included, with no network and no account; only `publish` talks to a Plancia web app.
 
 ```bash
 npx plancia-cli today          # what is due, blocked, to decide and in progress
@@ -50,6 +50,7 @@ types:
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
 | `mirror [<tool> [--write] [--scope <text>]] < records.json` | The issues or pages your agent read from a tool's MCP server (Linear, Notion) as read-only Markdown in `.plancia/mirror/<tool>/`; without a tool, the mirrors and when each was refreshed |
 | `read` | The index as JSON, for other tools |
+| `publish [--ref <rev>] [--url <address>] [--dry-run]` | Experimental. For a repo not on GitHub: the index of the commit on the remote sent to a Plancia web app, by hand or from any CI (address in `PLANCIA_URL`, token in `PLANCIA_TOKEN`) |
 | `--version` | The version of the command |
 
 Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en|it`, otherwise the language of the system.

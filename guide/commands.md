@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-`plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent gets an item, its history and who cites it in one call instead of reading whole files. On a repo where every fact has an ID, `grep` finds a single fact as well: the benchmark measured the command at 4-12% more cost per question, and no gain in right answers. It works on the local files, uncommitted changes included, with no network and no account.
+`plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent gets an item, its history and who cites it in one call instead of reading whole files. On a repo where every fact has an ID, `grep` finds a single fact as well: the benchmark measured the command at 4-12% more cost per question, and no gain in right answers. It works on the local files, uncommitted changes included, with no network and no account; only `publish` talks to a Plancia web app.
 
 ```bash
 npx plancia-cli today          # with Node 20 or later, nothing to install
@@ -36,6 +36,7 @@ The Claude Code plugin ships the same command and puts `plancia` on the session'
 | `mirror [<tool> [--write] [--scope <text>]] < records.json` | Experimental. Writes the issues or pages your agent read from a tool's MCP server as read-only Markdown in `.plancia/mirror/<tool>/`; without `--write` it says what would change, without a tool it lists the mirrors ([Linear and Notion mirrors](mirrors.md)) |
 | `source [add <file> \| text <ID> \| check [<ID>] \| index]` | The mechanical work of [sources](plugin.md): `add` checks an original (sha256, duplicates) and with `--write` writes a new card with the next free ID; `text` prints the original's text by page (`--pages 3-5`); `check` finds every quote of a card word for word in its original, with the page, exit 1 when one is not there; `index --write` rewrites the table of the folder's README from the cards. PDFs are read with `pdftotext` (poppler) when it is installed, otherwise pass the text with `--text <file>` or `--text -` |
 | `read` | The whole index as JSON, for other tools |
+| `publish [--ref <rev>] [--url <address>] [--dry-run]` | Experimental. For a repo not on GitHub: the index of the commit on the remote (the branch's upstream, otherwise HEAD, or `--ref`) sent to a Plancia web app, by hand after a push or from any CI. The address in `--url` or `PLANCIA_URL`, the token only in `PLANCIA_TOKEN`. `--dry-run` builds it and says what it would send ([linking a repo not on GitHub](self-hosting.md#a-repo-not-on-github)) |
 | `hooks <codex \| cursor> [--write]` | The hook file of Codex or Cursor for this repo: printed, or written as `.codex/hooks.json` or `.cursor/hooks.json` ([the plugin](plugin.md#codex-and-cursor)) |
 | `hook <event> [--agent claude\|codex\|cursor]` | What the hooks run: the event on stdin, the answer in the agent's format |
 | `--version` | The version of the command |
@@ -48,12 +49,6 @@ An index that says where each phase stands is the kind of table an agent rewrite
 
 ```markdown
 <!-- plancia:rollup step columns="Phase,Status,Done,Next" -->
-| Phase | Status | Done | Next |
-|---|---|---|---|
-| [Phase 0 · Read-only web app](../docs/roadmap/phase-0.md) | 🟡 | 33/34 | 0.28 Users for everyone who works on a linked project |
-| [Phase 1 · Agent side: CLI, hooks, method](../docs/roadmap/phase-1.md) | 🟡 | 26/31 | 1.7 Start-of-day brief from `plancia today`, with the tokens measured… |
-| [Phase 2 · Open source release](../docs/roadmap/phase-2.md) | 🟡 | 31/40 | 2.9 README: what it is in one line, the video, the quickstart with the… |
-| [Phase 4 · Dashboard and integrations](../docs/roadmap/phase-4.md) | 🟡 | 1/7 | 4.1 Contributions calendar: one square per day, closed work rebuilt… |
 <!-- /plancia:rollup -->
 ```
 

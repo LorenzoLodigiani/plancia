@@ -117,7 +117,7 @@ switch (command) {
     if (!repo) fail("usage: create-token <owner/repo> [name]");
     const ws = await workspace(repo);
     const token = await createToken(ws, name);
-    console.log(`Token for ${ws.name}, for POST /api/index from a repo not on GitHub (shown only now; the plancia publish command that will use it is step 1.13):\n${token}`);
+    console.log(`Token for ${ws.name}, for plancia publish from a repo not on GitHub (shown only now; give it as PLANCIA_TOKEN, never on the command line):\n${token}`);
     break;
   }
   case "delete-workspace": {

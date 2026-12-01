@@ -3,7 +3,7 @@ import { gunzipSync } from "node:zlib";
 import { INDEX_FORMAT, RELATION_KINDS, STATUS_KINDS, type Index } from "@plancia/core";
 
 /**
- * Receives the index from the Action of a linked repo and replaces the workspace's index with it.
+ * Receives an index built elsewhere (`plancia publish`, from a repo not on GitHub) and replaces the workspace's index with it.
  * Kept apart from the route and the database so it can be tested without network.
  */
 
@@ -13,7 +13,7 @@ export interface Store {
   replaceIndex(workspace: string, index: Index, commit: string | null, durationMs: number | null): Promise<number>;
 }
 
-/** The body the Action sends, as JSON, usually gzip-compressed. */
+/** The body `plancia publish` sends (`packages/cli/src/publish.ts`), as JSON, usually gzip-compressed. */
 export interface Upload {
   index: Index;
   commit?: string | null;
@@ -22,7 +22,7 @@ export interface Upload {
 
 /**
  * Beyond this, uncompressed, the body is refused. The compressed body has a lower ceiling set by the host:
- * Vercel refuses requests over 4.5 MB before they get here, and the Action warns when it gets close.
+ * Vercel refuses requests over 4.5 MB before they get here, and `plancia publish` says how large its body was.
  */
 export const MAX_BYTES = 64 * 1024 * 1024;
 /** Beyond these, the index is refused: a repo this large is not what Plancia is for. */

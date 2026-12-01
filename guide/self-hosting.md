@@ -105,6 +105,35 @@ The order of 2 and 3 does not matter, but a repo shows up under "Linked repos" o
 
 From then on every push to the workspace's branch is indexed, with nothing added to the repo. To unlink a repo, uninstall the App from it and delete the workspace: `npm run admin -w @plancia/web -- delete-workspace owner/repo --yes` (its index, accesses and tokens go with it; the repo is not touched).
 
+### A repo not on GitHub
+
+> **Experimental.** `plancia publish` is tested against the web app's own code with a fake server, but has not yet fed a deployed instance from a real CI. A body larger than the host accepts (4.5 MB compressed on Vercel) is refused. Reports are welcome.
+
+On GitLab, Gitea or a server of your own, the web app cannot fetch the push, so the repo sends its index instead. The workspace is created the same way (its `owner/repo` is only a name there), then:
+
+```bash
+npm run admin -w @plancia/web -- create-token owner/repo     # shown once: keep it as a secret
+```
+
+Wherever the repo is checked out, with Node 20 or later:
+
+```bash
+PLANCIA_URL=https://your-plancia.example.com PLANCIA_TOKEN=plc_… npx plancia-cli publish
+```
+
+It indexes the commit on the remote (the branch's upstream, or HEAD in a CI checkout; `--ref <rev>` names another), never the uncommitted changes, and sends it with the commits of the last 30 days. `--dry-run` says what it would send without sending it. Run it by hand after a push, or as a step of the CI on the workspace's branch, with the token in the CI's secrets. A GitLab job, for example:
+
+```yaml
+plancia:
+  image: node:22
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  script:
+    - npx plancia-cli publish
+```
+
+with `PLANCIA_URL` and `PLANCIA_TOKEN` as CI/CD variables (the token masked). The token goes only in the environment, never on the command line. `revoke-token owner/repo` stops it.
+
 ## Teammates
 
 ```bash

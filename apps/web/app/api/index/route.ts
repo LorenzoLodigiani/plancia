@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** Receives the index from the `index` Action of a linked repo. */
+/** Receives the index `plancia publish` sends from a repo not on GitHub. */
 export function POST(request: Request) {
   return receiveIndex(request, supabaseStore(serviceClient()));
 }

@@ -34,6 +34,7 @@ The agent side works on its own: a repo with a schema and the command is already
 Experimental, and off unless you choose it:
 
 - [Linear and Notion mirrors](mirrors.md): the work that lives outside the repo, mirrored as read-only Markdown and linked to the rest.
+- [A repo not on GitHub](self-hosting.md#a-repo-not-on-github): `plancia publish` sends its index to the web app, by hand or from CI.
 
 ## The rules it keeps
 

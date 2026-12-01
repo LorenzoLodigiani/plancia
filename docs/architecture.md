@@ -83,7 +83,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 ## The CLI
 
-`packages/cli` is the `plancia` command: the same index, built on the working folder (uncommitted changes included), with no network. `npm run plancia -- <command>` here; `npm run build:cli` bundles it into one file, `dist/plancia.mjs`, which the plugin ships and its hooks call, and writes `THIRD-PARTY-NOTICES.md` from the build's metafile (the licences of the packages inside, `scripts/notices.mjs`). CI runs the bundle on Node 20 and 22, the oldest it declares.
+`packages/cli` is the `plancia` command: the same index, built on the working folder (uncommitted changes included), with no network except `publish`. `npm run plancia -- <command>` here; `npm run build:cli` bundles it into one file, `dist/plancia.mjs`, which the plugin ships and its hooks call, and writes `THIRD-PARTY-NOTICES.md` from the build's metafile (the licences of the packages inside, `scripts/notices.mjs`). CI runs the bundle on Node 20 and 22, the oldest it declares.
 
 | Command | Answers |
 |---|---|
@@ -98,6 +98,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `rollup [--write]` | Rollups (1.30): the blocks between `<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->` rewritten from the items by core's `rollup.ts`, one row per file of the type; the post-edit hook, `close`, `closing --write`, `archive --write` and `ids --write` rewrite them too, and the index notes a stale one (`rollup-stale`) |
 | `log [--since HH:MM] [--write]` | The skeleton of today's log entry (1.31): the author's commits since the last entry, each with the items it closed (core's `closedBetween` on the versions of its files), the items closed and the files not committed; what the log cites already is left out |
 | `init [--write] [--force] [--json]` | The schema proposed for a repo that has none (1.9), with what the index finds with it; `--write` saves it as `.plancia/schema.yaml`, the only file it writes |
+| `publish [--ref <rev>] [--url <address>] [--dry-run]` | The index of a commit sent to `POST /api/index` (1.13, `publish.ts`; experimental, D47), for a repo not on GitHub: the branch's upstream by default, otherwise HEAD. The files come from `git archive` and core reads them with the same `tarSource` as the GitHub App, so both ways give the same index; the commits of the last 30 days go with it. The token is read only from `PLANCIA_TOKEN`; HTTPS only, except to localhost; a redirect is reported, not followed |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | The tasks closed and the decisions taken, by date (D27); `--md` for a CHANGELOG, `--json` for the site |
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
@@ -155,4 +156,4 @@ The way a GitHub repo is linked (D24). An administrator creates the instance's A
 3. Install the GitHub App on the repo (from `/setup/github`), then "Index now". Every push to the workspace's branch is indexed from then on. Nothing is added to the repo.
 4. To unlink: uninstall the App from the repo, delete the workspace.
 
-A repo not on GitHub will send its index with `plancia publish` (1.13) to `POST /api/index`, with a token from `create-token`.
+A repo not on GitHub sends its index with `plancia publish` (1.13, experimental, D47) to `POST /api/index`, with a token from `create-token` in `PLANCIA_TOKEN`: by hand after a push, or as a step of its CI on the workspace's branch. Its workspace is still named `owner/repo`, a label there.

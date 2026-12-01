@@ -1,6 +1,6 @@
-# Phase 4 · Dashboard and integrations
+# Phase 4 · Dashboard
 
-> Goal: what a repo cannot show by itself: time, weight, drift, and what arrives from outside.
+> Goal: what a repo cannot show by itself: time, weight and drift, read from git.
 
 ## Steps
 
@@ -9,7 +9,6 @@
 - ⬜ 4.3 Goals and KPIs with their history from git
 - ⬜ 4.4 Weight of a document: commits in 30 days, last commit, what depends on it
 - ⬜ 4.5 Drift in Today: where the work of the week went against the declared priorities
-- ⬜ 4.6 Integrations in the web app: mail and call transcripts matched to people, companies and documents; everything that comes out is a commit (D9)
 
 ## Status
 
