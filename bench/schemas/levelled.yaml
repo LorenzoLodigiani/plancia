@@ -1,0 +1,40 @@
+# The schema of the benchmark's levelled layout (bench/out/levelled), written as a user would write it
+# for that repo. Used by bench/accuracy.ts to measure the indexer against the generator's truth.
+project: Tidewater Labs
+category: business
+index: ["**/*.md"]
+areas:
+  business: "business/**"
+  product: "docs/**"
+types:
+  task:
+    source: business/todo.md
+    archive: business/todo-archive.md
+    format: lines
+    label: Task
+    pattern: '^- \[(?<status>.)\] \*\*(?<id>[TSMP]\d+) · (?<title>[^*]+)\*\* — owner: (?<owner>[^·]+?) · due: (?<due>\d{4}-\d{2}-\d{2}) · (?<phase>Phase \d+)(?: · done: (?<done>\d{4}-\d{2}-\d{2}))?$'
+    statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
+  step:
+    source: "docs/roadmap/phase-*.md"
+    format: lines
+    label: Product step
+    pattern: '^- (?<status>⬜|🟡|✅|⛔) (?<id>\d+\.\d+) (?<title>.+)'
+    statuses: { "⬜": to do, "🟡": in progress, "✅": done, "⛔": blocked }
+  decision:
+    source: business/decisions.md
+    format: table
+    id: 'D\d+'
+    title_column: Decision
+    sections: { "Decisions taken": taken, "Decisions open": open, "Superseded": superseded }
+  person:
+    source: business/people.md
+    format: table
+    registry: true
+    title_column: Name
+    status_from: Stage
+  log:
+    source: "log/*.md"
+    format: document
+log: log/YYYY-MM-DD.md
+citable_ids: '\b([TSMP]\d{1,2}|D\d{1,2})\b'
+status_words: { done: [superseded] }

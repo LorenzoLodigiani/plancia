@@ -584,4 +584,12 @@ messy(path.join(OUT, "messy"));
 // A long session: the brief first, then the questions, then the writes, all in one conversation.
 const session = ["o1-brief", "q2-superseded", "q3-owner-due", "q6-registry", "q7-radius", "q8-history", "q5-phase", "w1-close", "w2-decision", "q4-blocked"];
 writeFileSync(path.join(OUT, "tasks.json"), JSON.stringify({ today: TODAY, session, tasks: tasksJson }, null, 2));
+// Every fact as the generator drew it: what bench/accuracy.ts checks the indexer and the agents against.
+const truth = {
+  tasks: tasks.map(({ id, title, owner, status, due, phase, doneOn, blockedBy, cites }) => ({ id, title, owner, status, due, phase, doneOn: doneOn ?? null, blockedBy: blockedBy ?? null, cites })),
+  decisions: decisions.map(({ id, title, date, status, supersededBy }) => ({ id, title, date, status, supersededBy: supersededBy ?? null })),
+  people: people.map(({ name, org, role, category, stage, last }) => ({ name, org, role, category, stage, last })),
+  steps: phases.flatMap((p) => p.steps.map(({ id, title, status }) => ({ phase: p.n, id, title, status }))),
+};
+writeFileSync(path.join(OUT, "truth.json"), JSON.stringify(truth, null, 2));
 console.log(`Written ${OUT}/flat, ${OUT}/levelled, ${OUT}/messy, ${OUT}/tasks.json (today ${TODAY}, ${tasks.length} tasks, ${decisions.length} decisions, ${people.length} people)`);

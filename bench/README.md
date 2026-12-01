@@ -71,4 +71,13 @@ What this says:
 - The saving is on the tokens spent on the project's state. The fixed part of a session (Claude Code's own prompt and tools) is the same for every layout.
 - Every write kept the repo's conventions in every layout (archive, panel, log, dates): with explicit rules in `CLAUDE.md`, the agent updates the related files on its own.
 
+## Retrieval accuracy (2026-12-01)
+
+`accuracy.ts` measures retrieval with no model calls ([results/2026-12-01-accuracy.md](results/2026-12-01-accuracy.md)). `generate.ts` also writes `truth.json`, every fact as it was drawn.
+
+- **The indexer against the truth.** The levelled layout, indexed with [schemas/levelled.yaml](schemas/levelled.yaml): 299/299 items found, none invented, 1396/1399 fields right, 74/74 task→decision citations and 3/3 supersessions, with no false ones. The 3 misses are one gap: a status written as "superseded by D22" is kept as text but not understood as closed. The 9 read questions answered from the index alone, as `plancia` reads it: 9/9.
+- **The agents' retrieval**, from the tool calls recorded in the runs above. With the method the first call touched a file holding the answer in 51/51 single requests (flat 31/51, messy 20/27), with 1.7 calls and 0.6k tokens read on average (flat 2.5 and 1.6k, messy 4.0 and 4.2k). Every request reached its answer in every layout. The 2 wrong answers of the messy layout came after the right file had been read: the agent missed lines that had no fixed format.
+
+Read it as: on a repo in the method's formats, finding is not the weak point. What is left to measure is what this benchmark cannot show: questions without an ID or a field to look for, real repos, the agent using `plancia` instead of `grep`.
+
 Not measured yet: real repos (before and after adopting the method), other models in full, longer sessions.
