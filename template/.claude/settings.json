@@ -1,7 +1,7 @@
 {
   "extraKnownMarketplaces": {
     "plancia": {
-      "source": { "source": "github", "repo": "<owner>/plancia" },
+      "source": { "source": "github", "repo": "LorenzoLodigiani/plancia" },
       "autoUpdate": true
     }
   },

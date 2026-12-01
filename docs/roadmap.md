@@ -1,6 +1,6 @@
 # Roadmap
 
-> Last updated: **2026-11-30**. This is the index: where each phase stands and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
+> Last updated: **2026-12-01**. This is the index: where each phase stands and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
 > Status: ⬜ to do · 🟡 in progress · ✅ done · ⛔ blocked.
 
 ## Where we stand
@@ -8,7 +8,7 @@
 | Phase | What | Status | In one line |
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
-| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The archive and the method's conventions are rules of core, declared in the schema (1.11, D25); the hooks share a cached index (1.14); the plugin moves onto them with 2.6 |
+| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The method's conventions are rules of core (D25), the plugin runs on them (D26); what the site shows and is missing is in steps: init, the warning across sessions, the orphan ID, Cursor and Codex (1.9, 1.17–1.19) |
 | [2](roadmap/phase-2.md) | Open source release | 🟡 | Every linked repo is indexed by the GitHub App, the Action is gone (2.14–2.16); plugin and template are in this repo (2.6); the launch list is in steps |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | The GitHub App is installed everywhere; next it asks for write access (3.2) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
@@ -17,7 +17,6 @@
 
 | ID | What | Why it blocks |
 |---|---|---|
-| B2 | Choose and buy the domain of the site | The landing, `setup.md` and `llms.txt` need a real address (2.13) |
 | B3 | The `@plancia` scope on npm (the repo is decided, D30) | The release goes there (2.8) |
 | B4 | Launch date and channels | The posts and the video are written for them (2.24) |
 

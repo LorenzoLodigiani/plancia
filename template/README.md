@@ -2,7 +2,7 @@
 
 > This README describes the template. `/setup` rewrites it as the project's own README.
 
-A starting repo for a project run together with an AI agent: the work, the product roadmap, the decisions, the people and the sources live here as Markdown, and the agent keeps them true. [Plancia](https://github.com/<owner>/plancia) indexes them, so the agent reads less and every person sees the same state.
+A starting repo for a project run together with an AI agent: the work, the product roadmap, the decisions, the people and the sources live here as Markdown, and the agent keeps them true. [Plancia](https://github.com/LorenzoLodigiani/plancia) indexes them, so the agent reads less and every person sees the same state.
 
 ## What is here
 

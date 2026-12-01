@@ -84,7 +84,7 @@ Say in a few lines: the types you found and how many items each has, what is due
 
 ### 5. Propose the optional parts, and wait for a yes on each
 
-- **The Claude Code plugin**: `/plugin install plancia`. It adds the `plancia` command to every session, a hook that says what an edit touches elsewhere, and the `/today` and `/log` routines.
+- **The Claude Code plugin**: `/plugin marketplace add LorenzoLodigiani/plancia`, then `/plugin install plancia@plancia`. It adds the `plancia` command to every session, a hook that says what an edit touches elsewhere, and the `/today` and `/log` routines.
 - **Sources.** If the repo keeps external documents (reports, regulations, datasets, decks received), propose a `source` type: one card per document with an ID (`FT1`, `FT2`…), front matter (`type`, `author`, `date`, `authority`, `status`) and the facts with their page. With the plugin, `/source <file>` reads the document once, writes the card and checks every quote word for word. Numbers taken from a source cite it with the page: `FT2, p. 9`.
 - **IDs for items that have none.** List them and the ID each would get. IDs make items citable, and they are what most of the token savings come from.
 - **The web app for the team**, self-hosted: the web app on the team's own Vercel and Supabase, and its GitHub App installed on the repo, which indexes it on every push with nothing added to the repo. Follow the self-hosting guide in the [Plancia repository](https://github.com/LorenzoLodigiani/plancia).

@@ -1,7 +1,54 @@
-# packages/cli
+# @plancia/cli
 
-The `plancia` command for the agent: the repo as the indexer reads it, on the local files, with no network. Commands and options are in [docs/architecture.md](../../docs/architecture.md#the-cli); `plancia help` lists them.
+The `plancia` command: the Markdown a project already keeps (tasks, decisions, roadmap steps, people, logs) indexed as [Plancia](https://github.com/LorenzoLodigiani/plancia) reads it, and answered in compact tables, so a coding agent asks the index instead of rereading files. It works on the local files, uncommitted changes included, with no network and no account.
 
-The answers are in English or Italian (D22): `PLANCIA_LANG=en|it`, otherwise the language of the system, otherwise English.
+```bash
+npx @plancia/cli today          # what is due, blocked, to decide and in progress
+npx @plancia/cli show D3        # one item: its fields, its history and who cites it
+npx @plancia/cli check          # problems in the schema and in the repo; exit 1 when there are any
+```
 
-`npm run build:cli` bundles it into `dist/plancia.mjs`, the copy the plugin ships.
+Or install it once: `npm install -g @plancia/cli`, then `plancia <command>`. It needs Node 20 or later.
+
+## The schema
+
+Plancia reads a repo through one file, `.plancia/schema.yaml`: where each kind of item lives and in which format (lines, tables, one file per record). Nothing in the repo moves. The quickest way to write it is to ask your agent to follow the [setup guide](https://github.com/LorenzoLodigiani/plancia/blob/main/site/setup.md).
+
+```yaml
+project: My project
+types:
+  task:
+    source: notes/todo.md
+    format: lines
+    pattern: '^- \[(?<status>.)\] (?<id>T\d+) (?<title>.+)$'
+    statuses: { " ": to do, "x": done }
+  decision:
+    source: docs/decisions.md
+    format: table
+    id: 'D\d+'
+```
+
+## Commands
+
+| Command | What it answers |
+|---|---|
+| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; notes left in `.plancia/inbox/` |
+| `show <ID \| path>` | An item or a document, with its history and who cites it |
+| `radius <ID \| path>` | Everything that cites it, with file and line |
+| `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | One type as a table |
+| `check [--file <path>] [--all]` | What to fix in the repo; exit 1 when there are problems |
+| `map` | The repo with the cost in tokens of every part |
+| `impact <path>` | What an edit to the file touches elsewhere |
+| `archive [--write] [--json]` | Done items to move to their type's archive |
+| `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
+| `read` | The index as JSON, for other tools |
+
+Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en|it`, otherwise the language of the system.
+
+With Claude Code, the [plugin](https://github.com/LorenzoLodigiani/plancia/tree/main/plugin) ships this command with the hooks that keep the repo in step after every edit.
+
+## In this repo
+
+`npm run build:cli` bundles `src/` and `@plancia/core` into one file, `dist/plancia.mjs`, with no dependencies: the copy published on npm and shipped by the plugin (`plugin/bin/`). `npm pack` builds it first.
+
+Apache 2.0.

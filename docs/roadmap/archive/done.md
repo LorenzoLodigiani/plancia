@@ -46,6 +46,7 @@
 - ✅ 1.6 The plugin's checks on the CLI (`plancia read`) instead of its Python reader; lines out of format and missing tables are diagnostics of core (D19)
 - ✅ 1.11 The archive of done items as a rule of core: `archive`, `status_section` and `log` declared in the schema, `plancia archive`, and the `done-outside-archive` and `status-section-long` notes (D25)
 - ✅ 1.14 The index of a repo state built once and cached in `.git/plancia/`: the hooks after an edit share it (0.85 to 0.23 seconds per call on the largest linked repo)
+- ✅ 1.16 A type whose files do not exist yet does not stop a push in a new repo: `empty-source` is a note when the type's globs match nothing yet (`sources/*.md`), still a problem for a named file that is missing
 
 ## Phase 2 · Open source release
 

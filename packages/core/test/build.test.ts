@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildIndex, parseSchema, pruner, resolveLink, type Index } from "../src/index.ts";
+import { buildIndex, memorySource, parseSchema, pruner, resolveLink, type Index } from "../src/index.ts";
 import { localSource } from "../src/local-source.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
@@ -210,6 +210,24 @@ describe("status kinds", () => {
 
   it("leaves items without a status without a kind", () => {
     expect(ix.items.filter((o) => o.status === null).every((o) => o.kind === undefined)).toBe(true);
+  });
+});
+
+describe("empty sources", () => {
+  it("a folder with no files yet is a note, a named file that is missing is a problem", async () => {
+    const schema = parseSchema(`
+project: P
+types:
+  task: { source: work/todo.md, format: lines, pattern: '^- (?<title>.+)$' }
+  source: { source: "sources/S*.md", format: file-per-record }
+  step: { source: plan/phase-*.md, archive: plan/done.md, format: lines, pattern: '^- (?<title>.+)$' }
+`);
+    const ix = await buildIndex(memorySource({ "README.md": "# P\n" }), schema);
+    expect(ix.diagnostics.filter((d) => d.code === "empty-source").map((d) => [d.params?.type, d.level])).toEqual([
+      ["task", "warning"],
+      ["source", "info"],
+      ["step", "info"],
+    ]);
   });
 });
 

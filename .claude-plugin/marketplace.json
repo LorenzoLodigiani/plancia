@@ -1,6 +1,12 @@
 {
   "name": "plancia",
-  "owner": { "name": "Plancia" },
+  "owner": {
+    "name": "Lorenzo Lodigiani",
+    "url": "https://github.com/LorenzoLodigiani"
+  },
+  "metadata": {
+    "description": "Plancia: one shared memory for every agent on your team, from the Markdown your repo already keeps."
+  },
   "plugins": [
     {
       "name": "plancia",

@@ -44,7 +44,11 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   for (const t of types) {
     const inRepo = all.filter((p) => t.source(p));
     if (inRepo.length === 0) {
-      diagnostics.push(diagnostic({ level: "warning", code: "empty-source", params: { type: t.name, source: t.cfg.source.join(", ") } }));
+      // A folder that fills up over time (`sources/*.md` in a new repo) is fine; a named file that is missing
+      // is a path to fix, so it stays a problem.
+      // The archive does not count: `plancia archive` creates it with the first done item.
+      const fillsUp = t.cfg.source.filter((g) => g !== t.cfg.archive).every((g) => picomatch.scan(g).isGlob);
+      diagnostics.push(diagnostic({ level: fillsUp ? "info" : "warning", code: "empty-source", params: { type: t.name, source: t.cfg.source.join(", ") } }));
     } else if (!inRepo.some((p) => indexed.has(p))) {
       diagnostics.push(diagnostic({ level: "warning", code: "source-not-indexed", params: { type: t.name } }));
     }
