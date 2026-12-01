@@ -42,6 +42,9 @@ types:
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `archive [--write] [--json]` | Done items to move to their type's archive |
+| `ids [<type>] [--prefix <text>] [--write]` | The items without an ID and the ID each would get; `--write` adds them |
+| `rollup [--write]` | The rollups of the repo (where each file of a type stands), rewritten from the items |
+| `log [--since HH:MM] [--write]` | The skeleton of today's log entry, from git |
 | `close <ID> [--note <text>]` | Closes an item; in a parallel worktree, in `.plancia/closing/<branch>.md` |
 | `closing [--write] [--json]` | Items closed in parallel worktrees; `--write` applies them on the main checkout |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |

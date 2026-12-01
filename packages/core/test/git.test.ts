@@ -39,6 +39,11 @@ it("keeps to a folder inside a bigger repo, with paths relative to it", async ()
   expect(recentCommits(dir)[0]!.files).toEqual(["demo/c.md"]);
 });
 
+it("reads the history of another commit than HEAD", () => {
+  expect(recentCommits(dir, { ref: "HEAD~1" }).map((c) => c.message)).toEqual(["Second | with separators: B and A", "First: added A"]);
+  expect(recentCommits(dir, { ref: "--all" })).toEqual([]);
+});
+
 it("returns an empty list outside a git repo", () => {
   expect(recentCommits(tmpdir())).toEqual([]);
 });

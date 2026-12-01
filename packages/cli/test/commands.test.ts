@@ -2,13 +2,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildIndex, parseSchema, planArchive, pruner, type Index, type Schema } from "@plancia/core";
+import { buildIndex, parseSchema, planArchive, planIds, pruner, type Index, type Schema } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
 import type { ItemChange } from "@plancia/core";
 import { TEXT } from "../src/text.ts";
 
 const TEXT_EN = TEXT.en;
-import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
+import { idsText, archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const NOW = new Date("2026-11-27T10:00:00Z");
@@ -213,7 +213,7 @@ describe("archive", () => {
     ]);
     expect(archiveText({ moves: [], emptied: [], edits: [] }, schema, false, "it")).toBe("Niente da archiviare: nessun elemento fatto fuori dal suo archivio.");
     const emptied = archiveText({ ...plan, emptied: [{ type: "product-step", path: "product/phase-1.md" }] }, schema, true);
-    expect(emptied).toContain('product/phase-1.md has nothing open left: rewrite its "Status" section and its row in the index.');
+    expect(emptied).toContain('product/phase-1.md has nothing open left: rewrite its "Status" section, and its row in the index unless a rollup writes it.');
     // The indexer reports the same step, so `check` fails until it is moved.
     expect(ix.diagnostics.find((d) => d.code === "done-outside-archive")).toMatchObject({ path: "product/phase-1.md", line: 5 });
   });
@@ -304,5 +304,18 @@ types:
       if (tz === undefined) delete process.env.TZ;
       else process.env.TZ = tz;
     }
+  });
+});
+
+describe("ids", () => {
+  it("lists the IDs to add on the demo, with what keeps none and how to write them", async () => {
+    const schema = parseSchema(await readFile(path.join(DEMO, ".plancia/schema.yaml"), "utf8"));
+    const plan = await planIds(localSource(DEMO, pruner(schema)), schema);
+    const text = idsText(plan, false, "en");
+    expect(text.split("\n")[0]).toBe("IDs to add (5 IDs):");
+    expect(text).toContain("  1.3     product/phase-1.md:9  Price page, after D1");
+    expect(text).toContain("2 sub-items stay part of their items, without an ID of their own.");
+    expect(text.endsWith("plancia ids --write adds them, after the person's yes.")).toBe(true);
+    expect(idsText({ proposals: [], left: [], nested: 0, others: [], edits: [] }, false, "it")).toBe("Ogni elemento ha un ID.");
   });
 });

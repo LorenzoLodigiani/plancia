@@ -27,6 +27,9 @@ The Claude Code plugin ships the same command and puts `plancia` on the session'
 | `map` | The repo with the cost in tokens of every part |
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `archive [--write] [--json]` | Done items to move to their type's archive; `--write` moves them |
+| `ids [<type>] [--prefix <text>] [--write] [--json]` | The items that have no ID, with the ID each would get: the next free number of its type (never one cited elsewhere), written where the type's lines write it. `--write` adds them; a sub-item stays part of its item; `--prefix T` gives a type with no IDs yet T1, T2… |
+| `rollup [--write]` | The [rollups](#rollups) of the repo: says which are stale, `--write` rewrites them |
+| `log [--since HH:MM] [--write]` | The skeleton of today's log entry, from git: the commits since the last entry with the items they closed, what is not committed, the next steps. The agent writes only the sentences in place of `<…>`; `--write` appends it to the log |
 | `close <ID> [--note <text>]` | Closes an item: its status set to done and the archive, as by hand. In a [parallel worktree](where-it-runs.md#several-agents-in-parallel-in-worktrees) it writes the closing in `.plancia/closing/<branch>.md` instead, with the note for the Status section |
 | `closing [--write] [--json]` | The items closed in parallel worktrees and merged; `--write` applies them on the main checkout: statuses, archive, closing files removed, and which Status sections to rewrite |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
@@ -38,6 +41,25 @@ The Claude Code plugin ships the same command and puts `plancia` on the session'
 | `--version` | The version of the command |
 
 Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en` or `it`, otherwise the language of the system.
+
+## Rollups
+
+An index that says where each phase stands is the kind of table an agent rewrites by hand and gets wrong. A rollup writes it from the items, in plain code. Put two lines in any Markdown file:
+
+```markdown
+<!-- plancia:rollup step columns="Phase,Status,Done,Next" -->
+| Phase | Status | Done | Next |
+|---|---|---|---|
+| [Phase 0 · Read-only web app](../docs/roadmap/phase-0.md) | 🟡 | 33/34 | 0.28 Users for everyone who works on a linked project |
+| [Phase 1 · Agent side: CLI, hooks, method](../docs/roadmap/phase-1.md) | 🟡 | 26/31 | 1.7 Start-of-day brief from `plancia today`, with the tokens measured… |
+| [Phase 2 · Open source release](../docs/roadmap/phase-2.md) | 🟡 | 31/40 | 2.9 README: what it is in one line, the video, the quickstart with the… |
+| [Phase 4 · Dashboard and integrations](../docs/roadmap/phase-4.md) | 🟡 | 1/7 | 4.1 Contributions calendar: one square per day, closed work rebuilt… |
+<!-- /plancia:rollup -->
+```
+
+`plancia rollup --write` fills the space between them with one row per file of the type (`step` here): a link with the file's title, its status (all done, under way, blocked, to do, in the type's own marks), how many items are done, archived ones included, and what comes next. `columns` names the four columns in your language; without it they are What, Status, Done, Next. Nothing outside the two lines is touched.
+
+The Claude Code plugin rewrites the rollups after every edit, `plancia close` and `plancia archive --write` do too, and `plancia check` notes one that no longer says what the items say.
 
 ## What the answers look like
 

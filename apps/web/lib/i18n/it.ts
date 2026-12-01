@@ -377,6 +377,8 @@ export const it: Dict = {
       "done-outside-archive": "Elementi fatti ancora nel loro file mentre il tipo ha un archivio: `plancia archive --write` li sposta.",
       "status-section-long": "Una sezione Stato più grande di quanto lo schema permette: si riscrive, non si allunga.",
       "ids-outside-types": "Una tabella che nessun tipo legge tiene una lista sua con gli stessi ID di un tipo (problemi noti D1, D2… accanto alle decisioni D1, D2…): i suoi ID non portano da nessuna parte o portano all'elemento sbagliato.",
+      "rollup-stale": "Un riepilogo (le righe tra i commenti <!-- plancia:rollup -->) non dice più quello che dicono gli elementi: plancia rollup --write lo riscrive, e l'hook del plugin lo fa dopo ogni modifica.",
+      "rollup-unknown-type": "Un riepilogo chiede un tipo che lo schema non ha: correggi il nome nel commento.",
       "invalid-yaml": "Intestazione YAML che non si riesce a leggere.",
       "file-not-read": "Un file che l'indicizzatore non è riuscito a leggere: si vede come documento senza elementi.",
       "registry-merged": "Righe in file diversi che descrivono la stessa voce di un registro: si vedono come una scheda sola.",

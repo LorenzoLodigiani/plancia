@@ -113,6 +113,14 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `A table that no type reads starts ${p.count} rows with an ID: ${p.unknown} ${n(p, "nclashes") ? `match no item, and ${p.clashes} ${n(p, "nclashes") === 1 ? "is" : "are"} also another item, so citations meant for ${n(p, "nclashes") === 1 ? "that row lead" : "those rows lead"} there` : "match no item"}. Declare a type for this table, or give its IDs a prefix of their own`,
     it: (p) => `Una tabella che nessun tipo legge apre ${p.count} righe con un ID: ${p.unknown} ${n(p, "nclashes") ? `non corrispondono a nessun elemento, e ${p.clashes} ${n(p, "nclashes") === 1 ? "è" : "sono"} anche un altro elemento, quindi le citazioni pensate per ${n(p, "nclashes") === 1 ? "quella riga finiscono" : "quelle righe finiscono"} lì` : "non corrispondono a nessun elemento"}. Dichiara un tipo per questa tabella, o dai ai suoi ID un prefisso tutto loro`,
   },
+  "rollup-stale": {
+    en: () => "The rollup no longer says what the items say: plancia rollup --write rewrites it",
+    it: () => "Il riepilogo non dice più quello che dicono gli elementi: plancia rollup --write lo riscrive",
+  },
+  "rollup-unknown-type": {
+    en: (p) => `The rollup asks for the type ${p.type}, which the schema does not have (or is a document type)`,
+    it: (p) => `Il riepilogo chiede il tipo ${p.type}, che lo schema non ha (o è un tipo documento)`,
+  },
   "status-section-long": {
     en: (p) => `The "${p.heading}" section is ${p.kb} KB, over ${p.max} KB: rewrite it short (where it stands, what blocks, what comes next); the story goes in the log`,
     it: (p) => `La sezione "${p.heading}" pesa ${p.kb} KB, oltre ${p.max} KB: va riscritta in breve (dove siamo, cosa blocca, cosa viene dopo); la storia va nel log`,

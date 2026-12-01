@@ -11,6 +11,7 @@ import { compile, logDate, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
 import type { Source } from "./source.ts";
 import { wikiResolver } from "./wikilinks.ts";
+import { renderRollups, rollupBlocks } from "./rollup.ts";
 import { doneStatus, isClosingPath, parseClosings } from "./closing.ts";
 
 const MARKDOWN = /\.md$/i;
@@ -471,6 +472,19 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       .filter(([, t]) => t.label)
       .map(([name, t]) => [name, { singular: t.label!, plural: t.plural ?? t.label! }]),
   );
+  // Rollups written by code (1.30): one that no longer says what the items say is rewritten by `plancia rollup --write`.
+  for (const d of documents) {
+    if (!d.content.includes("plancia:rollup")) continue;
+    const blocks = rollupBlocks(d.content);
+    for (const b of blocks) {
+      const cfg = schema.types[b.type];
+      if (!cfg || cfg.format === "document") diagnostics.push(diagnostic({ level: "warning", code: "rollup-unknown-type", params: { type: b.type }, path: d.path, line: b.start }));
+    }
+    if (blocks.length && renderRollups(d.content, d.path, { items, documents }, schema) !== d.content) {
+      diagnostics.push(diagnostic({ level: "info", code: "rollup-stale", params: {}, path: d.path, line: blocks[0]!.start }));
+    }
+  }
+
   const roles = schemaRoles(schema);
   const typesWithStatus = Object.entries(schema.types).filter(([, t]) => !t.registry).map(([name]) => name);
   return {

@@ -7,6 +7,9 @@ allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" check *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" show *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" archive)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" log)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" log *)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" rollup)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" archive *)
 ---
 
@@ -22,13 +25,13 @@ Usually the user does not start it: the plugin's `Stop` hook asks for it when th
 
 1. **Where, when, who.** The log file comes from the `log` key of `.plancia/schema.yaml` (for example `log/YYYY-MM-DD.md`). Without the key the repo keeps no log: say so in one line, propose adding one, and stop. Today's date: `date +%Y-%m-%d`, `date +%H:%M`, `git config user.name`.
 
-2. **Rebuild the work from the session**, do not ask for it: files created or changed (`git status --short`, `git diff --stat`), items closed with their ID, decisions taken. If the session produced no concrete work, ask in one line what to log.
+2. **Rebuild the work from the session**, do not ask for it: `plancia log` prints the skeleton of the entry from git, in plain code: the opening (`# Log` or `---`), the heading with the time and the author, one line per commit since the last entry of the day with the items it closed, the items closed and the files not committed yet, and "Next steps". What the log already cites is left out. You write only the sentences in place of its `<…>` (`plancia log --write` appends the skeleton for you to fill). If the session produced no concrete work, ask in one line what to log.
 
 3. **Check the updates** for every item closed, without reading whole files (`grep`, `plancia show <ID>`):
    - the item is marked done in its line;
    - `plancia archive` shows what is left to move. Where the type has `auto_archive: true` the post-edit hook moves it, and `plancia archive --write` finishes the job. Where it does not, moving is the user's call (D43): list what would move and ask before `--write`, which moves every done item of the repo, not only this session's;
    - the Status section of the file the item came from (the schema's `status_section`) is **rewritten, not lengthened**: where we stand, what blocks, what comes next. The story goes in the log and in the commit;
-   - the row of the phase in the roadmap index, and the panel's "Where we stand" if the state changed; "Needs you" if something now waits for a person, or no longer does;
+   - the row of the phase in the roadmap index, unless it is a rollup (`<!-- plancia:rollup … -->`: the hook rewrites it, `plancia rollup` says if one is stale), and the panel's "Where we stand" if the state changed; "Needs you" if something now waits for a person, or no longer does;
    - a decision taken has its row, with the next free ID; a decision that changed has a new row with the same ID and today's date, and the old row is still there (if it was rewritten, put the old one back and add the new one): Plancia builds the decision's history from those rows;
    - the rules of the project that say "after every item closed" (in `CLAUDE.md`);
    - `plancia check` reports no problems. Fix what this session caused.

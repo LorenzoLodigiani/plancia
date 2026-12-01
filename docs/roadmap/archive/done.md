@@ -63,6 +63,9 @@
 - ✅ 1.26 One file never stops the index: a status named like a property of objects, front matter values that are not text, very long lines become diagnostics
 - ✅ 1.27 `today` counts days on the local clock, like the session start; a superseded decision is no longer to decide
 - ✅ 1.28 Writes that never lose a line, from the review run again: the archive read from disk even when the schema excludes its folder, `close` writing the archive first and on CRLF files, items indented under a plain bullet, files that cannot be parsed in `init`, `archive` and `close`, NUL bytes, a sharper check of slow patterns
+- ✅ 1.29 `plancia ids`: lists the items that have no ID and the ID each would get; `--write` adds them, after the person's yes. The setup uses it instead of writing IDs by hand
+- ✅ 1.30 The rows and counts of an index (where each phase stands, how many steps are open) come from the items, by code: the agent no longer writes them
+- ✅ 1.31 The skeleton of a log entry from git and the items closed in the session: the agent writes only the text
 
 ## Phase 2 · Open source release
 
@@ -97,6 +100,7 @@
 - ✅ 2.38 The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published
 - ✅ 2.39 The pages say what Plancia gives, in plain words (D44): the reasons to use it first, plain code where AI is not needed, the web app as the full picture while agents work, the benchmark as what the method saves; no hosting plans, no defensive comparisons, no private projects; mirrors moved to experimental, chosen on purpose in the setup (D45)
 - ✅ 2.40 The public changelog starts at the launch (D46): the site's page and `CHANGELOG.md` read the day from `config.changelogSince`, with no links to commits
+- ✅ 2.41 The plugin in the guide, one page each: the four hooks and every skill (`guide/hooks.md`, `guide/skill-*.md`), in a sidebar group of its own; the landing without the real screens (they are in the README) and the plain-code section moved to the README, with why it matters
 
 ## Phase 4 · Dashboard and integrations
 

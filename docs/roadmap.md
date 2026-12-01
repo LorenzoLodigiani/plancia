@@ -1,16 +1,18 @@
 # Roadmap
 
-> Last updated: **2026-12-01**. This is the index: where each phase stands and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
+> Last updated: **2026-12-01**. This is the index: where each phase stands (written by `plancia rollup` from the steps, never by hand) and what is needed from the maintainer. The detail of a phase is in `roadmap/phase-N.md`: open only the one you work on, and look for a step by its ID with `grep` or `npm run plancia -- show <ID>`. Done steps are in [roadmap/archive/done.md](roadmap/archive/done.md). Decisions are in [decisions.md](decisions.md).
 > Status: ⬜ to do · 🟡 in progress · ✅ done · ⛔ blocked.
 
 ## Where we stand
 
-| Phase | What | Status | In one line |
+<!-- plancia:rollup step columns="Phase,Status,Done,Next" -->
+| Phase | Status | Done | Next |
 |---|---|---|---|
-| [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is users for everyone on a linked project (0.28); visits are counted since 2026-11-27 |
-| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The method's conventions are rules of core (D25), the plugin runs on them (D26) and moves nothing the schema does not ask for (1.23, D43); the agent is warned when an edit rests on what someone else changed (1.17); an orphan ID stops the push (1.18); `init` proposes a schema (1.9); the same hooks in Codex and Cursor (1.19); wikilinks are links (1.20); `plancia source` for `/source` (1.15); an ID taken twice in parallel stops the push (1.21); parallel worktrees close items without conflicts (1.22) |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | Every linked repo is indexed by the GitHub App (2.14–2.16); plugin and template are in this repo (2.6); the site says self-hosted everywhere (2.29); Linear and Notion come in as mirrors (2.21); the repo is public with a clean history (2.7) and released as v0.4.0 (2.8), the plugin installs from GitHub (2.19); the web app runs from a Docker image too (2.31); the pre-launch review is fixed (2.32–2.35); the pages say what Plancia gives, mirrors are experimental (2.39, D44, D45) |
-| [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest not started |
+| [Phase 0 · Read-only web app](roadmap/phase-0.md) | 🟡 | 33/34 | 0.28 Users for everyone who works on a linked project |
+| [Phase 1 · Agent side: CLI, hooks, method](roadmap/phase-1.md) | 🟡 | 26/31 | 1.7 Start-of-day brief from `plancia today`, with the tokens measured… |
+| [Phase 2 · Open source release](roadmap/phase-2.md) | 🟡 | 32/41 | 2.9 README: what it is in one line, the video, the quickstart with the… |
+| [Phase 4 · Dashboard and integrations](roadmap/phase-4.md) | 🟡 | 1/7 | 4.1 Contributions calendar: one square per day, closed work rebuilt… |
+<!-- /plancia:rollup -->
 
 ## Needs you
 

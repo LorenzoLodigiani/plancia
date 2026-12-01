@@ -64,7 +64,7 @@ Local preview, no network and no sign-in: `npm run inspect -- examples/demo --js
 This repo follows its own method and is indexed by Plancia like any other project ([.plancia/schema.yaml](.plancia/schema.yaml)).
 
 - **Steps** have an ID (`phase.number`) and live in `docs/roadmap/phase-N.md` as `- ⬜ 1.6 Title` (⬜ to do, 🟡 in progress, ✅ done, ⛔ blocked; optional ` — owner: Name · due: YYYY-MM-DD`). A done step moves to [docs/roadmap/archive/done.md](docs/roadmap/archive/done.md), under the title of its phase.
-- After a step is closed: move it to the archive, rewrite (do not lengthen) the "Status" section of its phase, update the phase's row in [docs/roadmap.md](docs/roadmap.md). The story goes in the log and in the commit.
+- After a step is closed: move it to the archive, rewrite (do not lengthen) the "Status" section of its phase; the phase's row in [docs/roadmap.md](docs/roadmap.md) is a rollup, rewritten by the hook (`plancia rollup --write` by hand). The story goes in the log and in the commit.
 - **Decisions** go in [docs/decisions.md](docs/decisions.md) with the next free ID; what waits for the maintainer goes in "Needs you" of the roadmap index (`B1`, `B2`…), one line each, and moves to "Answered" when it is done; an ID that is gone on purpose is struck through where it is still cited (`~~B2~~`).
 - **Log:** `/log` writes `private/log/YYYY-MM-DD.md` (D31): the maintainer's, in their private repo; for a contributor it stays on their machine, and the commit message carries the story. `/today` opens the day from `npm run plancia -- today`. Before a commit, `npm run plancia -- check` must report no problems.
 - Decisions and the state of the project live in the repo, not in Claude's memory.

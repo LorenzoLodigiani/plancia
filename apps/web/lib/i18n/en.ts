@@ -384,6 +384,8 @@ export const en = {
       "done-outside-archive": "Done items still in their file while the type has an archive: `plancia archive --write` moves them.",
       "status-section-long": "A Status section over the size the schema allows: it is rewritten, not lengthened.",
       "ids-outside-types": "A table no type reads keeps a list of its own with the same IDs as a type (known problems D1, D2… next to decisions D1, D2…): its IDs lead nowhere or to the wrong item.",
+      "rollup-stale": "A rollup (the rows between <!-- plancia:rollup --> comments) no longer says what the items say: plancia rollup --write rewrites it, and the plugin's hook does after every edit.",
+      "rollup-unknown-type": "A rollup asks for a type the schema does not have: fix its name in the comment.",
       "invalid-yaml": "A YAML front matter that cannot be read.",
       "file-not-read": "A file the indexer could not read: it is shown as a document without items.",
       "registry-merged": "Rows in different files that describe the same registry item: they are shown as one card.",

@@ -136,7 +136,8 @@ describe("citations", () => {
 
 describe("links", () => {
   it("links files and reports only the links that are really broken", () => {
-    expect(relations("link", "doc:README.md").map((l) => l.to)).toEqual(["doc:work/todo.md", "doc:work/decisions.md"]);
+    // The last two come from the rollup at the end of the panel.
+    expect(relations("link", "doc:README.md").map((l) => l.to)).toEqual(["doc:work/todo.md", "doc:work/decisions.md", "doc:product/phase-1.md", "doc:product/phase-2.md"]);
     expect(diagnostics("broken-link").map((d) => d.message)).toEqual(["work/price-list.md does not exist"]);
   });
 
@@ -375,5 +376,12 @@ types:
     const ix = await buildIndex(memorySource({ "phase-1.md": `# P\n\n- done 1.1 X\n${">".repeat(20000)}\n`, "todo.md": "- done T3 Fine\u0000\n" }), schema);
     expect(ix.diagnostics.filter((d) => d.code === "file-not-read").map((d) => d.path)).toEqual(["phase-1.md"]);
     expect(ix.documents.find((d) => d.path === "todo.md")!.content).toBe("- done T3 Fine\n");
+  });
+});
+
+describe("rollups on the demo", () => {
+  it("the panel's rollup says what the product steps say", () => {
+    expect(diagnostics("rollup-stale")).toEqual([]);
+    expect(diagnostics("rollup-unknown-type")).toEqual([]);
   });
 });

@@ -155,7 +155,7 @@ const en = {
   undated: "No date (not committed yet, or closed before the history tells)",
   changelogTitle: "Changelog",
   undatedShort: "Earlier",
-  emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"} and its row in the index.`,
+  emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"}, and its row in the index unless a rollup writes it.`,
   openInside: (id: string, n: number) => `${id} is done but has ${n === 1 ? "an open sub-item" : `${n} open sub-items`}: ${n === 1 ? "it goes" : "they go"} to the archive with it. If ${n === 1 ? "it is" : "they are"} still work, move ${n === 1 ? "it" : "them"} out first.`,
   src: {
     usage: "plancia source [add <file>... [--title <text>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <name>] [--json]",
@@ -189,6 +189,30 @@ const en = {
     indexSame: (p: string) => `The index of ${p} is up to date.`,
     indexChanged: (p: string, n: number, write: boolean) => (write ? `Written: the index of ${p}, ${n} ${n === 1 ? "card" : "cards"}.` : `The index of ${p} is out of date (${n} ${n === 1 ? "card" : "cards"}): plancia source index --write rewrites it.`),
   },
+  ids: {
+    none: "Every item has an ID.",
+    toAdd: (n: string) => `IDs to add (${n}):`,
+    written: (n: string) => `IDs written (${n}):`,
+    noScheme: (n: number) => `${n === 1 ? "1 item" : `${n} items`} with no prefix to follow: --prefix <text> gives one (T gives T1, T2…), or write ${n === 1 ? "it" : "them"} by hand:`,
+    byHand: (n: number) => `${n === 1 ? "1 item" : `${n} items`} where the pattern takes no ID: write ${n === 1 ? "it" : "them"} by hand:`,
+    others: (type: string, n: number) => `${type}: ${n === 1 ? "1 item" : `${n} items`} without ID, in tables: write ${n === 1 ? "it" : "them"} by hand.`,
+    nested: (n: number) => `${n === 1 ? "1 sub-item stays" : `${n} sub-items stay`} part of ${n === 1 ? "its item" : "their items"}, without an ID of ${n === 1 ? "its" : "their"} own.`,
+    writeHint: "plancia ids --write adds them, after the person's yes.",
+    notHere: "This is a parallel worktree: IDs taken here can collide with other branches. Add them on the main checkout. Nothing written.",
+    unknownType: (type: string) => `No type called ${type} in the schema.`,
+  },
+  rollup: {
+    none: 'No rollup in the repo. To have one, put <!-- plancia:rollup <type> --> and <!-- /plancia:rollup --> on two lines of a Markdown file: plancia rollup --write fills them.',
+    same: (files: string) => `The rollups say what the items say: ${files}.`,
+    stale: (files: string) => `Rollups to rewrite: ${files}. plancia rollup --write rewrites them.`,
+    written: (files: string) => `Rollups rewritten: ${files}.`,
+    notHere: "This is a parallel worktree: the rollups are rewritten on the main checkout, after the merge. Nothing written.",
+  },
+  log: {
+    none: "The schema declares no log (the log key, for example log/YYYY-MM-DD.md): this repo keeps none.",
+    head: (file: string) => `The entry for ${file}: write the sentences in place of <…>, then append it.`,
+    written: (file: string) => `Skeleton appended to ${file}: write the sentences in place of <…>.`,
+  },
   close: {
     usage: 'plancia close <ID> [--note "what the Status should say"]',
     unknown: (id: string) => `${id}: no item with this ID.`,
@@ -206,7 +230,7 @@ const en = {
     applied: (n: number) => `Applied (${n}):`,
     left: (n: number) => `Left in their file (${n}):`,
     problem: { unknown: "no item with this ID", ambiguous: "more than one item", "by-hand": "set the status by hand, then remove the line" } as Record<string, string>,
-    rewrite: (path: string, notes: string) => `Rewrite the Status of ${path} and its row in the index${notes ? `, with: ${notes}` : ""}.`,
+    rewrite: (path: string, notes: string) => `Rewrite the Status of ${path}${notes ? `, with: ${notes}` : ""}, and its row in the index unless a rollup writes it.`,
   },
   help: `plancia: the repo as the indexer reads it, on the local files.
 
@@ -219,6 +243,9 @@ const en = {
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
   plancia close <ID> [--note <text>]           close an item; in a parallel worktree, in .plancia/closing/<branch>.md
+  plancia ids [<type>] [--prefix <text>] [--write]   IDs for the items that have none; --write adds them
+  plancia rollup [--write]                     the rollups of the repo (where each file of a type stands); --write rewrites them
+  plancia log [--since HH:MM] [--write]       the skeleton of today's log entry from git; --write appends it
   plancia closing [--write] [--json]           items closed in parallel worktrees; --write applies them on the main checkout
   plancia hooks <codex | cursor> [--write]     the same hooks for Codex or Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
@@ -383,7 +410,7 @@ const it: Text = {
   undated: "Senza data (non ancora committati, o chiusi prima di quanto dice la storia)",
   changelogTitle: "Changelog",
   undatedShort: "Prima",
-  emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} e la sua riga nell'indice.`,
+  emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} , e la sua riga nell'indice se non la scrive un riepilogo.`,
   openInside: (id, n) => `${id} è fatto ma ha ${n === 1 ? "un sotto-elemento aperto" : `${n} sotto-elementi aperti`}: ${n === 1 ? "va" : "vanno"} nell'archivio con lui. Se ${n === 1 ? "è" : "sono"} ancora lavoro, ${n === 1 ? "spostalo" : "spostali"} prima.`,
   src: {
     usage: "plancia source [add <file>... [--title <testo>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <nome>] [--json]",
@@ -417,6 +444,30 @@ const it: Text = {
     indexSame: (p) => `L'indice di ${p} è aggiornato.`,
     indexChanged: (p, n, write) => (write ? `Scritto: l'indice di ${p}, ${n} ${n === 1 ? "scheda" : "schede"}.` : `L'indice di ${p} non è aggiornato (${n} ${n === 1 ? "scheda" : "schede"}): plancia source index --write lo riscrive.`),
   },
+  ids: {
+    none: "Ogni elemento ha un ID.",
+    toAdd: (n) => `ID da aggiungere (${n}):`,
+    written: (n) => `ID scritti (${n}):`,
+    noScheme: (n) => `${n === 1 ? "1 elemento" : `${n} elementi`} senza un prefisso da seguire: --prefix <testo> ne dà uno (T dà T1, T2…), oppure ${n === 1 ? "scrivilo" : "scrivili"} a mano:`,
+    byHand: (n) => `${n === 1 ? "1 elemento" : `${n} elementi`} dove il pattern non accetta un ID: ${n === 1 ? "scrivilo" : "scrivili"} a mano:`,
+    others: (type, n) => `${type}: ${n === 1 ? "1 elemento" : `${n} elementi`} senza ID, in tabelle: ${n === 1 ? "scrivilo" : "scrivili"} a mano.`,
+    nested: (n) => `${n === 1 ? "1 sotto-elemento resta" : `${n} sotto-elementi restano`} ${n === 1 ? "parte del suo elemento" : "parte dei loro elementi"}, senza un ID proprio.`,
+    writeHint: "plancia ids --write li aggiunge, dopo il sì della persona.",
+    notHere: "Questo è un worktree parallelo: gli ID presi qui possono scontrarsi con altri branch. Aggiungili sul checkout principale. Niente scritto.",
+    unknownType: (type) => `Nello schema non c'è un tipo ${type}.`,
+  },
+  rollup: {
+    none: "Nel repo non c'è nessun riepilogo. Per averne uno, metti <!-- plancia:rollup <tipo> --> e <!-- /plancia:rollup --> su due righe di un file Markdown: plancia rollup --write li riempie.",
+    same: (files) => `I riepiloghi dicono quello che dicono gli elementi: ${files}.`,
+    stale: (files) => `Riepiloghi da riscrivere: ${files}. plancia rollup --write li riscrive.`,
+    written: (files) => `Riepiloghi riscritti: ${files}.`,
+    notHere: "Questo è un worktree parallelo: i riepiloghi si riscrivono sul checkout principale, dopo il merge. Niente scritto.",
+  },
+  log: {
+    none: "Lo schema non dichiara un log (la chiave log, per esempio log/YYYY-MM-DD.md): questo repo non ne tiene.",
+    head: (file) => `La voce per ${file}: scrivi le frasi al posto di <…>, poi aggiungila.`,
+    written: (file) => `Scheletro aggiunto a ${file}: scrivi le frasi al posto di <…>.`,
+  },
   close: {
     usage: 'plancia close <ID> [--note "cosa deve dire lo Status"]',
     unknown: (id) => `${id}: nessun elemento con questo ID.`,
@@ -434,7 +485,7 @@ const it: Text = {
     applied: (n) => `Applicate (${n}):`,
     left: (n) => `Rimaste nel loro file (${n}):`,
     problem: { unknown: "nessun elemento con questo ID", ambiguous: "più di un elemento", "by-hand": "metti lo stato a mano, poi togli la riga" },
-    rewrite: (path, notes) => `Riscrivi lo Status di ${path} e la sua riga nell'indice${notes ? `, con: ${notes}` : ""}.`,
+    rewrite: (path, notes) => `Riscrivi lo Status di ${path}${notes ? `, con: ${notes}` : ""}, e la sua riga nell'indice se non la scrive un riepilogo.`,
   },
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
@@ -447,6 +498,9 @@ const it: Text = {
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
   plancia close <ID> [--note <testo>]          chiude un elemento; in un worktree parallelo, in .plancia/closing/<branch>.md
+  plancia ids [<tipo>] [--prefix <testo>] [--write]   ID per gli elementi che non ce l'hanno; --write li aggiunge
+  plancia rollup [--write]                     i riepiloghi del repo (a che punto è ogni file di un tipo); --write li riscrive
+  plancia log [--since HH:MM] [--write]       lo scheletro della voce di log di oggi, da git; --write la aggiunge
   plancia closing [--write] [--json]           elementi chiusi in worktree paralleli; --write li applica sul checkout principale
   plancia hooks <codex | cursor> [--write]     gli stessi hook per Codex o Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva

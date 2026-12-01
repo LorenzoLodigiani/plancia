@@ -14,6 +14,8 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - [The schema](https://plancia.xyz/docs/schema.md): every key of `.plancia/schema.yaml`, the formats, statuses, conventions and views
 - [Commands](https://plancia.xyz/docs/commands.md): what `plancia` answers and how agents use it
 - [The Claude Code plugin](https://plancia.xyz/docs/plugin.md): hooks, skills and what they write
+- [The hooks](https://plancia.xyz/docs/hooks.md): what the four hooks do on their own, when they speak, what they write
+- The skills, one page each: [/setup](https://plancia.xyz/docs/skill-setup.md), [/today](https://plancia.xyz/docs/skill-today.md), [/log](https://plancia.xyz/docs/skill-log.md), [/close](https://plancia.xyz/docs/skill-close.md), [/check](https://plancia.xyz/docs/skill-check.md), [/source](https://plancia.xyz/docs/skill-source.md)
 - [Linear and Notion mirrors](https://plancia.xyz/docs/mirrors.md) (experimental, set up only when the person chooses it): issues and pages from outside the repo, mirrored as read-only Markdown through their MCP servers
 - [Where it runs](https://plancia.xyz/docs/where-it-runs.md): what Plancia needs from the way you work: terminal, editor, desktop app, cloud sessions, Codex, Cursor, Obsidian, parallel worktrees
 - [Self-hosting the web app](https://plancia.xyz/docs/self-hosting.md): Supabase, Vercel, the GitHub App, users
@@ -31,4 +33,6 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - `plancia radius <ID>`: everything that cites an item, with file and line
 - `plancia find <type> --where "field~text"`: one type as a table
 - `plancia check`: problems in the schema and in the repo
+- `plancia ids`: the items without an ID and the ID each would get; `--write` adds them, after the person's yes
+- `plancia rollup --write`: rewrites the blocks between `<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->` with where each file of the type stands
 - `plancia mirror <tool> --write < records.json` (experimental): issues or pages read from a tool's MCP server, written as read-only Markdown in `.plancia/mirror/<tool>/`

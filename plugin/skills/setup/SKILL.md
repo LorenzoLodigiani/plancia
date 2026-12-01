@@ -7,6 +7,8 @@ allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" check *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" find *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" today)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" ids)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" ids *)
 # Used once per project: the user starts it with /setup, its description does not need to stay in context.
 disable-model-invocation: true
 ---
@@ -64,7 +66,7 @@ The repo keeps its structure. Rules:
 
 4. **Report** in a few lines: the types and how many items each has, what is due and blocked according to `plancia today`, the problems `plancia check` reports. Show the schema.
 
-5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (list them and the ID each would get); a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide (https://plancia.xyz/docs/self-hosting.md).
+5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (`plancia ids` lists them with the ID each would get, in plain code; `plancia ids --write` adds them after the yes); a rollup in place of a hand-written index of where each phase stands (`<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->`, filled by `plancia rollup --write`), if the repo keeps one; a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide (https://plancia.xyz/docs/self-hosting.md).
 
 ## Principles
 

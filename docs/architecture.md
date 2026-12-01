@@ -94,6 +94,9 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `check [--file <path>] [--all]` | Problems and notes of the indexer; exit 1 when there are problems |
 | `read` | The index as JSON for other tools: schema, files per type, items with fields, diagnostics |
 | `archive [--write] [--json]` | The done items that leave their file for the type's `archive`; `--write` moves them, `--json` for tools |
+| `ids [<type>] [--prefix <text>] [--write] [--json]` | IDs for the items that have none (1.29): core's `ids.ts` takes the prefix of the file's IDs (or the type's, or the schema's), the next number no item and no citation uses, and writes the ID where a line of the type writes it; the new line must read back as the same item with that ID |
+| `rollup [--write]` | Rollups (1.30): the blocks between `<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->` rewritten from the items by core's `rollup.ts`, one row per file of the type; the post-edit hook, `close`, `closing --write`, `archive --write` and `ids --write` rewrite them too, and the index notes a stale one (`rollup-stale`) |
+| `log [--since HH:MM] [--write]` | The skeleton of today's log entry (1.31): the author's commits since the last entry, each with the items it closed (core's `closedBetween` on the versions of its files), the items closed and the files not committed; what the log cites already is left out |
 | `init [--write] [--force] [--json]` | The schema proposed for a repo that has none (1.9), with what the index finds with it; `--write` saves it as `.plancia/schema.yaml`, the only file it writes |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | The tasks closed and the decisions taken, by date (D27); `--md` for a CHANGELOG, `--json` for the site |
 | `map` | The repo with the cost in tokens of every part |

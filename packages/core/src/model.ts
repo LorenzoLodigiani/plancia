@@ -104,7 +104,9 @@ export type DiagnosticCode =
   | "table-not-found"
   | "done-outside-archive"
   | "status-section-long"
-  | "ids-outside-types";
+  | "ids-outside-types"
+  | "rollup-stale"
+  | "rollup-unknown-type";
 
 export interface Diagnostic {
   level: "error" | "warning" | "info";

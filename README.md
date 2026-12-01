@@ -15,7 +15,7 @@ Each person works with their own agent, in their own session, on their own files
 - **Everyone works on the latest version.** When a teammate changes a decision, your agent is told as soon as it touches something that rests on it, and every session starts with what changed since yesterday. Before you change anything, Plancia lists every task and document that depends on it.
 - **The repo stays in order as it grows.** Every item gets an ID and one home. Done items move to an archive, and a push with a broken link or an ID that leads nowhere is stopped. An orderly repo is also cheaper: in [the benchmark](#what-the-method-saves), agents answer the same questions for 64% less than on a repo grown without a method.
 - **The full picture, for the whole team.** A read-only web app shows what is due, who has what, the roadmap, and every decision with how it changed and what depends on it. Your agents do the work; everyone sees where it stands, including the people who never open a terminal.
-- **Plain code where AI is not needed.** These days everything gets handed to an AI, even what a script does better. Plancia keeps your agent for what takes judgment, like writing a decision or choosing what to update after a change, and does the rest in plain code: what cites what, the check before a push, the archive, the changelog, what others changed. The same answer every time, in a fraction of a second, with no tokens spent.
+- **Plain code where AI is not needed.** These days everything gets handed to an AI, even what a script does better. Plancia keeps your agent for what takes judgment, like writing a decision or choosing what to update after a change, and does the rest in plain code: what cites what, the check before a push, the archive, the changelog, what others changed. The same answer every time, in a fraction of a second, with no tokens spent ([why](#ai-where-it-takes-judgment-plain-code-everywhere-else)).
 - **Nothing to migrate.** Plancia reads your files in the structure you already use and adds one file. Everything stays plain Markdown in your repo: if you stop using Plancia, you lose nothing.
 
 ## Who it is for
@@ -98,6 +98,28 @@ Lines with a repeatable shape, tables and files with front matter become items. 
 - **History is derived.** Old versions stay in the repo; Plancia shows how each decision changed and why, and nobody writes a changelog.
 - **Plain code first.** What a script can do is a script: the agent is kept for judgment.
 - **Measured.** Every number about tokens rests on a benchmark whose runs are in the repo, and you can rerun it.
+
+## AI where it takes judgment, plain code everywhere else
+
+These days almost everything is handed to an AI agent, even what a script does better. Plancia draws a line. The agent does the work that needs judgment: writing a decision, reading a report and picking the facts that matter, deciding whether a document that cites a changed decision needs a new sentence. Everything mechanical is plain code in [packages/core](packages/core), run by the `plancia` command and the hooks:
+
+| Plain code | Instead of |
+|---|---|
+| `radius`: everything that cites an item, with file and line | the agent searching the repo for the ID |
+| The check before a push: broken links, IDs that lead nowhere, an ID taken twice | someone noticing in a meeting |
+| The archive: done items moved under the title of their phase | the agent cutting and pasting lines |
+| `ids`: the next free ID, written the way the other lines write it | the agent guessing a number |
+| Rollups: the rows that say where each phase stands | the agent rewriting a table after every change |
+| `log`: the skeleton of the day's entry, from git | the agent rebuilding the session from memory |
+| `source check`: every quote found word for word in the original | trusting the agent's copy |
+| The changelog, from the roadmap and the decisions | someone writing it |
+
+Why it matters:
+
+- **The same answer every time.** Code does not drift between sessions, models or agents, and every rule has its tests.
+- **No tokens.** A rule that runs in a fraction of a second costs nothing; the agent reads only its short answer.
+- **Nothing made up.** A count, an ID or a quote checked by code is right, or reported as wrong. It is never plausible and false.
+- **The agent keeps its context** for the work only it can do.
 
 ## What the team sees
 

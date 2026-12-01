@@ -1,4 +1,5 @@
 import {
+  type IdsPlan,
   blocks,
   dueOf,
   fieldKey,
@@ -493,6 +494,25 @@ export function archiveText(plan: ArchivePlan, schema: Schema, written: boolean,
 }
 
 // ---------------------------------------------------------------- changelog
+
+/** `plancia ids`: the IDs to add, or added, and what keeps none. */
+export function idsText(plan: IdsPlan, written: boolean, lang?: Lang): string {
+  const t = textOf(lang);
+  const out: string[] = [];
+  if (!plan.proposals.length && !plan.left.length && !plan.others.length) out.push(t.ids.none);
+  if (plan.proposals.length) {
+    out.push(written ? t.ids.written(count(t, plan.proposals.length, "id")) : t.ids.toAdd(count(t, plan.proposals.length, "id")));
+    for (const p of plan.proposals) out.push(`  ${p.id.padEnd(7)} ${p.path}:${p.line}  ${cut(plain(p.title), 60)}`);
+  }
+  const noScheme = plan.left.filter((l) => l.problem === "no-scheme");
+  const byHand = plan.left.filter((l) => l.problem === "by-hand");
+  if (noScheme.length) out.push(t.ids.noScheme(noScheme.length), ...noScheme.slice(0, 8).map((l) => `  ·       ${l.path}:${l.line}  ${cut(plain(l.title), 60)}`));
+  if (byHand.length) out.push(t.ids.byHand(byHand.length), ...byHand.slice(0, 8).map((l) => `  ·       ${l.path}:${l.line}  ${cut(plain(l.title), 60)}`));
+  for (const o of plan.others) out.push(t.ids.others(o.type, o.count));
+  if (plan.nested) out.push(t.ids.nested(plan.nested));
+  if (plan.proposals.length && !written) out.push(t.ids.writeHint);
+  return out.join("\n");
+}
 
 /** `plancia changelog`: what closed, one block per day, newest first; the undated at the end. */
 export function changelogText(project: string, entries: ChangelogEntry[], { since, lang }: { since?: string; lang?: Lang } = {}): string {

@@ -13,6 +13,9 @@ export { summarize, MAX_ENTRIES, type Summary, type SummaryEntry } from "./summa
 export { matches, BUILT_IN_FIELDS } from "./query.ts";
 export { history, type Version } from "./history.ts";
 export { planArchive, doneToArchive, statusSection, moveLinks, archivedFiles, type ArchivePlan, type ArchiveMove, type FileEdit, type ArchiveOptions } from "./archive.ts";
+export { ROLLUP_START, ROLLUP_END, rollupBlocks, rollupRows, rollupTable, renderRollups, planRollups, type RollupRow, type RollupBlock } from "./rollup.ts";
+export { closedBetween, logSkeleton, type ClosedItem, type LogSkeletonInput } from "./log-entry.ts";
+export { planIds, withIdIn, splitId, prefixOf, type IdsPlan, type IdProposal, type IdProblem, type IdsOptions } from "./ids.ts";
 export { changelog, changelogMarkdown, changelogPaths, closings, type ChangelogEntry, type Closing, type CommitFiles, type FileVersion, type ItemHistory } from "./changelog.ts";
 export { itemChanges, itemPaths, type CommitChange, type ItemChange } from "./changes.ts";
 export { proposeSchema, INIT_EXCLUDE, type Proposal, type Found } from "./init.ts";

@@ -9,13 +9,15 @@ const FIELD_SEP = "\x1f";
  * Works on a partial clone without blobs too (`--filter=blob:none`): only commits and trees are needed.
  * If `root` is not a git repo, or git is missing, returns an empty list. When `root` is a folder inside a
  * bigger repo (the demo inside Plancia's), only the commits that touched it count, with paths relative to it.
+ * `ref` reads the history of another commit than HEAD (`plancia publish` reads the one it sends).
  */
-export function recentCommits(root: string, { days = 14, max = 200 } = {}): Commit[] {
+export function recentCommits(root: string, { days = 14, max = 200, ref = "HEAD" } = {}): Commit[] {
+  if (ref.startsWith("-")) return []; // a revision, never an option of git log
   let output: string;
   try {
     output = execFileSync(
       "git",
-      ["log", `--since=${days}.days`, `-n${max}`, "--no-merges", "--no-renames", "--name-only", "--relative", `--format=${COMMIT_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%aI${FIELD_SEP}%s`, "--", "."],
+      ["log", ref, `--since=${days}.days`, `-n${max}`, "--no-merges", "--no-renames", "--name-only", "--relative", `--format=${COMMIT_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%aI${FIELD_SEP}%s`, "--", "."],
       { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
     );
   } catch {

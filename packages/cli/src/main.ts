@@ -1,6 +1,6 @@
 /**
- * `plancia`: the indexer's answers on the local files, for the agent. No network, no database, and the
- * changes not yet committed are included: it reads the working folder.
+ * `plancia`: the indexer's answers on the local files, for the agent. No database, no network except
+ * `publish`, and the changes not yet committed are included: it reads the working folder.
  *
  *   plancia today [--owner <text>] [--days 14]     what is due, blocked, to decide; notes left for you
  *   plancia show <ID | path>                       an item or a document, with who cites it
@@ -10,11 +10,15 @@
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
  *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
+ *   plancia ids [<type>] [--prefix <text>] [--write] [--json]   IDs for the items that have none (1.29)
+ *   plancia rollup [--write]                       the rollups of the repo (where each file of a type stands), rewritten (1.30)
+ *   plancia log [--since HH:MM] [--write]          the skeleton of today's log entry, from git (1.31)
  *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
  *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown (2.21)
  *   plancia source [add <file>... | text <ID | file> | check [<ID>...] | index]   the mechanical work of sources (1.15)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
+ *   plancia publish [--ref <rev>] [--url <address>] [--dry-run]   a commit's index sent to Plancia, for repos not on GitHub (1.13)
  *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor (1.19)
  *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
  *
@@ -25,14 +29,15 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { addClosing, CLOSING_ROOT, closingPath, isClosingPath, newlyDone, parseClosings, planClosings, type ClosingEntry, type Source, cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { planIds, planRollups, closedBetween, logSkeleton, type ClosedItem, addClosing, CLOSING_ROOT, closingPath, isClosingPath, newlyDone, parseClosings, planClosings, type ClosingEntry, type Source, cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { applyInside, insideRoot, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
 import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText } from "@plancia/core/originals";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
-import { archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "./commands.ts";
+import { idsText, archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "./commands.ts";
+import { publish } from "./publish.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
 
@@ -396,6 +401,20 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
     }
   }
 
+  // The rollups say where each file stands: rewritten after the edit, so nobody writes those rows (1.30).
+  if (!parallel) {
+    try {
+      const written = await refreshRollups(root);
+      if (written.length) {
+        parts.push(t.rollup.written(written.join(", ")));
+        loaded = (await load(root)) ?? loaded;
+      }
+    } catch (e) {
+      if (!(e instanceof UnsafePathError)) throw e;
+      parts.push(t.unsafeWrite(e.path));
+    }
+  }
+
   const dir = sessionsDir(root);
   if (dir) {
     const f = sessionFile(dir, event.session_id);
@@ -461,7 +480,7 @@ async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
 }
 
 /** Every command, so a mistyped one is said as such, also where there is no schema. */
-const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog"];
+const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog", "ids", "rollup", "log", "publish"];
 
 async function main(): Promise<number> {
   const command = args.shift();
@@ -540,6 +559,7 @@ async function main(): Promise<number> {
     return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), opts);
   }
   if (command === "source") return source(root, schemaFile);
+  if (command === "publish") return publishCommand(root, schemaFile);
   if (command === "impact") {
     const file = args[0];
     if (!file) return usage("plancia impact <path>");
@@ -610,6 +630,7 @@ async function main(): Promise<number> {
       const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
       if (write) {
         applyInside(root, plan.edits);
+        if (plan.edits.length) await refreshRollups(root, schemaFile);
       }
       const files = plan.edits.map((e) => e.path);
       console.log(json ? JSON.stringify({ written: write, moves: plan.moves, emptied: plan.emptied, files }) : archiveText(plan, loaded.schema, write, lang));
@@ -649,6 +670,7 @@ async function main(): Promise<number> {
         return 1;
       }
       applyInside(root, plan.edits);
+      await refreshRollups(root, schemaFile);
       console.log([t.close.closed(id, plan.applied[0]!.file), ...(plan.moves.length ? [archiveText(plan, loaded.schema, true, lang)] : [])].join("\n"));
       return 0;
     }
@@ -669,6 +691,7 @@ async function main(): Promise<number> {
       }
       const plan = await planClosings(withClosings(root, loaded.schema), loaded.schema, entries, { title: t.archiveTitle });
       applyInside(root, plan.edits, plan.removed);
+      if (plan.edits.length) await refreshRollups(root, schemaFile);
       if (json) {
         console.log(JSON.stringify({ applied: plan.applied, left: plan.left, moves: plan.moves, emptied: plan.emptied, files: plan.edits.map((e) => e.path), removed: plan.removed }));
         return 0;
@@ -698,10 +721,113 @@ async function main(): Promise<number> {
       else console.log(changelogText(index.project, entries, { since, lang }));
       return 0;
     }
+    case "ids": {
+      const write = flag("--write");
+      const json = flag("--json");
+      const prefix = option("--prefix");
+      const type = args.find((a) => !a.startsWith("--"));
+      if (type && !loaded.schema.types[type]) {
+        console.error(t.ids.unknownType(type));
+        return 1;
+      }
+      // IDs taken in two branches at once collide at the merge (D39): they are written on the main checkout.
+      if (write && parallelWorktree(root)) {
+        console.error(t.ids.notHere);
+        return 1;
+      }
+      // A cited ID that matches no item is gone on purpose or still to come: never given to another item.
+      const taken = index.relations.filter((r) => r.to.startsWith("id:")).map((r) => r.to.slice(3));
+      const plan = await planIds(localSource(root, pruner(loaded.schema)), loaded.schema, { types: type ? [type] : undefined, prefix, taken });
+      if (write && plan.edits.length) {
+        applyInside(root, plan.edits);
+        await refreshRollups(root, schemaFile);
+      }
+      if (json) console.log(JSON.stringify({ written: write, proposals: plan.proposals, left: plan.left, nested: plan.nested, others: plan.others, files: plan.edits.map((e) => e.path) }));
+      else console.log(idsText(plan, write, lang));
+      return 0;
+    }
+    case "rollup": {
+      const write = flag("--write");
+      if (write && parallelWorktree(root)) {
+        console.error(t.rollup.notHere);
+        return 1;
+      }
+      const edits = await planRollups(localSource(root, pruner(loaded.schema)), loaded.schema, index);
+      const blocks = index.documents.filter((d) => d.content.includes("plancia:rollup")).map((d) => d.path);
+      if (write && edits.length) applyInside(root, edits);
+      if (!blocks.length) console.log(t.rollup.none);
+      else if (!edits.length) console.log(t.rollup.same(blocks.join(", ")));
+      else console.log(write ? t.rollup.written(edits.map((e) => e.path).join(", ")) : t.rollup.stale(edits.map((e) => e.path).join(", ")));
+      return 0;
+    }
+    case "log": {
+      const write = flag("--write");
+      const sinceOption = option("--since");
+      if (sinceOption !== undefined && !/^\d{1,2}:\d{2}$/.test(sinceOption)) return usage("plancia log [--since HH:MM] [--write]");
+      const now = new Date();
+      const file = logPath(loaded.schema, localDay(now));
+      if (!file) {
+        console.error(t.log.none);
+        return 1;
+      }
+      const target = path.join(root, file);
+      const log = existsSync(target) ? readFileSync(target, "utf8") : null;
+      // From the last entry of the day (what came before it is logged), or from midnight; --since says otherwise.
+      const last = sinceOption ?? [...(log ?? "").matchAll(/^## (\d{1,2}:\d{2})\b/gm)].pop()?.[1];
+      const [h, m] = (last ?? "0:00").split(":").map(Number);
+      const since = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
+      const text = logSkeleton({ date: localDay(now), time: clock(now.getTime()), author: git(root, "config", "user.name")?.trim() || "?", log, ...sessionWork(root, loaded.schema, since, file) });
+      if (write) {
+        writeInside(root, file, log === null ? text : `${log.replace(/\s*$/, "")}\n\n${text}`);
+        console.log(t.log.written(file));
+      } else console.log(`${t.log.head(file)}\n\n${text}`);
+      return 0;
+    }
     default:
       console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
       return 2;
   }
+}
+
+/** The rollups of the repo rewritten after a write that moved or closed items (1.30); none in a parallel worktree. */
+async function refreshRollups(root: string, schemaFile?: string): Promise<string[]> {
+  if (parallelWorktree(root)) return [];
+  const loaded = await load(root, schemaFile);
+  if (!loaded || !loaded.index.documents.some((d) => d.content.includes("plancia:rollup"))) return [];
+  const edits = await planRollups(localSource(root, pruner(loaded.schema)), loaded.schema, loaded.index);
+  applyInside(root, edits);
+  return edits.map((e) => e.path);
+}
+
+/**
+ * What the author did, for the log (1.31): their commits since a time (by author date: a rewritten history
+ * keeps it), each with the items it closed, and the items closed in the files not committed yet. The log file
+ * itself is not work to log.
+ */
+function sessionWork(root: string, schema: Schema, since: Date, logFile: string): { commits: { sha: string; subject: string; closed: ClosedItem[] }[]; uncommitted: ClosedItem[]; files: string[] } {
+  const author = git(root, "config", "user.name")?.trim();
+  // Committer dates bound the walk (a commit is never committed before it is written), author dates decide.
+  const raw = author ? (git(root, "log", "--reverse", `--since=${since.toISOString()}`, `--author=${author}`, "--format=%H%x09%at%x09%s") ?? "") : "";
+  const show = (spec: string) => git(root, "show", spec);
+  const commits = raw
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => l.split("\t"))
+    .filter(([, at]) => Number(at) * 1000 >= since.getTime())
+    .map(([sha = "", , subject = ""]) => {
+      const files = (git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha) ?? "").split("\n").filter((f) => f.endsWith(".md"));
+      const before = new Map(files.map((f) => [f, show(`${sha}^:${f}`)] as const));
+      const after = new Map(files.map((f) => [f, show(`${sha}:${f}`)] as const));
+      return { sha, subject, closed: closedBetween(schema, before, after) };
+    });
+  const changed = [
+    ...(git(root, "diff", "HEAD", "--name-only") ?? "").split("\n"),
+    ...(git(root, "ls-files", "--others", "--exclude-standard") ?? "").split("\n"),
+  ].filter((f) => f && f !== logFile);
+  const md = changed.filter((f) => f.endsWith(".md"));
+  const read = (f: string) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : null);
+  const uncommitted = closedBetween(schema, new Map(md.map((f) => [f, show(`HEAD:${f}`)] as const)), new Map(md.map((f) => [f, read(f)] as const)));
+  return { commits, uncommitted, files: [...new Set(changed)] };
 }
 
 /** Whether a folder holds a Markdown file, looking at a few thousand entries at most. */
@@ -1074,6 +1200,31 @@ async function source(root: string, schemaFile: string | undefined): Promise<num
   }
 
   return usage(s.usage);
+}
+
+/**
+ * `plancia publish` (1.13): the index of the commit on the remote, sent to the instance. The token comes only
+ * from PLANCIA_TOKEN, never from an argument: an argument stays in the shell's history and in the CI's log.
+ */
+async function publishCommand(root: string, schemaFile: string | undefined): Promise<number> {
+  const p = t.publish;
+  const ref = option("--ref");
+  const url = option("--url") ?? process.env.PLANCIA_URL;
+  const dryRun = flag("--dry-run");
+  if (args.some((a) => a.startsWith("--token"))) {
+    console.error(p.tokenArgument);
+    return 2;
+  }
+  if (args.length) return usage(p.usage);
+  const r = await publish({ root, ref, url, token: process.env.PLANCIA_TOKEN, schemaFile, dryRun });
+  if (r.status === "failed") {
+    console.error(p.failed[r.reason](r.detail ?? ""));
+    return ["refused", "unreachable", "redirect"].includes(r.reason) ? 1 : 2;
+  }
+  const what = p.built(r.ref, r.commit.slice(0, 7), r.items, r.documents, r.commits, (r.bytes / 1024 / 1024).toFixed(1));
+  console.log(r.status === "dry-run" ? p.dryRun(what) : p.sent(what, new URL(r.endpoint).origin, r.indexing));
+  if (r.problems) console.log(p.problems(r.problems));
+  return 0;
 }
 
 function usage(text: string): number {
