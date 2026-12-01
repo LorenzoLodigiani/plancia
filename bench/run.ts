@@ -4,9 +4,14 @@
  * and records tokens, turns, cost, whether the answer is right and whether the conventions were kept.
  *
  *   CLAUDE_BIN=/path/to/claude npx tsx bench/run.ts [--model sonnet] [--reps 3] [--jobs 4]
- *        [--variants flat,levelled,messy] [--tasks q1-due-soon,w1-close] [--session]
+ *        [--variants flat,levelled,messy,plancia] [--tasks q1-due-soon,w1-close] [--session]
+ *        [--questions bench/out/questions.json]
  *
  * --session runs the task list of tasks.json ("session") as one conversation per layout and rep.
+ * --questions takes the tasks from another file, like the wider set of questions.ts.
+ * The "plancia" variant is the levelled layout with its schema in .plancia/, the `plancia` command on the
+ * PATH (built from packages/cli, with the clock set to the benchmark's today) and two lines in CLAUDE.md
+ * that point to it, as a repo set up with Plancia has them.
  * Needs bench/out from generate.ts. Writes bench/runs/<timestamp>/results.jsonl; see report.ts.
  */
 import { execFileSync, spawn } from "node:child_process";
@@ -33,7 +38,8 @@ interface Task extends Spec {
   kind: "read" | "write";
   messy?: Spec;
 }
-const data = JSON.parse(readFileSync(path.join(OUT, "tasks.json"), "utf8")) as { today: string; session: string[]; tasks: Task[] };
+const QUESTIONS = opt("--questions", path.join(OUT, "tasks.json"));
+const data = JSON.parse(readFileSync(QUESTIONS, "utf8")) as { today: string; session: string[]; tasks: Task[] };
 const { today } = data;
 const byId = new Map(data.tasks.map((t) => [t.id, t]));
 const only = opt("--tasks", "");
@@ -43,7 +49,23 @@ const spec = (t: Task, variant: string): Spec => (variant === "messy" && t.messy
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const RUNS = path.join("bench/runs", stamp);
 mkdirSync(RUNS, { recursive: true });
-writeFileSync(path.join(RUNS, "config.json"), JSON.stringify({ model: MODEL, reps: REPS, variants: VARIANTS, tasks: tasks.map((t) => t.id), session: SESSION, today, bin: BIN }, null, 2));
+cpSync(QUESTIONS, path.join(RUNS, "questions.json")); // the questions as they were asked, for the reports
+writeFileSync(path.join(RUNS, "config.json"), JSON.stringify({ model: MODEL, reps: REPS, variants: VARIANTS, tasks: tasks.map((t) => t.id), session: SESSION, today, bin: BIN, questions: QUESTIONS }, null, 2));
+
+// The plancia variant: one build of the CLI for the whole run, and a shim that runs it on the benchmark's day.
+const BIN_DIR = path.resolve(RUNS, "bin");
+if (VARIANTS.includes("plancia")) {
+  mkdirSync(BIN_DIR, { recursive: true });
+  const bundle = path.join(BIN_DIR, "plancia.mjs");
+  execFileSync("npx", ["esbuild", "packages/cli/src/main.ts", "--bundle", "--platform=node", "--format=esm", "--target=node20", `--outfile=${bundle}`, "--log-level=error", "--banner:js=import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);"], { stdio: "inherit" });
+  const clock = path.resolve("bench/fake-today.mjs");
+  writeFileSync(path.join(BIN_DIR, "plancia"), `#!/bin/sh\nBENCH_TODAY=${today} PLANCIA_LANG=en exec node --import "file://${clock}" "${bundle}" "$@"\n`, { mode: 0o755 });
+}
+const PLANCIA_NOTE = `
+## Plancia
+
+This repo is indexed by Plancia ([.plancia/schema.yaml](.plancia/schema.yaml)): tasks, product steps, decisions and people, with their fields. Before reading files by hand: \`plancia today\`, \`plancia show <ID>\`, \`plancia find <type> [--where "field~text"]\`, \`plancia radius <ID>\` (what cites an item). Types: task, step, decision, person.
+`;
 
 // Tools that have nothing to do with reading a repo; Task is off so all reading stays in the measured thread.
 const DISALLOWED = ["Task", "Agent", "WebSearch", "WebFetch", "Artifact", "ArtifactComments", "ArtifactData", "CronCreate", "CronDelete", "CronList", "DesignSync", "EnterWorktree", "ExitWorktree", "ListAgents", "Monitor", "PushNotification", "RemoteTrigger", "ReportFindings", "ScheduleWakeup", "SendMessage", "TaskStop", "NotebookEdit"];
@@ -71,7 +93,15 @@ interface Result {
 
 function prepare(dir: string, variant: string): string {
   const repo = path.join(dir, "repo");
-  cpSync(path.join(OUT, variant), repo, { recursive: true });
+  cpSync(path.join(OUT, variant === "plancia" ? "levelled" : variant), repo, { recursive: true });
+  if (variant === "plancia") {
+    mkdirSync(path.join(repo, ".plancia"));
+    cpSync("bench/schemas/levelled.yaml", path.join(repo, ".plancia/schema.yaml"));
+    appendFileSync(path.join(repo, "CLAUDE.md"), PLANCIA_NOTE);
+    // The plugin's session-start hook, as a project hook: the agent starts with the method and where the repo stands.
+    mkdirSync(path.join(repo, ".claude"));
+    writeFileSync(path.join(repo, ".claude/settings.json"), JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command", command: "plancia hook session-start", timeout: 10 }] }] } }, null, 2));
+  }
   const git = (...a: string[]) => execFileSync("git", ["-C", repo, ...a], { stdio: "ignore" });
   git("init", "-q");
   git("add", "-A");
@@ -79,13 +109,21 @@ function prepare(dir: string, variant: string): string {
   return repo;
 }
 
+// Only the repo's own CLAUDE.md: not the user's (~/.claude), and not the ones of the folders the runs sit in
+// (bench/runs is inside this repo, whose CLAUDE.md describes Plancia's method). Runs before 2026-12-01 loaded both.
+const ancestors = (dir: string): string[] => (path.dirname(dir) === dir ? [dir] : [dir, ...ancestors(path.dirname(dir))]);
+const HOME = process.env.HOME ?? "";
+const EXCLUDE = [...ancestors(path.resolve(RUNS)), HOME].flatMap((d) => [path.join(d, "CLAUDE.md"), path.join(d, "CLAUDE.local.md"), path.join(d, ".claude/CLAUDE.md"), path.join(d, ".claude/rules/**")]);
+const SETTINGS = JSON.stringify({ claudeMdExcludes: EXCLUDE });
+
 function claude(repo: string, prompt: string, session?: { id: string; first: boolean }): Promise<{ out: string; err: string; ms: number }> {
-  const argv = ["-p", prompt, "--model", MODEL, "--setting-sources", "project", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions", "--disallowedTools", ...DISALLOWED];
+  const argv = ["-p", prompt, "--model", MODEL, "--setting-sources", "project", "--settings", SETTINGS, "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}', "--disable-slash-commands", "--output-format", "stream-json", "--verbose", "--permission-mode", "bypassPermissions", "--disallowedTools", ...DISALLOWED];
   if (!session) argv.push("--no-session-persistence");
   else argv.push(session.first ? "--session-id" : "--resume", session.id);
   const t0 = Date.now();
   return new Promise((resolve) => {
-    const p = spawn(BIN, argv, { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+    const env = { ...process.env, PATH: `${BIN_DIR}${path.delimiter}${process.env.PATH ?? ""}` };
+    const p = spawn(BIN, argv, { cwd: repo, stdio: ["ignore", "pipe", "pipe"], env });
     let out = "";
     let err = "";
     p.stdout.on("data", (d) => (out += d));
@@ -152,7 +190,7 @@ function measure(base: Omit<Result, "ok" | "conventions" | "answer" | "firstCont
 
 /** Titles and names are compared loosely: case, quotes, punctuation and spacing do not count. */
 const loose = (s: string) => s.toLowerCase().replace(/[“”"'`*~.,:;!?()]/g, "").replace(/\s+/g, " ").trim();
-const norm = (v: unknown): unknown => (Array.isArray(v) ? v.map((x) => loose(String(x))).sort() : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, norm(x)])) : typeof v === "string" ? loose(v) : v);
+const norm = (v: unknown): unknown => (v === undefined || v === "null" ? null : Array.isArray(v) ? v.map((x) => loose(String(x))).sort() : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, norm(x)])) : typeof v === "string" ? loose(v) : typeof v === "number" ? String(v) : v);
 const same = (a: unknown, b: unknown) => JSON.stringify(norm(a)) === JSON.stringify(norm(b));
 
 function mdFiles(dir: string): string[] {

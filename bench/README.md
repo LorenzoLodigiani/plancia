@@ -8,7 +8,7 @@ The claim behind Plancia's method: if a repo is organised in levels (a map, smal
    - **flat**: a sensible repo without the method. One file per topic (`TODO.md`, `DECISIONS.md`, `ROADMAP.md`, `CONTACTS.md`), history kept next to each task and phase, and a `CLAUDE.md` that lists the files with one line each. It is not a straw man: IDs, formats and a file list are all there.
    - **levelled**: the method. `CLAUDE.md` is a map with the cost of every file; level 1 indexes (panel, roadmap, decisions in one line, people table); level 2 detail opened by ID (open tasks, one file per phase, per decision, per person); level 3 history (archive, log, meetings) searched, never read in full.
 2. It also writes `tasks.json`: eleven tasks with their expected answers, computed from the same data.
-3. `run.ts` runs each task on each layout with Claude Code in headless mode (`claude -p`), on a fresh copy of the repo, isolated from the user's setup: no user settings, hooks, plugins, MCP servers or skills; subagents off, so every token is in the measured thread. The repo's own `CLAUDE.md` is loaded, as in real use.
+3. `run.ts` runs each task on each layout with Claude Code in headless mode (`claude -p`), on a fresh copy of the repo, isolated from the user's setup: no user settings, hooks, plugins, MCP servers or skills; subagents off, so every token is in the measured thread. The repo's own `CLAUDE.md` is loaded, as in real use, and no other: not the user's `~/.claude/CLAUDE.md` and not the ones of the folders the runs sit in (`claudeMdExcludes`). Runs before 2026-12-01 loaded both, this repo's `CLAUDE.md` (which describes the method) included: the same for every layout, so the comparisons hold, but the absolute numbers below are a few thousand tokens high and in 4 runs out of about 270 the agent followed an instruction of the user's file.
 4. `report.ts` summarises medians per task and layout.
 
 ```bash
@@ -80,4 +80,26 @@ What this says:
 
 Read it as: on a repo in the method's formats, finding is not the weak point. What is left to measure is what this benchmark cannot show: questions without an ID or a field to look for, real repos, the agent using `plancia` instead of `grep`.
 
-Not measured yet: real repos (before and after adopting the method), other models in full, longer sessions.
+## Right answers on 84 questions (2026-12-01)
+
+`questions.ts` writes 84 read questions with their answers from `truth.json`, in five kinds: lookup by ID (22), filters and counts over many items (23), vague questions with no ID ("what is holding up the onboarding review?", 24), history (8) and traps the repo cannot answer, where the right answer is null (7). One run per question, layout and model ([results/2026-12-01-questions.md](results/2026-12-01-questions.md)). The `plancia` layout is the levelled one with its schema, the `plancia` command and the plugin's session-start hook.
+
+```bash
+npx tsx bench/questions.ts
+CLAUDE_BIN=$(which claude) npx tsx bench/run.ts --questions bench/out/questions.json --variants flat,levelled,plancia --reps 1
+npx tsx bench/report-questions.ts bench/runs/<timestamp>
+```
+
+| Model | Layout | Right | Read per question | Cost of the 84 |
+|---|---|---|---|---|
+| Sonnet | flat | 84/84 | 2.0k | $3.48 |
+| Sonnet | levelled | 84/84 | 1.3k | $3.04 |
+| Sonnet | levelled + `plancia` | 84/84 | 1.3k | $3.39 |
+| Opus | levelled | 84/84 | 0.9k | $6.30 |
+| Opus | levelled + `plancia` | 84/84 | 0.9k | $6.57 |
+
+- **Every answer right, in every layout and with both models** (420/420; 95% interval 96-100% for each row). On a repo whose facts are written once, in a fixed format, finding them is not where an agent fails: the benchmark is at its ceiling, and what changes between layouts is the cost of getting there (flat reads 50% more than levelled).
+- **The `plancia` command adds no accuracy here and costs 4-12% more**: the agent used it in 78 of 84 questions, and in almost all of them (Sonnet 76, Opus 78) also read the files with `grep` or `Read` to check. On these files `grep` already finds everything, because every fact has an ID and one home; where the command should earn its place is where `grep` cannot see: relations across files, registries merged from several files, a repo whose formats drift.
+- **What the runs found to fix.** The first set had two questions with more than one fair answer ("the current decision about pricing", when six decision titles speak of prices): the generator now asks only about a word that one decision uses, and those questions were asked again everywhere. And `plancia find --where "title~…"` matched nothing, since a table keeps its title under its own column: filters now read the title, and a field that does not exist gets the list of fields. The `plancia` rows are from after that fix.
+
+Not measured yet: real repos (before and after adopting the method), with questions whose answers a person writes; messier data, where the ceiling above should break; longer sessions.
