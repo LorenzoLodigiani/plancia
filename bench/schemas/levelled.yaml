@@ -25,7 +25,7 @@ types:
     format: table
     id: 'D\d+'
     title_column: Decision
-    sections: { "Decisions taken": taken, "Decisions open": open, "Superseded": superseded }
+    status_from: Status
   person:
     source: business/people.md
     format: table
@@ -37,4 +37,3 @@ types:
     format: document
 log: log/YYYY-MM-DD.md
 citable_ids: '\b([TSMP]\d{1,2}|D\d{1,2})\b'
-status_words: { done: [superseded] }

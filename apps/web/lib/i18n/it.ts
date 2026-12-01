@@ -368,6 +368,7 @@ export const it: Dict = {
       "table-not-found": "Un tipo a tabella i cui file non hanno tabelle sotto i suoi titoli: è cambiato un titolo o una colonna.",
       "done-outside-archive": "Elementi fatti ancora nel loro file mentre il tipo ha un archivio: `plancia archive --write` li sposta.",
       "status-section-long": "Una sezione Stato più grande di quanto lo schema permette: si riscrive, non si allunga.",
+      "ids-outside-types": "Una tabella che nessun tipo legge tiene una lista sua con gli stessi ID di un tipo (problemi noti D1, D2… accanto alle decisioni D1, D2…): i suoi ID non portano da nessuna parte o portano all'elemento sbagliato.",
       "invalid-yaml": "Intestazione YAML che non si riesce a leggere.",
       "registry-merged": "Righe in file diversi che descrivono la stessa voce di un registro: si vedono come una scheda sola.",
       "unresolved-citation": "Un ID citato nel testo che non corrisponde a nessun oggetto: chiuso e tolto, scritto male, o di un tipo che lo schema non dichiara.",

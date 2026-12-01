@@ -94,7 +94,8 @@ export type DiagnosticCode =
   | "line-out-of-format"
   | "table-not-found"
   | "done-outside-archive"
-  | "status-section-long";
+  | "status-section-long"
+  | "ids-outside-types";
 
 export interface Diagnostic {
   level: "error" | "warning" | "info";

@@ -36,19 +36,29 @@ export interface StatusWords {
   open?: string[];
 }
 
+// A status matches a word when it is the word, or starts with it and goes on with something that is not a
+// letter or a digit: "superseded by D22", "done: 2026-03-14", "blocked (waiting on D6)". Never the middle of a word.
+const NEXT = String.raw`(?![\p{L}\p{N}])`;
 const BUILT_IN: [StatusKind, RegExp][] = [
-  ["done", /^(done|closed|taken|archived|resolved|solved|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa])$/i],
-  ["blocked", /^(blocked|bloccat[oa])$/i],
-  ["inProgress", /^(in progress|doing|in corso)$/i],
-  ["open", /^(open|apert[oa])$/i],
+  ["done", new RegExp(`^(done|closed|taken|archived|resolved|solved|superseded|replaced|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa]|superat[oa]|sostituit[oa])${NEXT}`, "iu")],
+  ["blocked", new RegExp(`^(blocked|bloccat[oa])${NEXT}`, "iu")],
+  ["inProgress", new RegExp(`^(in progress|doing|in corso)${NEXT}`, "iu")],
+  ["open", new RegExp(`^(open|apert[oa])${NEXT}`, "iu")],
 ];
+const startsWithWord = (s: string, word: string) => {
+  const w = word.trim().toLowerCase();
+  return s === w || (s.startsWith(w) && !/^[\p{L}\p{N}]/u.test(s.slice(w.length)));
+};
 const WORD_KEYS: [keyof StatusWords, StatusKind][] = [["done", "done"], ["blocked", "blocked"], ["in_progress", "inProgress"], ["open", "open"]];
 
-/** The kind of a status name: the project's words first, then the built-in English and Italian ones. */
+/**
+ * The kind of a status name: the project's words first, then the built-in English and Italian ones. A status
+ * that starts with a word and adds to it ("superseded by D22") has that word's kind.
+ */
 export function statusKind(status: string | null | undefined, words?: StatusWords): StatusKind {
   const s = (status ?? "").trim().toLowerCase();
   if (!s) return "todo";
-  if (words) for (const [key, kind] of WORD_KEYS) if (words[key]?.some((w) => w.trim().toLowerCase() === s)) return kind;
+  if (words) for (const [key, kind] of WORD_KEYS) if (words[key]?.some((w) => startsWithWord(s, w))) return kind;
   for (const [kind, re] of BUILT_IN) if (re.test(s)) return kind;
   return "todo";
 }

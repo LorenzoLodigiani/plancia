@@ -267,6 +267,39 @@ citable_ids: '\\b(B\\d+)\\b'
   });
 });
 
+describe("IDs outside the types", () => {
+  const schema = parseSchema(`
+project: Test
+types:
+  decision: { source: decisions.md, format: table, id: 'D\\d+' }
+log: log/YYYY-MM-DD.md
+citable_ids: '\\b(D\\d+)\\b'
+`);
+  const DECISIONS = "# Decisions\n\n| ID | Decision |\n|---|---|\n| D1 | Rent the van |\n| D2 | Open on Saturday |\n";
+  const found = async (files: Record<string, string>) =>
+    (await buildIndex(memorySource({ "decisions.md": DECISIONS, ...files }), schema)).diagnostics.filter((d) => d.code === "ids-outside-types");
+
+  it("reports a table no type reads that keeps its own IDs, and the ones that clash with an item", async () => {
+    const [d, ...rest] = await found({ "problems.md": "# Known problems\n\n| ID | Problem |\n|---|---|\n| D2 | The oven is slow |\n| D3 | The door sticks |\n" });
+    expect(rest).toEqual([]);
+    expect(d).toMatchObject({ level: "warning", path: "problems.md", line: 3, params: { count: 2, unknown: "D3", clashes: "D2 → decision", nclashes: 1 } });
+    expect(d!.message).toContain("give its IDs a prefix of their own");
+  });
+
+  it("is only a note when no ID clashes", async () => {
+    const [d] = await found({ "problems.md": "# Known problems\n\n| ID | Problem |\n|---|---|\n| D7 | The oven is slow |\n" });
+    expect(d).toMatchObject({ level: "info", params: { unknown: "D7", nclashes: 0 } });
+  });
+
+  it("leaves alone a summary of known items, history, examples and the types' own files", async () => {
+    expect(await found({
+      "README.md": "# Summary\n\n| ID | Decision |\n|---|---|\n| D1 | Rent the van |\n| D2 | Open on Saturday |\n",
+      "log/2026-11-27.md": "# Log\n\n| ID | What |\n|---|---|\n| D9 | dropped |\n",
+      "guide.md": "# Guide\n\n| ID | What |\n|---|---|\n| `D9` | an example |\n| ~~D8~~ | gone |\n",
+    })).toEqual([]);
+  });
+});
+
 describe("format", () => {
   it("stamps the index with the format version", () => {
     expect(ix.format).toBe(1);

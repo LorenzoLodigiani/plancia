@@ -364,6 +364,37 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     diagnostics.push(diagnostic({ level: live ? "warning" : "info", code: "unresolved-citation", params: { id, count: list.length, files, live: live ? 1 : 0 }, path: at.path, line: at.line }));
   }
 
+  // A table that no type reads, whose rows start with IDs some of which match no item, keeps a list of its
+  // own in the same namespace (known problems D1, D2… next to decisions D1, D2…). Its IDs lead nowhere, and
+  // where a number is also an item of a type, citations meant for the row go to that item. A table whose IDs
+  // all match items is a summary of them, and is fine. Logs and archives are history; an ID in inline code
+  // or struck through is an example or gone.
+  if (schema.citable_ids) {
+    const whole = compile(`^(?:${schema.citable_ids})$`);
+    for (const [p, parsed] of parsedFiles) {
+      if (isLog(p) || types.some((t) => t.cfg.format !== "document" && t.source(p))) continue;
+      for (const table of parsed.tables) {
+        const ids: { id: string; line: number }[] = [];
+        for (const r of table.rows) {
+          const raw = parsed.textLines[r.line - 1]?.split("|")[1] ?? "";
+          const m = whole.exec((r.cells[0] ?? "").trim());
+          if (m && !/`|~~/.test(raw)) ids.push({ id: m[1] ?? m[0], line: r.line });
+        }
+        const unknown = ids.filter((x) => !byId.has(x.id));
+        if (!unknown.length) continue;
+        const clashes = ids.filter((x) => (byId.get(x.id)?.length ?? 0) > 0);
+        const list = (xs: string[]) => xs.slice(0, 5).join(", ") + (xs.length > 5 ? "…" : "");
+        diagnostics.push(diagnostic({
+          level: clashes.length ? "warning" : "info",
+          code: "ids-outside-types",
+          params: { count: ids.length, unknown: list(unknown.map((x) => x.id)), clashes: list(clashes.map((x) => `${x.id} → ${byId.get(x.id)![0]!.type}`)), nclashes: clashes.length },
+          path: p,
+          line: table.line,
+        }));
+      }
+    }
+  }
+
   for (const [id, n] of ambiguous) {
     const where = byId.get(id)!.map((o) => `${o.type} in ${o.path}:${o.line}`).join(", ");
     diagnostics.push(diagnostic({ level: "warning", code: "ambiguous-id", params: { id, where, unresolved: n } }));

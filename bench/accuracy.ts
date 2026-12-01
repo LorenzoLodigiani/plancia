@@ -142,7 +142,7 @@ for (const t of reads) {
 }
 say(`| **all** | **${qRight}/${reads.length}** |`);
 say();
-say("q2 is read from the status text, as `plancia show` prints it (\"superseded by D22\"). The indexer itself does not know that text means done: the status kind of the 3 superseded decisions is \"to do\", the 3 fields missed above.");
+say("q2 is read from the status text, as `plancia show` prints it (\"superseded by D22\"); the status kind of that text is done.");
 
 // ---------------------------------------------------------------- 2. the agents' retrieval
 
