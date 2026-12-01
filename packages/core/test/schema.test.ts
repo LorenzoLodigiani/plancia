@@ -169,3 +169,17 @@ describe("archived items", () => {
     expect(ix.items.find((o) => o.id === "1.1")!.home).toBeUndefined();
   });
 });
+
+describe("patterns that can hang the indexer", () => {
+  it("refuses a repetition of a repetition unless a fixed character pins each round", async () => {
+    const { nestedRepetition } = await import("../src/schema.ts");
+    expect(nestedRepetition("^(?<title>(a+)+)$")).toBe("(a+)+");
+    expect(nestedRepetition("(.*)*")).toBe("(.*)*");
+    expect(nestedRepetition("(\\w+\\s?)+$")).toBe("(\\w+\\s?)+");
+    expect(nestedRepetition("(?<id>\\d+(?:\\.\\d+)+)")).toBeNull();
+    expect(nestedRepetition("[(a+)]+")).toBeNull();
+    expect(nestedRepetition("(?: · due: (?<due>[^·]+?))?")).toBeNull();
+    const yaml = `project: P\ntypes:\n  t:\n    source: t.md\n    format: lines\n    pattern: '^- (?<status>x) (?<title>(a+)+)$'\n`;
+    expect(() => parseSchema(yaml)).toThrow(/repeats a repetition/);
+  });
+});

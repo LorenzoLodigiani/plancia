@@ -1,18 +1,25 @@
 import { after } from "next/server";
 import { githubClient, validSignature } from "../../../lib/github";
 import { indexPush, type PushEvent } from "../../../lib/github-index";
+import { readLimited } from "../../../lib/receive";
 import { githubStore, serviceClient } from "../../../lib/supabase-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/** GitHub caps a webhook payload at 25 MB: nothing larger is GitHub's. */
+const MAX_WEBHOOK = 25 * 1024 * 1024;
+
 /**
  * The webhook of the GitHub App (D24). GitHub waits ten seconds at most: the answer goes back at once,
  * and the push is indexed after it. Only what is signed with the App's secret is read.
  */
+
 export async function POST(request: Request) {
-  const body = await request.text();
+  const raw = await readLimited(request, MAX_WEBHOOK);
+  if (!raw) return Response.json({ error: "payload too large" }, { status: 413 });
+  const body = raw.toString("utf8");
   const store = githubStore(serviceClient());
   const app = await store.app();
   if (!app) return Response.json({ error: "no GitHub App on this Plancia" }, { status: 404 });

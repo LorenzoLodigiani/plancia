@@ -11,6 +11,7 @@
  *   npm run admin -w @plancia/web -- usage [days]
  *
  * `link` does create-workspace and grant-access in one go, then says how to install the GitHub App.
+ * A repo linked on more than one branch is named `owner/repo@branch` in the other commands.
  * It reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from apps/web/.env.local.
  */
 import { randomBytes } from "node:crypto";
@@ -31,8 +32,18 @@ interface WorkspaceRow {
   name: string;
 }
 
-async function findWorkspace(repo: string): Promise<WorkspaceRow | null> {
-  return ok(await db.from("workspace").select("id, name").eq("repo", repo).maybeSingle()) as WorkspaceRow | null;
+/**
+ * The workspace of `owner/repo`, or of `owner/repo@branch` when the same repo is linked on several branches
+ * (one workspace each): without the branch, more than one is an error that lists them.
+ */
+async function findWorkspace(ref: string): Promise<WorkspaceRow | null> {
+  const at = ref.lastIndexOf("@");
+  const [repo, branch] = at > 0 ? [ref.slice(0, at), ref.slice(at + 1)] : [ref, null];
+  let q = db.from("workspace").select("id, name, branch").eq("repo", repo);
+  if (branch) q = q.eq("branch", branch);
+  const rows = ok(await q) as (WorkspaceRow & { branch: string })[];
+  if (rows.length > 1) fail(`${repo} is linked on ${rows.length} branches (${rows.map((r) => r.branch).join(", ")}): write ${repo}@<branch>`);
+  return rows[0] ?? null;
 }
 
 async function workspace(repo: string): Promise<WorkspaceRow> {
@@ -72,7 +83,7 @@ switch (command) {
   case "link": {
     const [name, repo, email, branch = "main"] = args;
     if (!name || !repo || !email) fail("usage: link <name> <owner/repo> <email> [branch]");
-    const ws = (await findWorkspace(repo)) ?? (await createWorkspace(name, repo, branch));
+    const ws = (await findWorkspace(`${repo}@${branch}`)) ?? (await createWorkspace(name, repo, branch));
     await grantAccess(email, ws);
     console.log(`\nNow install the GitHub App on ${repo} and press "Index now" at <address of this Plancia>/setup/github.`);
     console.log("From then on every push to the branch is indexed.");

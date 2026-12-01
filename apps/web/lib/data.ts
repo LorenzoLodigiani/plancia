@@ -16,6 +16,10 @@ export interface Workspace {
   name: string;
   repo: string;
   branch: string;
+  /** Why the last push was not indexed, when it was not; the screens say it. */
+  index_error?: string | null;
+  index_error_at?: string | null;
+  index_error_commit?: string | null;
 }
 
 export interface Indexing {
@@ -90,6 +94,8 @@ interface ItemRow extends Omit<Item, "endLine"> {
 }
 const fromItemRow = ({ end_line, ...o }: ItemRow): Item => forScreen({ ...o, endLine: end_line });
 
+/* Pages of 1000 rows need an order that ties never shuffle: the key for items, every column for relations. */
+
 /** Item titles come from Markdown lines: on screen they go without asterisks and backticks. */
 const forScreen = <T extends { title: string }>(o: T): T => ({ ...o, title: plain(o.title) });
 
@@ -108,8 +114,11 @@ async function supabaseSource(): Promise<DataSource> {
       return data;
     },
     async workspace(id) {
-      const { data } = await db.from("workspace").select("id, name, repo, branch").eq("id", id).maybeSingle();
-      return data;
+      const { data, error } = await db.from("workspace").select("id, name, repo, branch, index_error, index_error_at, index_error_commit").eq("id", id).maybeSingle();
+      if (!error) return data;
+      // A database without migration 20261201120000 yet: the workspace without its last failure.
+      const { data: older } = await db.from("workspace").select("id, name, repo, branch").eq("id", id).maybeSingle();
+      return older;
     },
     async latestIndexing(id) {
       const { data } = await db
@@ -128,11 +137,14 @@ async function supabaseSource(): Promise<DataSource> {
     },
     async items(id) {
       const rows = await all<ItemRow>((from, to) =>
-        db.from("item").select("key, type, id, title, status, kind, fields, path, line, end_line, area, section, home, elsewhere").eq("workspace_id", id).order("path").order("line").range(from, to),
+        db.from("item").select("key, type, id, title, status, kind, fields, path, line, end_line, area, section, home, elsewhere").eq("workspace_id", id).order("path").order("line").order("key").range(from, to),
       );
       return rows.map(fromItemRow);
     },
-    relations: (id) => all<Relation>((from, to) => db.from("relation").select("from, to, kind, path, line, resolved").eq("workspace_id", id).range(from, to)),
+    relations: (id) =>
+      all<Relation>((from, to) =>
+        db.from("relation").select("from, to, kind, path, line, resolved").eq("workspace_id", id).order("from").order("to").order("kind").order("path").order("line").range(from, to),
+      ),
     async searchDocuments(id, text) {
       const { data, error } = await db
         .from("document")

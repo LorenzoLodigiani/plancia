@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHmac, createVerify, generateKeyPairSync } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,10 +13,11 @@ const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
 
 /** The demo as GitHub would give it: one top folder, gzip. */
-function demoTarball(without: string[] = []): Uint8Array {
+function demoTarball(without: string[] = [], files: Record<string, string> = {}): Uint8Array {
   const dir = mkdtempSync(path.join(tmpdir(), "plancia-gh-"));
   cpSync(DEMO, path.join(dir, "acme-demo-abc"), { recursive: true });
   for (const p of without) rmSync(path.join(dir, "acme-demo-abc", p), { recursive: true });
+  for (const [p, text] of Object.entries(files)) writeFileSync(path.join(dir, "acme-demo-abc", p), text);
   const out = path.join(dir, "t.tar.gz");
   execFileSync("tar", ["-czf", out, "-C", dir, "acme-demo-abc"], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
   return new Uint8Array(readFileSync(out));
@@ -84,9 +85,11 @@ describe("the GitHub client", () => {
 const HEAD = "a1b2c3";
 function fakes(opts: { installed?: boolean; head?: string; tar?: Uint8Array } = {}) {
   const saved: { workspace: string; index: Index; commit: string | null }[] = [];
+  const failures: { workspace: string; commit: string; reason: string }[] = [];
   const store: IndexStore = {
     workspaceFor: async (repo, branch) => (repo.toLowerCase() === "acme/demo" && branch === "main" ? "ws-1" : null),
     replaceIndex: async (workspace, index, commit) => (saved.push({ workspace, index, commit }), saved.length),
+    recordFailure: async (workspace, commit, reason) => void failures.push({ workspace, commit, reason }),
   };
   const tar = opts.tar ?? demoTarball();
   const github = {
@@ -98,7 +101,7 @@ function fakes(opts: { installed?: boolean; head?: string; tar?: Uint8Array } = 
     },
     commits: async () => [{ sha: HEAD, author: "Marta", date: "2026-11-30T10:00:00Z", message: "D3: North", files: [] }],
   } as unknown as GitHubClient;
-  return { store, github, saved };
+  return { store, github, saved, failures };
 }
 
 const push = (over: Partial<PushEvent> = {}): PushEvent => ({
@@ -140,6 +143,14 @@ describe("indexing a push", () => {
 
   it("says so when the repo has no schema", async () => {
     expect(await indexPush(fakes({ tar: demoTarball([".plancia"]) }), push())).toEqual({ status: "skipped", reason: "no-schema" });
+  });
+
+  it("keeps why a push was not indexed, for the screen of the index", async () => {
+    const f = fakes({ tar: demoTarball([], { ".plancia/schema.yaml": "project: X\ntypes:\n  t: { source: a.md, format: nope }\n" }) });
+    const r = await indexPush(f, push());
+    expect(r).toMatchObject({ status: "failed" });
+    expect(f.saved).toHaveLength(0);
+    expect(f.failures).toMatchObject([{ workspace: "ws-1", commit: HEAD, reason: expect.stringContaining("types.t.format") }]);
   });
 
   it("indexes the branch as it is now, with the recent commits, for the first run", async () => {

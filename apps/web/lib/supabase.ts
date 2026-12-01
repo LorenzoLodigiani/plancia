@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { previewActive } from "./preview";
 
@@ -10,13 +10,15 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
 /** Supabase client for Server Components and Server Actions, with the user's session in the cookies. RLS on. */
 export async function userClient() {
-  const jar = await cookies();
+  const [jar, h] = await Promise.all([cookies(), headers()]);
+  // Only the server reads the session: HttpOnly always, Secure when the request came over https.
+  const secure = (h.get("x-forwarded-proto") ?? "").split(",")[0]?.trim() === "https";
   return createServerClient(URL, KEY, {
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (list) => {
         try {
-          for (const { name, value, options } of list) jar.set(name, value, options);
+          for (const { name, value, options } of list) jar.set(name, value, { ...options, httpOnly: true, secure });
         } catch {
           // From a Server Component cookies cannot be written: the proxy refreshes them.
         }

@@ -70,11 +70,17 @@ export function githubStore(db: SupabaseClient): IndexStore & { app(): Promise<G
       if (error) throw new Error(error.message);
     },
     async workspaceFor(repo, branch) {
-      // GitHub keeps the case of the name; the workspace was linked by hand: compare without it.
-      const { data, error } = await db.from("workspace").select("id").ilike("repo", repo.replace(/[%_\\]/g, "\\$&")).eq("branch", branch).maybeSingle();
+      // GitHub keeps the case of the name; the workspace was linked by hand: compare without it. Two
+      // workspaces that differ only by case (linked twice by mistake): the one written as GitHub writes it.
+      const { data, error } = await db.from("workspace").select("id, repo").ilike("repo", repo.replace(/[%_\\]/g, "\\$&")).eq("branch", branch).limit(10);
       if (error) throw new Error(error.message);
-      return (data?.id as string | undefined) ?? null;
+      const rows = (data ?? []) as { id: string; repo: string }[];
+      return (rows.find((r) => r.repo === repo) ?? rows[0])?.id ?? null;
     },
     replaceIndex: store.replaceIndex,
+    async recordFailure(workspace, commit, reason) {
+      const { error } = await db.from("workspace").update({ index_error: reason, index_error_at: new Date().toISOString(), index_error_commit: commit }).eq("id", workspace);
+      if (error) throw new Error(error.message);
+    },
   };
 }

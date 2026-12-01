@@ -120,6 +120,13 @@ describe("receiving the index", () => {
     expect(await count("indexing", ws1)).toBe(2);
   });
 
+  it("clears the failure of an earlier push once a push is indexed", async () => {
+    await db.query("update public.workspace set index_error = 'schema broken', index_error_commit = 'c0' where id = $1", [ws1]);
+    await pgliteStore.replaceIndex(ws1, { ...index, documents: [], items: [], relations: [] }, "c1", null);
+    const r = await db.query<{ index_error: string | null }>("select index_error from public.workspace where id = $1", [ws1]);
+    expect(r.rows[0]!.index_error).toBeNull();
+  });
+
   it("keeps only the last 20 indexing runs of a workspace", async () => {
     const tiny: Index = { ...index, documents: [], items: [], relations: [] };
     for (let i = 0; i < 23; i++) await pgliteStore.replaceIndex(ws1, tiny, `c${i}`, null);

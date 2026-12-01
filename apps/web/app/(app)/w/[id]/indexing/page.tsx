@@ -38,6 +38,26 @@ export default async function Indexing({ params }: { params: Promise<{ id: strin
         }
       />
 
+      {ws?.index_error && (
+        <Card className="ring-1 ring-rose-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-rose-700">
+              <span className="size-2 rounded-[1px] bg-rose-500" aria-hidden />
+              {t.failedTitle}
+            </CardTitle>
+            <CardDescription>
+              {t.failedNote(
+                ws.index_error_at ? new Date(ws.index_error_at).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE }) : "—",
+                (ws.index_error_commit ?? "").slice(0, 7) || "—",
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <pre className="overflow-x-auto rounded-sm bg-muted/60 p-3 font-mono text-xs whitespace-pre-wrap">{ws.index_error}</pre>
+          </CardContent>
+        </Card>
+      )}
+
       {latest ? (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

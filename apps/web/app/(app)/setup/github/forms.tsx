@@ -20,7 +20,8 @@ export function CreateAppForm({ manifest, defaultName }: { manifest: Record<stri
   // The address is set as the form leaves, with a fresh state also kept in a cookie.
   function start(e: React.FormEvent<HTMLFormElement>) {
     const state = crypto.randomUUID();
-    document.cookie = `plancia-gh-state=${state}; path=/setup/github; max-age=3600; samesite=lax; secure`;
+    // Secure only over https: on a self-hosted http address the cookie would never be sent back.
+    document.cookie = `plancia-gh-state=${state}; path=/setup/github; max-age=3600; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
     const owner = org.trim();
     e.currentTarget.action = owner
       ? `https://github.com/organizations/${encodeURIComponent(owner)}/settings/apps/new?state=${state}`

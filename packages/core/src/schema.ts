@@ -171,7 +171,10 @@ export function parseSchema(text: string): Schema {
       compile(re);
     } catch (e) {
       problems.push(`${where}: invalid regular expression (${(e as Error).message})`);
+      return;
     }
+    const nested = nestedRepetition(re);
+    if (nested) problems.push(`${where}: \`${nested}\` repeats a repetition, which can take minutes on one long line; start the group with a fixed character (\`(?:\\.\\d+)+\`) or drop one repetition`);
   };
   check("citable_ids", schema.citable_ids);
   for (const [name, type] of Object.entries(schema.types)) {
@@ -197,6 +200,47 @@ export function parseSchema(text: string): Schema {
   if (logUnsafe) problems.push(`log: ${logUnsafe}`);
   if (problems.length) throw new SchemaError(problems);
   return schema;
+}
+
+/**
+ * A group repeated without bound (`+`, `*`, `{n,}`) that itself holds an unbounded repetition, and does not
+ * start with a fixed character: `(a+)+`, `(.*)*`, `(\w+\s?)+`. Those can backtrack exponentially on a line
+ * that almost matches, and the server indexes the patterns of every linked repo. `(?:\.\d+)+` starts with
+ * a fixed `.`, so each round of the group is pinned, and it is allowed. Returns the group, or null.
+ */
+export function nestedRepetition(re: string): string | null {
+  const open: { at: number; inner: boolean }[] = [];
+  const unbounded = (i: number) => re[i] === "+" || re[i] === "*" || (re[i] === "{" && /^\{\d*,\}/.test(re.slice(i)));
+  let inClass = false;
+  for (let i = 0; i < re.length; i++) {
+    const ch = re[i]!;
+    if (ch === "\\") {
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (ch === "]") inClass = false;
+      continue;
+    }
+    if (ch === "[") inClass = true;
+    else if (ch === "(") open.push({ at: i, inner: false });
+    else if (ch === ")") {
+      const g = open.pop();
+      if (!g) continue;
+      if (unbounded(i + 1) && g.inner) {
+        const body = re.slice(g.at + 1, i).replace(/^\?(?::|<[^>]+>|=|!|<=|<!)/, "");
+        // Pinned when it starts with a fixed character: an escaped symbol or a plain one, not a class or a dot.
+        // The fixed character must not be repeated itself: `(a+)+` is not pinned.
+        const pinned = /^(?:\\[^dDwWsSbBpPu0-9]|[^\\[.(|)?*+{^$])(?![?*+{])/u.test(body);
+        if (!pinned) return re.slice(g.at, i + 2);
+      }
+      if (g.inner || unbounded(i + 1)) {
+        const parent = open[open.length - 1];
+        if (parent) parent.inner = true;
+      }
+    } else if (unbounded(i) && open.length) open[open.length - 1]!.inner = true;
+  }
+  return null;
 }
 
 /** Compiles a regular expression of the schema: with the `u` flag when possible, so `.` takes a whole emoji. */

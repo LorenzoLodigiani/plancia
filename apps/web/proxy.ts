@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value);
         response = NextResponse.next({ request });
-        for (const { name, value, options } of list) response.cookies.set(name, value, options);
+        // Only the server reads the session (there is no Supabase client in the browser): HttpOnly, and Secure on https.
+        const secure = request.nextUrl.protocol === "https:";
+        for (const { name, value, options } of list) response.cookies.set(name, value, { ...options, httpOnly: true, secure });
       },
     },
   });
@@ -29,7 +31,9 @@ export async function proxy(request: NextRequest) {
   if (!signedIn && path !== "/sign-in") {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
-    url.search = path === "/" ? "" : `?from=${encodeURIComponent(path)}`;
+    // The whole address, query included: `/w/<id>/item?k=…` without its `k` is a 404.
+    const back = path + request.nextUrl.search;
+    url.search = back === "/" ? "" : `?from=${encodeURIComponent(back)}`;
     return NextResponse.redirect(url);
   }
   if (signedIn && path === "/sign-in") return NextResponse.redirect(new URL("/", request.url));

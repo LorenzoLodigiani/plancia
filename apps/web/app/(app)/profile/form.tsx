@@ -14,6 +14,10 @@ export function PasswordForm() {
   return (
     <form action={submit} className="grid max-w-sm gap-4">
       <div className="grid gap-2">
+        <Label htmlFor="current">{t.profile.currentPassword}</Label>
+        <Input id="current" name="current" type="password" autoComplete="current-password" required />
+      </div>
+      <div className="grid gap-2">
         <Label htmlFor="password">{t.profile.newPassword}</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={12} required />
       </div>

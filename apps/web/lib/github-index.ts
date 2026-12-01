@@ -12,6 +12,8 @@ export interface IndexStore {
   /** The workspace that follows this repo and branch, or null. */
   workspaceFor(repo: string, branch: string): Promise<string | null>;
   replaceIndex(workspace: string, index: Index, commit: string | null, durationMs: number | null): Promise<number>;
+  /** A push that could not be indexed: kept on the workspace for its screens, until the next good one. */
+  recordFailure(workspace: string, commit: string, reason: string): Promise<void>;
 }
 
 /** The part of GitHub's push event Plancia reads. */
@@ -55,11 +57,21 @@ export async function indexCommit(
   } catch {
     return { status: "skipped", reason: "no-schema" };
   }
-  const index = await buildIndex(source, parseSchema(schemaText));
+  const fail = async (reason: string): Promise<Outcome> => {
+    await store.recordFailure(target.workspace, target.commit, reason);
+    return { status: "failed", reason };
+  };
+  let index: Index;
+  try {
+    index = await buildIndex(source, parseSchema(schemaText));
+  } catch (e) {
+    // A schema that does not parse is the commonest: its message says which key, and goes on screen.
+    return fail(e instanceof Error ? e.message.slice(0, 2000) : String(e));
+  }
   index.commits = target.commits;
   const durationMs = Math.round(performance.now() - t0);
   const problem = checkIndex(index);
-  if (problem) return { status: "failed", reason: problem };
+  if (problem) return fail(problem);
   // Two pushes close together: the older must not overwrite the newer, which has its own run.
   if ((await github.head(target.repo, target.branch, target.token)) !== target.commit) return { status: "skipped", reason: "superseded" };
   const indexing = await store.replaceIndex(target.workspace, index, target.commit, durationMs);

@@ -67,7 +67,7 @@ Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links
 Supabase, schema only in `supabase/migrations/`. Tables: `workspace` (a repo and a branch), `github_app` (the instance's GitHub App, secrets read only by the server), `profile`, `access`, `indexing_token` (the SHA-256 of the token), `indexing` (one row per run, the last 20 kept, with diagnostics, views, labels, roles and summary), `document`, `item`, `relation`, `commit_log` (90 days), `visit`.
 
 - Users read only the workspaces in `access` (row level security through `internal.has_access()`); there is no write policy: only the server writes, with the secret key.
-- `replace_index()` deletes and inserts the index of a workspace in one transaction (commits are added); `verify_token()` gives the workspace of a token.
+- `replace_index()` deletes and inserts the index of a workspace in one transaction, under a lock per workspace so two pushes never interleave (commits are added), and clears the workspace's `index_error`: why the last push was not indexed (a schema that does not parse, an index refused), written by the webhook and shown on the screen of the index; `verify_token()` gives the workspace of a token.
 - `record_visit()` counts, per user and day, the entries into a workspace and into the overview. `admin usage` reads it: it is the number behind "is it used?".
 - The tests (`apps/web/test/database.test.ts`) run the real migrations on PGlite, starting without privileges on purpose.
 
