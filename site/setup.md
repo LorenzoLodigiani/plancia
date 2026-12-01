@@ -1,0 +1,94 @@
+# Set up Plancia on this repo
+
+> Instructions for a coding agent (Claude Code, Codex, Cursor or similar). The person asked you to set up Plancia on the repo you are working in. Follow the steps in order. Plancia is open source under Apache 2.0.
+
+## What Plancia is
+
+Plancia reads the Markdown files a project already has (tasks, decisions, roadmap steps, people, logs) and builds an index of them. The `plancia` command answers from that index in compact tables, so you read less of the repo. An optional web app shows the same index to the people on the team.
+
+Plancia adapts to the repo. One file, `.plancia/schema.yaml`, says where each kind of item lives and how to read it. Your job is to write that file for this repo.
+
+## Rules
+
+1. **Do not move, rename or rewrite any existing file.** The repo's structure and formats stay as they are.
+2. **The only file you create is `.plancia/schema.yaml`.** Anything else (the plugin, the GitHub App, IDs added to existing lines) is proposed to the person first and done only after a yes.
+3. **Nothing leaves the machine.** Every command below runs locally and writes nothing but what this guide says.
+
+## Steps
+
+### 1. Look at the repo
+
+- List the Markdown files: `git ls-files '*.md'`.
+- Find what repeats. For each candidate, note the file or glob and an example line:
+  - **lines**: one item per line with a recognisable shape, such as `- [ ] **T4 · Call the bank** — owner: Ana · due: 2026-12-04` or `- ⬜ 2.1 Choose the supplier`;
+  - **tables**: one item per row, such as a table of decisions or customers;
+  - **file per record**: one file per item with YAML front matter, such as `people/ana.md` or `docs/adr/0007-use-postgres.md`;
+  - **documents**: everything else (logs, notes, specs). They are indexed too, with their links and the IDs they cite.
+- Ask the person whether part of the work lives outside the repo (Linear, Notion, GitHub Issues). If you have an MCP server or a CLI for that tool, propose to mirror it: one read-only Markdown file per issue or page in `.plancia/mirror/<tool>/`, with the tool's ID, status, owner and due date in the front matter, refreshed by you on request. The tool stays the truth for those items; the mirror only lets Plancia link them to the rest. Write the mirror only after a yes.
+- Find the IDs already in use (`T12`, `D3`, `ADR-7`, `2.1`) and the status words (`[x]`, `✅`, `shipped`, `parked`).
+
+### 2. Write `.plancia/schema.yaml`
+
+```yaml
+project: <name of the project>
+index: ["**/*.md"]             # globs of what is read
+exclude: ["node_modules/**"]   # folders that are not even visited
+types:
+  task:
+    source: <file or glob>
+    format: lines
+    pattern: '<regular expression with named groups: id, status, title, and any field such as owner or due>'
+    statuses: { " ": to do, "~": in progress, "!": blocked, "x": done }
+  decision:
+    source: <file>
+    format: table
+    id: 'D\d+'
+  person:
+    source: "<folder>/*.md"
+    format: file-per-record
+    fields: [role, organization, stage]
+citable_ids: '\b([TD]\d+)\b'   # IDs that count as a citation when written in the text
+status_words:                  # only for words Plancia does not know already
+  done: [shipped]
+  blocked: [parked]
+```
+
+Reference:
+
+| Key | What |
+|---|---|
+| `project` | The project's name |
+| `index`, `exclude` | Globs of the Markdown that is read, and of what is skipped |
+| `areas` | Optional names for parts of the repo, by glob |
+| `types` | The kinds of items: `source` (file or glob) and `format` |
+| `citable_ids` | The regular expression of IDs that count as citations in the text |
+| `status_words` | The project's own status words, mapped to `done`, `in_progress`, `blocked`, `open` |
+
+A type can also declare `label` and `plural` (its name on screen), `statuses` (raw value to name), `role` (`task`, `decision` or `blocker`, whatever the type is called) and `registry: true` (people and companies).
+
+Formats: `lines` (needs `pattern`), `table` (optional `sections`, `tables`, `title_column`, `status_from`), `file-per-record` (fields from front matter), `document`.
+
+### 3. Check it
+
+```bash
+npx @plancia/cli check      # problems in the schema and in the repo; exit 1 when there are problems
+npx @plancia/cli today      # what is due, blocked, to decide and in progress
+npx @plancia/cli find task  # one type as a table: compare the count with what you saw in step 1
+```
+
+Adjust the patterns until the counts match the repo. A line the pattern misses is an item lost; a pattern that is too loose picks up lines that are not items.
+
+### 4. Report to the person
+
+Say in a few lines: the types you found and how many items each has, what is due and blocked according to `plancia today`, and the problems `plancia check` reports (broken links, IDs cited but never defined). Show the schema.
+
+### 5. Propose the optional parts, and wait for a yes on each
+
+- **The Claude Code plugin**: `/plugin install plancia`. It adds the `plancia` command to every session, a hook that says what an edit touches elsewhere, and the `/today` and `/log` routines.
+- **Sources.** If the repo keeps external documents (reports, regulations, datasets, decks received), propose a `source` type: one card per document with an ID (`FT1`, `FT2`…), front matter (`type`, `author`, `date`, `authority`, `status`) and the facts with their page. With the plugin, `/source <file>` reads the document once, writes the card and checks every quote word for word. Numbers taken from a source cite it with the page: `FT2, p. 9`.
+- **IDs for items that have none.** List them and the ID each would get. IDs make items citable, and they are what most of the token savings come from.
+- **The web app for the team**, self-hosted: the web app on the team's own Vercel and Supabase, and its GitHub App installed on the repo, which indexes it on every push with nothing added to the repo. Follow the self-hosting guide in the Plancia repository.
+
+## After setup
+
+Use `plancia today`, `plancia show <ID>`, `plancia radius <ID>` and `plancia find <type>` before reading files by hand. When you change a decision or close a task, run `plancia radius <ID>` and update what cites it.

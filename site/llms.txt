@@ -1,0 +1,15 @@
+# Plancia
+
+> Open source (Apache 2.0). Plancia reads the Markdown a project already keeps (tasks, decisions, roadmap, people, logs) and builds an index of it. Agents query the index with the `plancia` command instead of rereading files; teams see it in a web app. It adapts to the repo through one file, `.plancia/schema.yaml`, and never moves or rewrites existing files.
+
+## For agents
+
+- [Set up Plancia on a repo](setup.md): step-by-step instructions for a coding agent. Start here when a person asks you to set up Plancia.
+
+## Commands
+
+- `plancia today`: what is due, blocked, to decide and in progress
+- `plancia show <ID>`: one item, its fields, its history (the versions that superseded each other, and what each one brought) and who cites it
+- `plancia radius <ID>`: everything that cites an item, with file and line
+- `plancia find <type> --where "field~text"`: one type as a table
+- `plancia check`: problems in the schema and in the repo

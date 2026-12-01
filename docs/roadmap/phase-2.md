@@ -21,7 +21,7 @@
 
 ### Launch
 
-- 🟡 2.13 Landing page of the release: a draft in English and Italian, light and dark, with faster motion, the new mark and `setup.md` and `llms.txt` for agents, exists as an artifact; it moves into `site/` and is served from the project's domain (B2)
+- 🟡 2.13 Landing page of the release: a draft in English and Italian, light and dark, with faster motion, the new mark and `setup.md` and `llms.txt` for agents, is in `site/` as static files, the same page as the artifact; it is served from its own Vercel project and the project's domain (B2)
 - ⬜ 2.21 What the landing promises and does not exist yet: the copy from Linear and Notion through MCP is built, or the landing stops promising it
 - 🟡 2.23 Launch video: a 57-second cut in 4:5 and 16:9, English and Italian, rendered from HTML; the music, and the benchmark numbers checked against `bench/` (D17), before release
 - ⬜ 2.24 Launch: the date, the channels (LinkedIn, Hacker News, Claude Code community) and the posts (B4)
