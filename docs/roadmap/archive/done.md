@@ -58,6 +58,7 @@
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
 - ✅ 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14); the plugin's hooks are commands of the CLI, with no Python (D26)
 - ✅ 2.11 The name stays Plancia, `@plancia/*` on npm; the logo changes (D18)
+- ✅ 2.13 Landing page of the release, in English and Italian, light and dark, with `setup.md` and `llms.txt` for agents: in `site/` as static files, the same page as the artifact, served by the Vercel project `plancia-site` at https://plancia.xyz, deployed at every push
 - ✅ 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself (`/api/github`), and "Index now" does the first run (D24)
 - ✅ 2.15 The web app creates its own GitHub App from `/setup/github` (manifest flow), keys in `github_app`; `plancia-app` created and installed on every linked repo
 - ✅ 2.16 The linked repos moved from the Action to the App: workflow and secrets removed from the five linked repos and from the three that had no workspace (D21), tokens revoked, the Action deleted from this repo
