@@ -1,6 +1,6 @@
 {
   "name": "plancia-cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The plancia command: a project's Markdown (tasks, decisions, roadmap, people) indexed as Plancia reads it, answered in compact tables for coding agents. Local files, no network.",
   "license": "Apache-2.0",
   "type": "module",
