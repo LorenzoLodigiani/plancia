@@ -70,8 +70,8 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     it: (p) => `${p.url} non esiste`,
   },
   "unresolved-citation": {
-    en: (p) => `${p.id} is cited ${n(p, "count") === 1 ? "once" : `${p.count} times`}${n(p, "files") > 1 ? ` in ${p.files} files` : ""} but matches no item`,
-    it: (p) => `${p.id} è citato ${n(p, "count") === 1 ? "una volta" : `${p.count} volte`}${n(p, "files") > 1 ? ` in ${p.files} file` : ""} ma non corrisponde a nessun elemento`,
+    en: (p) => `${p.id} is cited ${n(p, "count") === 1 ? "once" : `${p.count} times`}${n(p, "files") > 1 ? ` in ${p.files} files` : ""} but matches no item${n(p, "live") ? `: fix the ID, or strike it through (~~${p.id}~~) where it is gone on purpose` : ""}`,
+    it: (p) => `${p.id} è citato ${n(p, "count") === 1 ? "una volta" : `${p.count} volte`}${n(p, "files") > 1 ? ` in ${p.files} file` : ""} ma non corrisponde a nessun elemento${n(p, "live") ? `: correggi l'ID, o barralo (~~${p.id}~~) dove non c'è più apposta` : ""}`,
   },
   "ambiguous-id": {
     en: (p) => `${p.id} matches more than one item (${p.where}); unresolved citations: ${p.unresolved}`,

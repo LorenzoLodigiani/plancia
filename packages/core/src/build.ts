@@ -6,7 +6,7 @@ import { idFromTitle, linesOutOfFormat, matchingTables, plainText, readItems, ti
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 import { diagnostic } from "./messages.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
-import { compile, type Schema, type TypeConfig } from "./schema.ts";
+import { compile, logDate, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
 import type { Source } from "./source.ts";
 
@@ -277,16 +277,24 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     }
   }
 
-  // cites: the IDs cited in the text
+  // cites: the IDs cited in the text. An ID that matches no item is a problem where the text still relies on
+  // it; not in the log or in an archive (history: it existed then), not struck through (~~B3~~, gone on purpose), not in
+  // inline code (an example, `plancia show D3`).
+  const quiet = new Set<string>();
+  const archives = new Set(Object.values(schema.types).map((t) => t.archive).filter(Boolean));
+  const isLog = (p: string) => archives.has(p) || logDate(schema, p) !== null || documents.find((d) => d.path === p)?.type === "log";
   if (schema.citable_ids) {
     const re = compile(schema.citable_ids, "g");
     for (const [p, parsed] of parsedFiles) {
+      const history = isLog(p);
       parsed.textLines.forEach((line, i) => {
         for (const m of line.matchAll(re)) {
           const id = m[1] ?? m[0];
           const owner = ownerOf(p, i + 1);
           if (owner.id === id) continue;
-          add({ from: owner.key, ...resolve(id), kind: "cites", path: p, line: i + 1 });
+          const target = resolve(id);
+          add({ from: owner.key, ...target, kind: "cites", path: p, line: i + 1 });
+          if (!target.resolved && (history || setAside(line, m.index ?? 0))) quiet.add(`${p}|${i + 1}|${id}`);
         }
       });
     }
@@ -350,7 +358,10 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   }
   for (const [id, list] of [...unresolved].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))) {
     const files = new Set(list.map((l) => l.path)).size;
-    diagnostics.push(diagnostic({ level: "info", code: "unresolved-citation", params: { id, count: list.length, files }, path: list[0]!.path, line: list[0]!.line }));
+    // Field relations to an unknown ID (`superseded_by: D9`) are always live.
+    const live = list.find((l) => l.kind !== "cites" || !quiet.has(`${l.path}|${l.line}|${id}`));
+    const at = live ?? list[0]!;
+    diagnostics.push(diagnostic({ level: live ? "warning" : "info", code: "unresolved-citation", params: { id, count: list.length, files, live: live ? 1 : 0 }, path: at.path, line: at.line }));
   }
 
   for (const [id, n] of ambiguous) {
@@ -506,4 +517,12 @@ export function resolveLink(from: string, url: string): string | null {
   // Outside the repo, or the root itself: not a relation between indexed files.
   if (clean === "" || clean === "." || clean === ".." || clean.startsWith("../")) return null;
   return clean;
+}
+
+/** Whether the text at `index` is set aside: inside inline code, or struck through (`~~B3~~`). */
+export function setAside(line: string, index: number): boolean {
+  const ticks = (line.slice(0, index).match(/`/g) ?? []).length;
+  if (ticks % 2 === 1) return true;
+  for (const m of line.matchAll(/~~(.+?)~~/g)) if (index >= m.index! && index < m.index! + m[0].length) return true;
+  return false;
 }

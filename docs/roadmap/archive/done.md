@@ -48,6 +48,7 @@
 - ✅ 1.14 The index of a repo state built once and cached in `.git/plancia/`: the hooks after an edit share it (0.85 to 0.23 seconds per call on the largest linked repo)
 - ✅ 1.16 A type whose files do not exist yet does not stop a push in a new repo: `empty-source` is a note when the type's globs match nothing yet (`sources/*.md`), still a problem for a named file that is missing
 - ✅ 1.17 The warning across sessions the site opens with (D33): when an edit touches an item that cites something another author changed in the last 7 days, pulled or not yet, the post-edit hook says so ("T3 cites D3, changed today by marta (open → taken)"); `plancia today` and the session start list what others changed since yesterday
+- ✅ 1.18 An ID cited that matches no item stops the push, as the site shows (D33): `unresolved-citation` is a problem where the text still relies on it, a note in the log and in archives (history), when struck through (`~~B3~~`, gone on purpose) or in inline code (an example)
 
 ## Phase 2 · Open source release
 

@@ -239,6 +239,29 @@ describe("unresolved citations", () => {
     expect(list[0]!.message).toContain("T15");
   });
 
+  it("is a problem where the text still relies on the ID; history, struck-through IDs and inline code are notes", async () => {
+    const schema = parseSchema(`
+project: P
+log: log/YYYY-MM-DD.md
+types:
+  step: { source: plan.md, archive: done.md, format: lines, pattern: '^- (?<status>⬜|✅) (?<id>\\d+\\.\\d+) (?<title>.+)$' }
+citable_ids: '\\b(B\\d+)\\b'
+`);
+    const level = async (files: Record<string, string>) =>
+      (await buildIndex(memorySource({ "plan.md": "# Plan\n\n- ⬜ 1.1 Oven\n", ...files }, ), schema)).diagnostics
+        .filter((d) => d.code === "unresolved-citation")
+        .map((d) => [d.params?.id, d.level, d.path]);
+    expect(await level({ "notes.md": "# Notes\n\nWaiting on B3 for the oven.\n" })).toEqual([["B3", "warning", "notes.md"]]);
+    expect(await level({
+      "log/2026-11-27.md": "# Log\n\nB3 solved.\n",
+      "done.md": "# Done\n\n## Plan\n\n- ✅ 1.2 Lease (B3)\n",
+      "notes.md": "# Notes\n\n~~B3~~ is gone; `plancia show B3` was the old way.\n",
+    })).toEqual([["B3", "info", "done.md"]]);
+    const problem = (await buildIndex(memorySource({ "plan.md": "# Plan\n", "notes.md": "B3 and the log.\n", "log/2026-11-27.md": "B3\n" }), schema)).diagnostics.find((d) => d.code === "unresolved-citation")!;
+    expect(problem).toMatchObject({ level: "warning", path: "notes.md", line: 1 });
+    expect(problem.message).toContain("strike it through (~~B3~~)");
+  });
+
   it("does not repeat the ambiguous IDs, which have their own diagnostic", () => {
     expect(diagnostics("unresolved-citation").some((d) => d.message.startsWith("D1 "))).toBe(false);
   });
