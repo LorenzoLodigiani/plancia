@@ -116,6 +116,6 @@ views:
 
 `plancia check` validates the schema (an unknown key or an invalid regular expression is an error) and the repo against it: lines that look like items but match no pattern, tables not found under their headings, sources that match no file, duplicate IDs, broken links. Adjust until it is clean and `plancia find <type>` counts what you see in the files.
 
-A `pattern` runs on every line of its files, on your machine and on the server that indexes the repo. A repetition of a group that itself repeats (`(a+)+`, `(.*)*`, `(\w+\s?)+`) can take minutes on one long line, so the schema refuses it unless each round starts with a fixed character, as in `(?:\.\d+)+`. Other slow patterns are possible (`(a|aa)+`): whoever can push to a linked repo can change its schema, so the server trusts the people of that project as much as their code does.
+A `pattern` runs on every line of its files, on your machine and on the server that indexes the repo. A repetition of a group that itself repeats (`(a+)+`, `(.*)*`, `(\w+\s?)+`) can take minutes on one long line, so the schema refuses it unless each round holds a fixed character that its repeated parts cannot match, as the dot in `(?:\.\d+)+` or the `#` in `(?:\s+#\w+)*`. Other slow patterns are possible (`(a|aa)+`): whoever can push to a linked repo can change its schema, so the server trusts the people of that project as much as their code does.
 
 A schema written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`…) is still read: they are translated to the English ones, which `plancia init` writes.

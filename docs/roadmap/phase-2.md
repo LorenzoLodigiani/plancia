@@ -15,6 +15,10 @@
 
 ### Before the posts
 
+- ⬜ 2.36 Release 0.5.0: the fixes of the pre-launch review on npm and in the plugin, which only updates when its version changes; the licence files with the plugin and the package
+- ⬜ 2.37 The pages after the review run again: who it is for first, what each part is worth today and how tried it is, the cost of hosting it for a company, the changelog without the operations diary
+- ⬜ 2.38 The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published
+
 ### Launch
 
 - 🟡 2.23 Launch video: a 57-second cut in 4:5 and 16:9, English and Italian, rendered from HTML; the music, and the benchmark numbers checked against `bench/` (D17), before release

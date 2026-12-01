@@ -60,7 +60,12 @@ function itemsOf(schema: Schema, files: { path: string; content: string | null }
     if (f.content === null || exclude(f.path)) continue;
     const mine = types.filter((t) => t.source(f.path));
     if (!mine.length) continue;
-    const parsed = parseMarkdown(f.content);
+    let parsed: ReturnType<typeof parseMarkdown>;
+    try {
+      parsed = parseMarkdown(f.content);
+    } catch {
+      continue;
+    }
     for (const t of mine) {
       for (const o of readItems(t.name, t.cfg, f.path, parsed)) {
         if (!o.id) continue;

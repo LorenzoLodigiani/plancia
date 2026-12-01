@@ -227,3 +227,34 @@ describe("moveLinks, the other ways to write a link", () => {
     expect(moveLinks("see `[a](../docs/a.md)` and [b](../docs/b.md)", "roadmap", "roadmap/archive")).toBe("see `[a](../docs/a.md)` and [b](../../docs/b.md)");
   });
 });
+
+describe("moveLinks, images inside links and reference definitions (1.28)", () => {
+  it("rewrites both targets of a linked image, and a definition", () => {
+    expect(moveLinks("[![logo](../img/l.png)](../docs/b.md)", "roadmap", "roadmap/archive")).toBe("[![logo](../../img/l.png)](../../docs/b.md)");
+    expect(moveLinks('[plan]: ../docs/plan.md "The plan"', "roadmap", "roadmap/archive")).toBe('[plan]: ../../docs/plan.md "The plan"');
+    expect(moveLinks("[site]: https://x.org", "roadmap", "roadmap/archive")).toBe("[site]: https://x.org");
+  });
+});
+
+describe("the archive never overwritten, never turned into code (1.28)", () => {
+  it("reads an archive that the schema's exclude hides from the list, instead of writing it anew", async () => {
+    const schema = parseSchema(SCHEMA.replace("project: Test", 'project: Test\nexclude: ["roadmap/archive/**"]'));
+    const files: Record<string, string> = { "roadmap/phase-1.md": "# Phase 1 · Website\n\n- ✅ 1.2 New\n", "roadmap/archive/done.md": ARCHIVE };
+    const hidden = { list: async () => ["roadmap/phase-1.md"], read: memorySource(files).read };
+    const plan = await planArchive(hidden, schema);
+    expect(plan.edits.find((e) => e.path === "roadmap/archive/done.md")!.after).toContain("- ✅ 1.1 Opening hours\n- ✅ 1.2 New\n- ✅ 1.9 Contact page");
+  });
+
+  it("takes off the indentation of an item nested under a plain bullet", async () => {
+    const repo = files({ "roadmap/phase-1.md": "# Phase 1 · Website\n\n- Backend\n    - ✅ 1.1 Done\n      - ⬜ Left open\n- ⬜ 1.2 Open\n" });
+    const plan = await planArchive(repo.source, parseSchema(SCHEMA));
+    repo.apply(plan.edits);
+    expect(repo.get("roadmap/archive/done.md")).toContain("## Phase 1 · Website\n\n- ✅ 1.1 Done\n  - ⬜ Left open\n");
+    expect(plan.openInside).toEqual([{ id: "1.1", title: "Done", open: 1 }]);
+  });
+
+  it("moves nothing from a file it cannot parse", async () => {
+    const repo = files({ "roadmap/phase-1.md": `# Phase 1\n\n- ✅ 1.1 Done\n${">".repeat(20000)}\n` });
+    expect((await planArchive(repo.source, parseSchema(SCHEMA))).moves).toEqual([]);
+  });
+});

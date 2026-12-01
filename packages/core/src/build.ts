@@ -64,7 +64,9 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const tableFiles = new Map<string, string[]>();
   const tablesFound = new Set<string>();
   for (const p of paths) {
-    const content = await source.read(p);
+    // A NUL byte (a file saved as UTF-16, a character pasted from a PDF) is not text: Postgres refuses it, and
+    // one such file would stop the web index of the whole project (1.28).
+    const content = (await source.read(p)).replace(/\u0000/g, "");
     // One file that cannot be read (a line nested thousands of times, a value of an unexpected kind) is a
     // problem of that file, never the end of the index (1.26).
     let parsed: ParsedMarkdown;
@@ -136,7 +138,9 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       }
       if (heading && maxKb) {
         const doc = documents.find((d) => d.path === p)!;
-        const section = statusSection(doc.content, parsedFiles.get(p)!, heading);
+        const parsedDoc = parsedFiles.get(p);
+        if (!parsedDoc) continue; // not parsed: already a `file-not-read` problem
+        const section = statusSection(doc.content, parsedDoc, heading);
         if (section && section.bytes > maxKb * 1024) {
           diagnostics.push(diagnostic({ level: "warning", code: "status-section-long", params: { heading: heading[0]!, kb: (section.bytes / 1024).toFixed(1), max: maxKb }, path: p, line: section.line }));
         }

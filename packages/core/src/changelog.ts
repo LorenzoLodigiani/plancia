@@ -101,7 +101,12 @@ export function closings(schema: Schema, history: ItemHistory): Map<string, Clos
         continue;
       }
       const created = !doneIn.has(f.path);
-      const parsed = parseMarkdown(f.content);
+      let parsed: ReturnType<typeof parseMarkdown>;
+      try {
+        parsed = parseMarkdown(f.content);
+      } catch {
+        continue; // an old version that cannot be parsed tells nothing about what closed
+      }
       const done = new Set<string>();
       for (const t of mine) {
         for (const o of readItems(t.name, t.cfg, f.path, parsed)) {

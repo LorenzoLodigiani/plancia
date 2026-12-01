@@ -61,6 +61,7 @@
 - ✅ 1.25 The stop hook asks for no log when the schema declares none
 - ✅ 1.26 One file never stops the index: a status named like a property of objects, front matter values that are not text, very long lines become diagnostics
 - ✅ 1.27 `today` counts days on the local clock, like the session start; a superseded decision is no longer to decide
+- ✅ 1.28 Writes that never lose a line, from the review run again: the archive read from disk even when the schema excludes its folder, `close` writing the archive first and on CRLF files, items indented under a plain bullet, files that cannot be parsed in `init`, `archive` and `close`, NUL bytes, a sharper check of slow patterns
 
 ## Phase 2 · Open source release
 

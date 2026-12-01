@@ -72,3 +72,11 @@ describe("proposeSchema rules", () => {
     expect(p.found).toEqual([{ type: "kb", format: "file-per-record", source: ["kb/**/*.md"], count: 4 }]);
   });
 });
+
+describe("init on a file it cannot parse (1.28)", () => {
+  it("proposes from the other files instead of stopping", async () => {
+    const src = memorySource({ "todo.md": "# To do\n\n- [ ] T1 One\n- [x] T2 Two\n- [ ] T3 Three\n", "notes.md": `${">".repeat(20000)}\n` });
+    const p = await proposeSchema(src, "P");
+    expect(p.yaml).toContain("todo.md");
+  });
+});

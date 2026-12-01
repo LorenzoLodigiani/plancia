@@ -203,14 +203,31 @@ export function parseSchema(text: string): Schema {
 }
 
 /**
- * A group repeated without bound (`+`, `*`, `{n,}`) that itself holds an unbounded repetition, and does not
- * start with a fixed character: `(a+)+`, `(.*)*`, `(\w+\s?)+`. Those can backtrack exponentially on a line
- * that almost matches, and the server indexes the patterns of every linked repo. `(?:\.\d+)+` starts with
- * a fixed `.`, so each round of the group is pinned, and it is allowed. Returns the group, or null.
+ * A group repeated many times (`+`, `*`, `{n,}`, `{n,m}` with m over 5) that itself holds a repetition, where
+ * nothing pins each round: `(a+)+`, `(.*)*`, `(\w+\s?)+`, `(a\w*)+`. Those can backtrack exponentially on a line
+ * that almost matches, and the server indexes the patterns of every linked repo. A round is pinned by a fixed
+ * character that none of the group's repeated parts can match: `(?:\.\d+)+` (a dot, never a digit) and
+ * `(?:\s+#\w+)*` (a `#`, never a space or a word character) are allowed. Returns the group, or null.
+ * Alternations that overlap (`(a|aa)+`) are not caught: the schema guide says so.
  */
 export function nestedRepetition(re: string): string | null {
-  const open: { at: number; inner: boolean }[] = [];
-  const unbounded = (i: number) => re[i] === "+" || re[i] === "*" || (re[i] === "{" && /^\{\d*,\}/.test(re.slice(i)));
+  for (const g of groups(re)) {
+    if (!repeated(re, g.end + 1)) continue;
+    const body = re.slice(g.start + 1, g.end).replace(/^\?(?::|<[^>]+>|=|!|<=|<!)/, "");
+    const atoms = atomsOf(body);
+    const loops = atoms.filter((a) => a.repeated);
+    if (!loops.length) continue;
+    // Pins only count where the body has no alternation of its own: `(a|b+)+` has no fixed character.
+    const pins = depthZeroBar(body) ? [] : atoms.filter((a) => !a.repeated && !a.optional && a.literal !== null).map((a) => a.literal!);
+    if (!pins.some((c) => loops.every((l) => !l.matches(c)))) return re.slice(g.start, g.end + 2 + quantifierLength(re, g.end + 1) - 1);
+  }
+  return null;
+}
+
+/** Every group of a pattern, with its brackets, outside character classes and escapes. */
+function groups(re: string): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = [];
+  const open: number[] = [];
   let inClass = false;
   for (let i = 0; i < re.length; i++) {
     const ch = re[i]!;
@@ -220,27 +237,127 @@ export function nestedRepetition(re: string): string | null {
     }
     if (inClass) {
       if (ch === "]") inClass = false;
+    } else if (ch === "[") inClass = true;
+    else if (ch === "(") open.push(i);
+    else if (ch === ")" && open.length) out.push({ start: open.pop()!, end: i });
+  }
+  return out;
+}
+
+function quantifierLength(re: string, i: number): number {
+  const m = /^(?:[*+?]|\{\d*(?:,\d*)?\})\??/.exec(re.slice(i));
+  return m ? m[0].length : 0;
+}
+
+/** Whether what follows position `i` repeats many times. */
+function repeated(re: string, i: number): boolean {
+  const q = /^(?:([*+])|\{(\d+)(?:(,)(\d*))?\})/.exec(re.slice(i));
+  if (!q) return false;
+  if (q[1]) return true;
+  if (!q[3]) return Number(q[2]) > 5;
+  return q[4] === "" || Number(q[4]) > 5;
+}
+
+function depthZeroBar(body: string): boolean {
+  let depth = 0;
+  let inClass = false;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]!;
+    if (ch === "\\") {
+      i++;
       continue;
     }
-    if (ch === "[") inClass = true;
-    else if (ch === "(") open.push({ at: i, inner: false });
-    else if (ch === ")") {
-      const g = open.pop();
-      if (!g) continue;
-      if (unbounded(i + 1) && g.inner) {
-        const body = re.slice(g.at + 1, i).replace(/^\?(?::|<[^>]+>|=|!|<=|<!)/, "");
-        // Pinned when it starts with a fixed character: an escaped symbol or a plain one, not a class or a dot.
-        // The fixed character must not be repeated itself: `(a+)+` is not pinned.
-        const pinned = /^(?:\\[^dDwWsSbBpPu0-9]|[^\\[.(|)?*+{^$])(?![?*+{])/u.test(body);
-        if (!pinned) return re.slice(g.at, i + 2);
-      }
-      if (g.inner || unbounded(i + 1)) {
-        const parent = open[open.length - 1];
-        if (parent) parent.inner = true;
-      }
-    } else if (unbounded(i) && open.length) open[open.length - 1]!.inner = true;
+    if (inClass) {
+      if (ch === "]") inClass = false;
+    } else if (ch === "[") inClass = true;
+    else if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "|" && depth === 0) return true;
   }
-  return null;
+  return false;
+}
+
+interface Atom {
+  repeated: boolean;
+  optional: boolean;
+  /** The one character it matches, when it is a fixed character. */
+  literal: string | null;
+  matches: (c: string) => boolean;
+}
+
+/** The atoms of a body at its top level; a nested group is one atom that may match anything. */
+function atomsOf(body: string): Atom[] {
+  const out: Atom[] = [];
+  for (let i = 0; i < body.length; ) {
+    const ch = body[i]!;
+    let end = i + 1;
+    let literal: string | null = null;
+    let matches: (c: string) => boolean = () => true;
+    if (ch === "\\") {
+      const e = body[i + 1] ?? "";
+      end = i + 2;
+      const classes: Record<string, RegExp> = { d: /\d/, w: /\w/, s: /\s/ };
+      const lower = e.toLowerCase();
+      if (classes[lower]) {
+        const cls = classes[lower]!;
+        matches = e === lower ? (c) => cls.test(c) : (c) => !cls.test(c);
+      } else if (/[bB]/.test(e)) {
+        matches = () => false; // a word boundary matches no character
+      } else if (/[pPu0-9xck]/.test(e)) {
+        matches = () => true;
+      } else {
+        literal = e;
+        matches = (c) => c === e;
+      }
+    } else if (ch === "[") {
+      let j = i + 1;
+      if (body[j] === "^") j++;
+      if (body[j] === "]") j++;
+      while (j < body.length && body[j] !== "]") j += body[j] === "\\" ? 2 : 1;
+      end = j + 1;
+      const cls = body.slice(i, end);
+      try {
+        const r = new RegExp(cls, "u");
+        matches = (c) => r.test(c);
+      } catch {
+        matches = () => true;
+      }
+    } else if (ch === "(") {
+      let depth = 0;
+      let j = i;
+      for (; j < body.length; j++) {
+        if (body[j] === "\\") {
+          j++;
+          continue;
+        }
+        if (body[j] === "(") depth++;
+        else if (body[j] === ")" && --depth === 0) break;
+      }
+      end = j + 1;
+      // A group inside counts as repeated when it holds a repetition, even unquantified: `((a+)b)+`.
+      const inner = body.slice(i + 1, j);
+      if (/(?:^|[^\\])[*+]|\{\d*,/.test(inner)) {
+        const q = quantifierLength(body, end);
+        out.push({ repeated: true, optional: false, literal: null, matches: () => true });
+        i = end + q;
+        continue;
+      }
+    } else if (ch === ".") {
+      matches = (c) => c !== "\n";
+    } else if (ch === "^" || ch === "$" || ch === "|") {
+      i++;
+      continue;
+    } else {
+      literal = ch;
+      matches = (c) => c === ch;
+    }
+    const q = /^(?:([*+])|(\?)|\{(\d*)(,?)(\d*)\})\??/.exec(body.slice(end));
+    const repeatedAtom = !!q && (!!q[1] || (q[3] !== undefined && (q[4] === "," || Number(q[3]) > 1)));
+    const optional = !!q && (!!q[2] || q[1] === "*" || q[3] === "0");
+    out.push({ repeated: repeatedAtom, optional, literal, matches });
+    i = end + (q ? q[0].length : 0);
+  }
+  return out;
 }
 
 /** Compiles a regular expression of the schema: with the `u` flag when possible, so `.` takes a whole emoji. */

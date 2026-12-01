@@ -156,6 +156,7 @@ const en = {
   changelogTitle: "Changelog",
   undatedShort: "Earlier",
   emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"} and its row in the index.`,
+  openInside: (id: string, n: number) => `${id} is done but has ${n === 1 ? "an open sub-item" : `${n} open sub-items`}: ${n === 1 ? "it goes" : "they go"} to the archive with it. If ${n === 1 ? "it is" : "they are"} still work, move ${n === 1 ? "it" : "them"} out first.`,
   src: {
     usage: "plancia source [add <file>... [--title <text>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <name>] [--json]",
     noType: "No type of .plancia/schema.yaml holds the sources: turn on the type of one file per card (in the template it is commented out until the first card), or name it with --type <name>.",
@@ -383,6 +384,7 @@ const it: Text = {
   changelogTitle: "Changelog",
   undatedShort: "Prima",
   emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} e la sua riga nell'indice.`,
+  openInside: (id, n) => `${id} è fatto ma ha ${n === 1 ? "un sotto-elemento aperto" : `${n} sotto-elementi aperti`}: ${n === 1 ? "va" : "vanno"} nell'archivio con lui. Se ${n === 1 ? "è" : "sono"} ancora lavoro, ${n === 1 ? "spostalo" : "spostali"} prima.`,
   src: {
     usage: "plancia source [add <file>... [--title <testo>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <nome>] [--json]",
     noType: "Nessun tipo di .plancia/schema.yaml contiene le fonti: attiva il tipo con un file per scheda (nel template è commentato fino alla prima scheda), o indicalo con --type <nome>.",

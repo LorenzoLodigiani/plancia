@@ -116,7 +116,13 @@ export async function planClosings(source: Source, schema: Schema, closings: Clo
     if (cfg.format === "document") continue;
     const match = picomatch(cfg.source, { dot: true });
     for (const p of all.filter((f) => /\.md$/i.test(f) && match(f))) {
-      for (const item of readItems(type, cfg, p, parseMarkdown(await read(p)))) {
+      let items: ParsedItem[];
+      try {
+        items = readItems(type, cfg, p, parseMarkdown(await read(p)));
+      } catch {
+        continue; // a file that cannot be parsed has no item to close; `check` names it (file-not-read)
+      }
+      for (const item of items) {
         if (item.id) found.set(item.id, [...(found.get(item.id) ?? []), { type, cfg, item }]);
       }
     }
@@ -146,17 +152,24 @@ export async function planClosings(source: Source, schema: Schema, closings: Clo
     }
     const done = cfg.format === "lines" ? doneStatus(cfg, schema.status_words) : null;
     const text = await read(item.path);
-    const lines = text.split("\n");
+    // A file with CRLF endings keeps them; its lines are matched without the \r.
+    const eol = text.includes("\r\n") ? "\r\n" : "\n";
+    const lines = text.split(/\r?\n/);
     const at = item.line - 1;
     const m = done ? compile(cfg.pattern!, "d").exec(lines[at] ?? "") : null;
     const span = m?.indices?.groups?.["status"] ?? m?.indices?.groups?.["stato"];
-    if (!done || !span) {
+    const line = done && span ? lines[at]!.slice(0, span[0]) + done.token + lines[at]!.slice(span[1]) : null;
+    // The new line must still be an item of the type, and done: a status word the pattern refuses would
+    // make the item vanish from the index without a word.
+    const check = line === null ? null : compile(cfg.pattern!).exec(line);
+    const status = check?.groups?.["status"] ?? check?.groups?.["stato"];
+    if (line === null || !check || status === undefined || statusKind((cfg.statuses && Object.hasOwn(cfg.statuses, status) ? cfg.statuses[status] : undefined) ?? status, schema.status_words) !== "done") {
       left.push({ ...c, problem: "by-hand", where: `${item.path}:${item.line}` });
       continue;
     }
     if (!originals.has(item.path)) originals.set(item.path, text);
-    lines[at] = lines[at]!.slice(0, span[0]) + done.token + lines[at]!.slice(span[1]);
-    texts.set(item.path, lines.join("\n"));
+    lines[at] = line;
+    texts.set(item.path, lines.join(eol));
     applied.push(base);
   }
 
@@ -178,7 +191,12 @@ export async function planClosings(source: Source, schema: Schema, closings: Clo
     else if (rest.length !== text.split("\n").length) after.set(p, { before: text, after: rest.join("\n") });
   }
 
-  const edits: FileEdit[] = [...after].filter(([, e]) => e.after !== e.before).map(([p, e]) => ({ path: p, ...e }));
+  // The archives first: if a write fails halfway, a line is in two files, never in none (as in planArchive).
+  const archives = new Set(Object.values(schema.types).map((t) => t.archive).filter(Boolean));
+  const edits: FileEdit[] = [...after]
+    .filter(([, e]) => e.after !== e.before)
+    .map(([p, e]) => ({ path: p, ...e }))
+    .sort((a, b) => Number(archives.has(b.path)) - Number(archives.has(a.path)));
   return { applied, left, moves: archive.moves, emptied: archive.emptied, edits, removed };
 }
 

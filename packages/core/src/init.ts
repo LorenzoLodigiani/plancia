@@ -173,9 +173,16 @@ const singular = (s: string) =>
  */
 export async function proposeSchema(source: Source, project: string, { exclude = [] as string[] } = {}): Promise<Proposal> {
   const excluded = picomatch([...INIT_EXCLUDE, ...exclude], { dot: true });
-  const all = (await source.list()).filter((p) => MD.test(p) && !excluded(p));
+  const listed = (await source.list()).filter((p) => MD.test(p) && !excluded(p));
   const parsed = new Map<string, ParsedMarkdown>();
-  for (const p of all) parsed.set(p, parseMarkdown(await source.read(p)));
+  for (const p of listed) {
+    try {
+      parsed.set(p, parseMarkdown(await source.read(p)));
+    } catch {
+      // A file that cannot be parsed proposes nothing; `check` will name it (file-not-read).
+    }
+  }
+  const all = listed.filter((p) => parsed.has(p));
 
   const types: Record<string, Record<string, unknown>> = {};
   const found: Found[] = [];

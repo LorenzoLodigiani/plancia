@@ -295,7 +295,8 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (overdue.length) lines.push(h.overdue(listShort(overdue, 4, h.more)));
   const parallel = parallelWorktree(root);
   if (parallel) lines.push(h.parallel(branch || path.basename(root)));
-  const outside = index.diagnostics.filter((d) => d.code === "done-outside-archive").length;
+  // Items, not files: the diagnostic is one per file and carries how many items it has.
+  const outside = index.diagnostics.filter((d) => d.code === "done-outside-archive").reduce((n, d) => n + Number(d.params?.count ?? 1), 0);
   if (outside && !parallel) lines.push(h.outsideArchive(outside));
   const waiting = parallel ? [] : closingsOf(root);
   if (waiting.length) lines.push(h.closingsWait(waiting.length, listShort(waiting.map((c) => c.id), 6, h.more)));
@@ -615,8 +616,9 @@ async function main(): Promise<number> {
       return 0;
     }
     case "close": {
-      const id = args.find((a) => !a.startsWith("--"));
+      // The note first: `close --note "text" 1.5` must not take the text for the ID.
       const note = option("--note") ?? null;
+      const id = args.find((a) => !a.startsWith("--"));
       if (!id) return usage(t.close.usage);
       const found = index.items.filter((o) => o.id === id && !o.key.includes("@"));
       const open = found.filter((o) => !isClosed(o));

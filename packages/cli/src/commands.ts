@@ -487,6 +487,7 @@ export function archiveText(plan: ArchivePlan, schema: Schema, written: boolean,
   const out = [written ? t.archived(count(t, plan.moves.length, "item")) : t.toArchive(count(t, plan.moves.length, "item"))];
   for (const m of plan.moves) out.push(`  ${(m.id ?? "·").padEnd(6)} ${cut(plain(m.title), 60)}  ${m.from}:${m.line} → ${m.to}`);
   for (const e of plan.emptied) out.push(t.emptied(e.path, schema.types[e.type]?.status_section?.[0]));
+  for (const o of plan.openInside ?? []) out.push(t.openInside(o.id ?? plain(o.title), o.open));
   if (!written) out.push(t.writeHint);
   return out.join("\n");
 }

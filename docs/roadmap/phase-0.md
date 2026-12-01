@@ -5,6 +5,7 @@
 ## Steps
 
 - 🟡 0.28 Users for everyone who works on a linked project — owner: Lorenzo
+- ⬜ 0.35 Every failed push on screen, redirects that work on any host, the page of a document that could not be parsed, a 400 for a malformed index
 
 ## Status
 

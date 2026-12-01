@@ -123,7 +123,7 @@ export function pushFolder(command: string, cwd: string, home?: string): string 
   const options = command.slice(m.index, m.index + m[0].length);
   const c = /-C\s+("[^"]+"|'[^']+'|\S+)/.exec(options);
   if (c) return join(unquote(c[1]!));
-  const cds = [...masked.slice(0, m.index + 1).matchAll(/(?:^|[;&|(]\s*)cd\s+("[^"]+"|'[^']+'|\S+)/g)];
+  const cds = [...masked.slice(0, m.index + 1).matchAll(/(?:^|[;&|(]\s*)cd\s+("[^"]+"|'[^']+'|[^\s;&|()]+)/g)];
   const last = cds[cds.length - 1];
   if (!last) return cwd;
   const at = last.index! + last[0].length - last[1]!.length;

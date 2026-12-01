@@ -35,6 +35,8 @@ export interface FileEdit {
 
 export interface ArchivePlan {
   moves: ArchiveMove[];
+  /** Done items that take open sub-items with them to the archive: said, so nothing open leaves unseen. */
+  openInside?: { id: string | null; title: string; open: number }[];
   /** Files that had done items moved and have nothing open left: their Status section needs rewriting. */
   emptied: { type: string; path: string }[];
   edits: FileEdit[];
@@ -97,24 +99,33 @@ export function moveLinks(line: string, from: string, to: string): string {
 }
 
 function moveIn(text: string, from: string, to: string): string {
-  // `[t](path)`, `[t](<path with spaces>)`, and either with a title: `[t](path "title")`.
-  return text.replace(/(\[[^\]]*\]\(\s*)(<[^<>\n]*>|(?:[^()\s<>]|\([^()\s]*\))+)((?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\))/g, (all, open: string, raw: string, close: string) => {
-    const angled = raw.startsWith("<");
-    const target = angled ? raw.slice(1, -1) : raw;
-    const [file = "", ...anchor] = target.split("#");
-    if (!file || /^[a-z][a-z0-9+.-]*:/i.test(file) || file.startsWith("/")) return all;
-    let plain = file;
-    try {
-      plain = decodeURI(file);
-    } catch {
-      // a lone `%`: kept as written
-    }
-    let moved = path.relative(to, path.normalize(path.join(from, plain))) || ".";
-    if (file.endsWith("/") && !moved.endsWith("/")) moved += "/";
-    // Written with `%20`, it stays encoded; written plainly, it stays plain.
-    const out = [plain !== file ? encodeURI(moved) : moved, ...anchor].join("#");
-    return open + (angled ? `<${out}>` : out) + close;
+  // A reference definition, `[r]: ./b.md "title"`, is a link too.
+  const def = /^(\s{0,3}\[[^\]]+\]:\s*)(<[^<>\n]*>|\S+)(.*)$/.exec(text);
+  if (def) return def[1] + moveTarget(def[2]!, from, to) + def[3];
+  // `[t](path)`, `[t](<path with spaces>)`, either with a title, and a label holding an image: `[![i](i.png)](b.md)`.
+  return text.replace(/(\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*)(<[^<>\n]*>|(?:[^()\s<>]|\([^()\s]*\))+)((?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\))/g, (_all, open: string, label: string, raw: string, close: string) => {
+    const inner = label.includes("](") ? moveIn(label, from, to) : label;
+    return open.replace(label, inner) + moveTarget(raw, from, to) + close;
   });
+}
+
+/** One link target, rewritten for the new folder: kept as written when it is an address or an anchor. */
+function moveTarget(raw: string, from: string, to: string): string {
+  const angled = raw.startsWith("<");
+  const target = angled ? raw.slice(1, -1) : raw;
+  const [file = "", ...anchor] = target.split("#");
+  if (!file || /^[a-z][a-z0-9+.-]*:/i.test(file) || file.startsWith("/")) return raw;
+  let plain = file;
+  try {
+    plain = decodeURI(file);
+  } catch {
+    // a lone `%`: kept as written
+  }
+  let moved = path.relative(to, path.normalize(path.join(from, plain))) || ".";
+  if (file.endsWith("/") && !moved.endsWith("/")) moved += "/";
+  // Written with `%20`, it stays encoded; written plainly, it stays plain.
+  const out = [plain !== file ? encodeURI(moved) : moved, ...anchor].join("#");
+  return angled ? `<${out}>` : out;
 }
 
 /** Computes the moves of every type with an archive, as file edits. Reads through the source, writes nothing. */
@@ -128,6 +139,16 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
     if (!texts.has(p)) {
       let t: string | null = null;
       if (all.includes(p)) t = await source.read(p);
+      else {
+        // Not in the list is not "does not exist": the schema can exclude the archive's folder, and on macOS
+        // or Windows the case or the accents of the path can differ from the disk. A file there is read, never
+        // overwritten as if it were new (1.28).
+        try {
+          t = await source.read(p);
+        } catch {
+          t = null;
+        }
+      }
       originals.set(p, t);
       if (t !== null && t.includes("\r\n")) eols.set(p, "\r\n");
       texts.set(p, t === null ? null : t.replace(/\r\n/g, "\n"));
@@ -138,6 +159,7 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
   const moves: ArchiveMove[] = [];
   const emptied: ArchivePlan["emptied"] = [];
   const receivers = new Set<string>();
+  const openInside: NonNullable<ArchivePlan["openInside"]> = [];
   for (const [type, cfg] of Object.entries(schema.types)) {
     if (cfg.format !== "lines" || !cfg.archive || (options.types && !options.types.includes(type))) continue;
     const archive = cfg.archive;
@@ -147,7 +169,12 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
     const titles = new Map<string, number>();
     for (const [n, file] of files.entries()) {
       const text = (await read(file))!;
-      const parsed = parseMarkdown(text);
+      let parsed: ParsedMarkdown;
+      try {
+        parsed = parseMarkdown(text);
+      } catch {
+        continue; // a file that cannot be parsed moves nothing; `check` names it (file-not-read)
+      }
       const section = bareTitle(parsed.title ?? path.basename(file, ".md"));
       if (!titles.has(titleKey(section))) titles.set(titleKey(section), n);
       const items = readItems(type, cfg, file, parsed);
@@ -164,7 +191,12 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
         }
         // Empty lines inside the block stay (a code block keeps its own); those at its end do not.
         while (block.length > 1 && !block[block.length - 1]!.trim()) block.pop();
-        blocks.push(block);
+        // An item indented under a bullet that is not an item would become code at the top of the archive:
+        // the block loses the indentation of its first line, its own lines keep theirs relative to it (1.28).
+        const cut = /^[ \t]*/.exec(block[0]!)![0];
+        blocks.push(block.map((l) => (l.startsWith(cut) ? l.slice(cut.length) : l.trimStart())));
+        const open = items.filter((x) => x !== o && x.line > o.line && x.line <= o.endLine && x.status !== null && statusKind(x.status, schema.status_words) !== "done");
+        if (open.length) openInside.push({ id: o.id, title: o.title, open: open.length });
         moves.push({ type, id: o.id, title: o.title, from: file, line: o.line, to: archive, section });
       }
       const after = withoutLines(lines, gone);
@@ -191,7 +223,7 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
     if (after !== null && after !== before) edits.push({ path: p, before, after });
   }
   edits.sort((a, b) => Number(receivers.has(b.path)) - Number(receivers.has(a.path)));
-  return { moves, emptied, edits };
+  return { moves, emptied, edits, ...(openInside.length ? { openInside } : {}) };
 }
 
 /** The lines of a file without the ones that left, and without the empty lines their leaving doubled. */

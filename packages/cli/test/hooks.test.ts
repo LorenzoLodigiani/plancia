@@ -89,6 +89,7 @@ describe("pushFolder", () => {
     expect(pushFolder("git -C ../other push", "/r")).toBe("/r/../other");
     expect(pushFolder('cd "/a b" && git push', "/r")).toBe("/a b");
     expect(pushFolder("cd ~/p && git push", "/r", "/home/x")).toBe("/home/x/p");
+    expect(pushFolder("cd sub; git push", "/r")).toBe("/r/sub");
   });
 
   it("ignores what is not a push, and the explicit skip", () => {

@@ -179,6 +179,11 @@ describe("patterns that can hang the indexer", () => {
     expect(nestedRepetition("(?<id>\\d+(?:\\.\\d+)+)")).toBeNull();
     expect(nestedRepetition("[(a+)]+")).toBeNull();
     expect(nestedRepetition("(?: · due: (?<due>[^·]+?))?")).toBeNull();
+    // A fixed character that the repeated parts cannot match pins each round; one they can match does not.
+    expect(nestedRepetition("(a\\w*)+")).toBe("(a\\w*)+");
+    expect(nestedRepetition("(a+){1,60}")).toBe("(a+){1,60}");
+    expect(nestedRepetition("(?:\\s+#\\w+)*")).toBeNull();
+    expect(nestedRepetition("(?:\\s*\\[[^\\]]+\\])*")).toBeNull();
     const yaml = `project: P\ntypes:\n  t:\n    source: t.md\n    format: lines\n    pattern: '^- (?<status>x) (?<title>(a+)+)$'\n`;
     expect(() => parseSchema(yaml)).toThrow(/repeats a repetition/);
   });
