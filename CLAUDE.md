@@ -41,7 +41,7 @@ npm test                      # every package (the database runs on PGlite, no D
 npm run typecheck
 npm run plancia -- today      # this repo as Plancia reads it; also show <ID>, radius <ID>, find, check, map
 npm run inspect -- <folder> [--schema <file>] [--json <file>]   # the indexer on any folder, read-only
-npm run build:cli             # packages/cli/dist/plancia.mjs and plugin/bin/plancia.mjs: after every change to core or to the CLI, commit the plugin's copy
+npm run build:cli             # packages/cli/dist/plancia.mjs, plugin/bin/plancia.mjs and plugin/THIRD-PARTY-NOTICES.md: after every change to core or to the CLI, commit the plugin's copies
 npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token (for POST /api/index; `plancia publish` is 1.13), revoke-token, list, usage
 ```
 

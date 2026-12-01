@@ -83,7 +83,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 ## The CLI
 
-`packages/cli` is the `plancia` command: the same index, built on the working folder (uncommitted changes included), with no network. `npm run plancia -- <command>` here; `npm run build:cli` bundles it into one file, `dist/plancia.mjs`, which the plugin ships and its hooks call.
+`packages/cli` is the `plancia` command: the same index, built on the working folder (uncommitted changes included), with no network. `npm run plancia -- <command>` here; `npm run build:cli` bundles it into one file, `dist/plancia.mjs`, which the plugin ships and its hooks call, and writes `THIRD-PARTY-NOTICES.md` from the build's metafile (the licences of the packages inside, `scripts/notices.mjs`). CI runs the bundle on Node 20 and 22, the oldest it declares.
 
 | Command | Answers |
 |---|---|

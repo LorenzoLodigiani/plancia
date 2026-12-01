@@ -24,7 +24,7 @@ jobs:
       - run: npm test
       - run: npm run build:cli
       # The plugin ships the same bundle: it must be the one the source builds.
-      - run: git diff --exit-code -- plugin/bin
+      - run: git diff --exit-code -- plugin/bin plugin/THIRD-PARTY-NOTICES.md
       - run: npx next build
         working-directory: apps/web
         env:
@@ -32,3 +32,25 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_example
       # Plancia reads its own repo: a broken link or a duplicated ID in the documents fails here.
       - run: npm run plancia -- check
+  # The bundle the plugin and npm ship says Node 20 or later: it runs there, on the demo and as a hook.
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        node: [20, 22]
+    env:
+      PLANCIA_LANG: en
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node plugin/bin/plancia.mjs --version
+      # The demo keeps three problems on purpose: the run must reach them, not crash.
+      - run: node plugin/bin/plancia.mjs check --root examples/demo > check.txt || true; grep -q "^3 problems, 7 notes" check.txt
+      - run: node plugin/bin/plancia.mjs today --root examples/demo
+      - run: node plugin/bin/plancia.mjs show T1 --root examples/demo
+      - run: echo '{"session_id":"ci","cwd":"'"$PWD"'"}' | node plugin/bin/plancia.mjs hook session-start

@@ -1,3 +1,4 @@
+# plancia-template: this repo is still the template. /setup fills the {{…}} placeholders and removes this line last.
 # How Plancia reads this repo: what is indexed, what each kind of item looks like, and the conventions of the
 # method (where done items go, which section says where a phase stands, where the log is).
 # Nothing here is written by Plancia. The reference is the README of the Plancia repository.

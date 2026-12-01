@@ -42,3 +42,7 @@ They run on their own and say nothing when there is nothing to say.
 ## The rules it follows
 
 The repo is the truth: the plugin and the index only read it, and the agent writes. Nothing outside the repo's own files is written, apart from a cache of the index and the hooks' memory in `.git/plancia/`.
+
+## Licence
+
+Apache 2.0, like Plancia. `bin/plancia.mjs` bundles third-party packages under the MIT and ISC licences: their notices are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

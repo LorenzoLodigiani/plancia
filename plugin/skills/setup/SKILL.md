@@ -15,13 +15,13 @@ disable-model-invocation: true
 
 **The `plancia` command.** `node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" <command>`, from the root of the repo; written `plancia` below. If the path still contains the text `CLAUDE_PLUGIN_ROOT` (a placeholder that was not replaced), use the most recent installed copy instead: `ls -t ~/.claude/plugins/cache/*/plancia/*/bin/plancia.mjs | head -1`.
 
-First see which case this is: `grep -rln "{{" --include=*.md --include=*.yaml .` finds placeholders → **a new repo from the template**. No placeholders and files of its own → **an existing repo**.
+First see which case this is: `grep -q "^# plancia-template" .plancia/schema.yaml` succeeds → **a new repo from the template**, whose first line of the schema says so. Otherwise → **an existing repo**, whatever `{{…}}` its files hold (Helm, Jinja, Vue and others use them too).
 
 ## A new repo from the template
 
 The template becomes a project. It is done once; at the end no `{{…}}` is left.
 
-1. **What is there already.** The list of placeholders (the grep above). If the user has material on the project (notes, a context document, an earlier repo), read it before asking: ask only what is missing.
+1. **What is there already.** The list of placeholders: `grep -rn "{{" --include="*.md" --include="*.yaml" .` (quoted, as zsh needs). If the user has material on the project (notes, a context document, an earlier repo), read it before asking: ask only what is missing.
 
 2. **Interview**, in one message with numbered questions, then at most a second round:
    1. The name of the project and, in two lines, what it does, for whom, how it earns or what it is for.
@@ -41,7 +41,7 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    - `.plancia/schema.yaml`: the project's name; new ID prefixes in the patterns and in `citable_ids` if any were added.
    - Replace `{{DATE}}` with today's date.
 
-4. **Check**: the grep finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote.
+4. **Check**: the grep of placeholders finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote. Then remove the `# plancia-template` line from `.plancia/schema.yaml`: the repo is no longer the template.
 
 5. **First log entry** with the `log` skill. Propose the commit ("Set up the project from the Plancia template"), not without a yes.
 

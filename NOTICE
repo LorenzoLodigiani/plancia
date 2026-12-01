@@ -5,3 +5,7 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The name Plancia and its logo are not covered by the licence (see its section 6):
 a fork or a product built on this code uses a name and a logo of its own.
+
+The plancia command (packages/cli, bundled as plugin/bin/plancia.mjs) includes
+third-party packages under the MIT and ISC licences: their notices are in
+plugin/THIRD-PARTY-NOTICES.md and, in the npm package, dist/THIRD-PARTY-NOTICES.md.

@@ -28,6 +28,7 @@
   },
   "files": [
     "dist/plancia.mjs",
+    "dist/THIRD-PARTY-NOTICES.md",
     "README.md",
     "LICENSE"
   ],
@@ -36,7 +37,7 @@
   },
   "scripts": {
     "plancia": "tsx src/main.ts",
-    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/plancia.mjs --minify --legal-comments=none --banner:js=\"#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" && mkdir -p ../../plugin/bin && cp dist/plancia.mjs ../../plugin/bin/plancia.mjs",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/plancia.mjs --minify --legal-comments=none --metafile=dist/meta.json --banner:js=\"#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" && mkdir -p ../../plugin/bin && cp dist/plancia.mjs ../../plugin/bin/plancia.mjs && node scripts/notices.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "prepack": "npm run build && cp ../../LICENSE LICENSE",

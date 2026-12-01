@@ -57,4 +57,4 @@ With Claude Code, the [plugin](https://github.com/LorenzoLodigiani/plancia/tree/
 
 `npm run build:cli` bundles `src/` and `@plancia/core` into one file, `dist/plancia.mjs`, with no dependencies: the copy published on npm and shipped by the plugin (`plugin/bin/`). `npm pack` builds it first.
 
-Apache 2.0.
+Apache 2.0. The bundle includes third-party packages under the MIT and ISC licences: their notices are in `dist/THIRD-PARTY-NOTICES.md`, published with the package, and generated at every build.

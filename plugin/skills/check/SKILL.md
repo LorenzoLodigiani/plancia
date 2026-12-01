@@ -19,7 +19,7 @@ allowed-tools:
    - `plancia check --all`: problems (they stop a push) and notes (they do not), with file and line;
    - `plancia find`: the count of items by type. A number that does not add up (0 decisions taken, 20 people in a team of three) means the schema and the files no longer agree;
    - `plancia archive`: done items still outside the archive their type declares;
-   - `/check placeholders`: `grep -rn "{{" --include=*.md .`, the template's placeholders still to fill.
+   - `/check placeholders`, only in a repo still to set up from the template (`grep -q "^# plancia-template" .plancia/schema.yaml`): `grep -rn "{{" --include="*.md" --include="*.yaml" .`, the placeholders still to fill.
 2. Report problems and notes grouped by file, one line each, then the counts by type.
 3. Propose the fixes; fix without asking only what the current session caused. Placeholders are filled with `/setup`, not by hand one at a time; done items are moved with `plancia archive --write`.
 

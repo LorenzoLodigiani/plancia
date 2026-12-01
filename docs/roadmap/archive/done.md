@@ -85,6 +85,7 @@
 - ✅ 2.29 The site, `setup.md` and the docs say self-hosted wherever they speak of the web app and the GitHub App: the team's own Vercel and Supabase, the App created from its own instance (D32)
 - ✅ 2.30 The guide says where Plancia runs (`guide/where-it-runs.md`): what each part needs, Claude Code on every surface and in the cloud, Codex and Cursor, Obsidian, parallel worktrees; the cloud behaviour of the plugin's hooks is marked as not tried
 - ✅ 2.31 The web app on hosts other than Vercel (D41): `apps/web/Dockerfile` and "Other hosts" in `guide/self-hosting.md`, which says what is tried and what is not; the image tried in a local container against a local Supabase: sign-in, the pages, `POST /api/index` and the webhook's work after its answer
+- ✅ 2.32 The plugin as it ships: the skills' commands work in zsh, the template is recognized by a marker of its own, the bundle carries the licences of what it contains, one minimum Node version declared and tried
 
 ## Phase 4 · Dashboard and integrations
 
