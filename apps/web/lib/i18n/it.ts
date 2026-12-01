@@ -374,6 +374,7 @@ export const it: Dict = {
       "status-section-long": "Una sezione Stato più grande di quanto lo schema permette: si riscrive, non si allunga.",
       "ids-outside-types": "Una tabella che nessun tipo legge tiene una lista sua con gli stessi ID di un tipo (problemi noti D1, D2… accanto alle decisioni D1, D2…): i suoi ID non portano da nessuna parte o portano all'elemento sbagliato.",
       "invalid-yaml": "Intestazione YAML che non si riesce a leggere.",
+      "file-not-read": "Un file che l'indicizzatore non è riuscito a leggere: si vede come documento senza elementi.",
       "registry-merged": "Righe in file diversi che descrivono la stessa voce di un registro: si vedono come una scheda sola.",
       "unresolved-citation": "Un ID citato nel testo che non corrisponde a nessun oggetto: chiuso e tolto, scritto male, o di un tipo che lo schema non dichiara.",
     },

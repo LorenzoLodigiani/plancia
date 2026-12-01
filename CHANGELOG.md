@@ -32,6 +32,7 @@
 - **2.31** The web app on hosts other than Vercel (D41): `apps/web/Dockerfile` and "Other hosts" in `guide/self-hosting.md`, which says what is tried and what is not; the image tried in a local container against a local Supabase: sign-in, the pages, `POST /api/index` and the webhook's work after its answer
 - **2.32** The plugin as it ships: the skills' commands work in zsh, the template is recognized by a marker of its own, the bundle carries the licences of what it contains, one minimum Node version declared and tried
 - **2.33** The documents promise only what exists: `plancia publish` is coming (1.13), the hooks of Codex and Cursor are not tried inside those agents yet, `init` in the manual install, a command to get the template, the version, outdated phrases, one prefix for sources, the changelog in English, the demo outside this repo's history, `CLAUDE.md` without what only the maintainer needs
+- **2.34** The public message: what the benchmark measures (the layout with IDs, not the command), who Plancia is for and who not, read-only from the web today, what is left if Plancia stops, real screens, the hosting plans checked against their terms
 - **D30** The public repo is this one, LorenzoLodigiani/plancia, made public once it is put in order (2.7); no new repo elsewhere. The site already links to it
 - **D31** What is public is the code, the roadmap, the decisions and the architecture. The daily log, operations (our instance), the first context and the review live in private/, a git repo of their own that this one ignores; the history of this repo is rewritten without them and without the names of real projects and people (2.7)
 - **D32** Plancia is self-hosted only: no instance run by us. The web app and its GitHub App run on the team's own Vercel and Supabase; the site, setup.md and the docs say so. The agent side (plancia, the plugin) needs no instance at all
@@ -139,7 +140,8 @@
 - **1.2** What a status means is decided by the indexer: `status_words` in the schema, `kind` on every item (D16)
 - **1.3** IDs cited that match no item, as a diagnostic and in `plancia check`
 - **1.4** Conformance test between core and the plugin's Python reader, on the demo and on real repos (removed with 1.6: there is one reader)
+- **1.26** One file never stops the index: a status named like a property of objects, front matter values that are not text, very long lines become diagnostics
+- **1.27** `today` counts days on the local clock, like the session start; a superseded decision is no longer to decide
 - **2.1** English: core, Action, database, web app, admin script (D12)
 - **2.2** CI: types, tests, web build, and the Action bundle in step with its source
 - **2.3** Version of the index format, checked by the API
-- **2.34** The public message: what the benchmark measures (the layout with IDs, not the command), who Plancia is for and who not, read-only from the web today, what is left if Plancia stops, real screens, the hosting plans checked against their terms

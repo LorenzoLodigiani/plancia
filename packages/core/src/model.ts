@@ -96,6 +96,7 @@ export type DiagnosticCode =
   | "empty-source"
   | "source-not-indexed"
   | "invalid-yaml"
+  | "file-not-read"
   | "item-without-id"
   | "registry-merged"
   | "unresolved-citation"

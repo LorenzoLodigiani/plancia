@@ -35,3 +35,12 @@ describe("statusKind", () => {
     expect(statusKind("signedup", words)).toBe("todo");
   });
 });
+
+describe("parseDueDate", () => {
+  it("refuses a day that does not exist instead of rolling it over", async () => {
+    const { parseDueDate } = await import("../src/conventions.ts");
+    expect(parseDueDate("2026-02-30")).toBeNull();
+    expect(parseDueDate("31/04/2026")).toBeNull();
+    expect(parseDueDate("2028-02-29")?.toISOString().slice(0, 10)).toBe("2028-02-29");
+  });
+});

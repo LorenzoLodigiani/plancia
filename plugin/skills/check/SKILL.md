@@ -34,6 +34,7 @@ allowed-tools:
 | `table-not-found` | The schema expects a table under a heading that is gone |
 | `empty-source`, `source-not-indexed` | A type's `source` matches no file, or a file outside `index`: fix the glob in the schema |
 | `invalid-yaml` | The front matter of a file does not parse: fix its YAML |
+| `file-not-read` | A file the indexer could not read: it counts as a document without items. Open it at the line the message names and fix what breaks it |
 | `done-outside-archive` | A done item is still in its working file: `plancia archive --write` |
 | `status-section-long` | The Status section grew: rewrite it in a few lines, the story goes in the log |
 | `superseded-id` | A decision repeated with the same ID: the newest row holds, the older ones are history (a note, not a problem) |

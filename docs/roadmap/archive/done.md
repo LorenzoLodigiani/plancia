@@ -59,6 +59,8 @@
 - ✅ 1.23 The post-edit hook moves done items only for the types whose schema asks (`auto_archive`, D43); otherwise it reports them and `done-outside-archive` is a note
 - ✅ 1.24 `plancia archive` never loses content: two items with the same ID, a failed write, a code block at the end of an item, a section of the archive edited by hand, a path like `./done.md`, CRLF files
 - ✅ 1.25 The stop hook asks for no log when the schema declares none
+- ✅ 1.26 One file never stops the index: a status named like a property of objects, front matter values that are not text, very long lines become diagnostics
+- ✅ 1.27 `today` counts days on the local clock, like the session start; a superseded decision is no longer to decide
 
 ## Phase 2 · Open source release
 

@@ -381,6 +381,7 @@ export const en = {
       "status-section-long": "A Status section over the size the schema allows: it is rewritten, not lengthened.",
       "ids-outside-types": "A table no type reads keeps a list of its own with the same IDs as a type (known problems D1, D2… next to decisions D1, D2…): its IDs lead nowhere or to the wrong item.",
       "invalid-yaml": "A YAML front matter that cannot be read.",
+      "file-not-read": "A file the indexer could not read: it is shown as a document without items.",
       "registry-merged": "Rows in different files that describe the same registry item: they are shown as one card.",
       "unresolved-citation": "An ID cited in the text that matches no item: closed and removed, mistyped, or of a type the schema does not declare.",
     } as Record<DiagnosticCode, string>,

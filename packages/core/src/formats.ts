@@ -181,7 +181,7 @@ function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
   const title = [fields["name"], fields["title"], fields["nome"], fields["titolo"], parsed.title].find((v) => typeof v === "string" && v.trim());
   return {
     type,
-    id: fields["id"] !== undefined && fields["id"] !== null ? String(fields["id"]) : null,
+    id: recordId(fields["id"], parsed.frontMatterText),
     title: (title as string | undefined) ?? fileName,
     status: statusFrom(cfg.status_from ? fields[cfg.status_from] : field(fields, ...STATUS), cfg),
     fields,
@@ -191,6 +191,17 @@ function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
     section: null,
     indent: 0,
   };
+}
+
+/**
+ * The ID of a record from its front matter. YAML reads `id: 1.10` as the number 1.1: the text as written
+ * wins. A list or a map is not an ID.
+ */
+function recordId(value: unknown, text: string | null): string | null {
+  if (typeof value === "string") return value.trim() || null;
+  if (typeof value !== "number" && typeof value !== "bigint") return null;
+  const written = text ? /^id:[ \t]*([^\s#'"]+)[ \t]*(?:#.*)?$/m.exec(text)?.[1] : undefined;
+  return written ?? String(value);
 }
 
 // ---------------------------------------------------------------- lines out of format
@@ -245,9 +256,12 @@ export function linesOutOfFormat(cfgs: { name: string; cfg: TypeConfig }[], pars
 // ---------------------------------------------------------------- shared
 
 function statusFrom(raw: unknown, cfg: TypeConfig): string | null {
-  if (raw === undefined || raw === null) return null;
+  if (raw === undefined || raw === null || typeof raw === "object" || typeof raw === "function") return null;
   const s = String(raw);
-  return cfg.statuses?.[s] ?? cfg.statuses?.[s.trim()] ?? s.trim();
+  // Own keys only: a status named `constructor` or `toString` is a word, not a property of every object.
+  const map = cfg.statuses ?? {};
+  const hit = Object.hasOwn(map, s) ? map[s] : Object.hasOwn(map, s.trim()) ? map[s.trim()] : undefined;
+  return hit ?? s.trim();
 }
 
 /** "Why" → "why", "Start date" → "start_date", "Perché" → "perche". */

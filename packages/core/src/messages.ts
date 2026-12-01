@@ -49,6 +49,10 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `The files of type "${p.type}" are left out by index/exclude`,
     it: (p) => `I file del tipo "${p.type}" sono esclusi da index/exclude`,
   },
+  "file-not-read": {
+    en: (p) => `This file could not be read (${p.error}): it is indexed as a document without items. Fix the line that breaks it`,
+    it: (p) => `Questo file non si è potuto leggere (${p.error}): è indicizzato come documento senza elementi. Correggi la riga che lo rompe`,
+  },
   "invalid-yaml": {
     en: (p) => String(p.error),
     it: (p) => `YAML non leggibile: ${p.error}`,

@@ -331,3 +331,42 @@ types:
     expect(await found("| D2 | 2026-12-02 | Hire a mechanic |\n| D2 | 2026-12-02 | Hire a mechanic |\n")).toEqual([]);
   });
 });
+
+describe("one file never stops the index (1.26)", () => {
+  const SCHEMA = `project: T
+types:
+  task:
+    source: todo.md
+    format: lines
+    pattern: '^- (?<status>\\w+) (?<id>T\\d+) (?<title>.+)$'
+    statuses: { open: to do, done: done }
+  person:
+    source: "people/*.md"
+    format: file-per-record
+`;
+
+  it("reads a status named like a property of every object as a word", async () => {
+    const ix = await buildIndex(memorySource({ "todo.md": "- constructor T1 Odd status\n- toString T2 Another\n- done T3 Fine\n" }), parseSchema(SCHEMA));
+    expect(ix.items.map((i) => [i.id, i.status])).toEqual([["T1", "constructor"], ["T2", "toString"], ["T3", "done"]]);
+  });
+
+  it("takes an ID and a status as written, and none when the front matter holds a map", async () => {
+    const ix = await buildIndex(
+      memorySource({
+        "people/a.md": "---\nid: 1.10\nname: Ana\n---\n",
+        "people/b.md": "﻿---\nid: P2\nname: Bea\nstatus: active\n---\n",
+        "people/c.md": "---\nid: { x: 1 }\nstatus: [a, b]\nname: Cy\n---\n",
+      }),
+      parseSchema(SCHEMA),
+    );
+    expect(ix.items.map((i) => [i.title, i.id, i.status])).toEqual([["Ana", "1.10", null], ["Bea", "P2", "active"], ["Cy", null, null]]);
+  });
+
+  it("indexes a file it cannot parse as a document, with a problem, and goes on", async () => {
+    const deep = `${">".repeat(20000)} deep\n`;
+    const ix = await buildIndex(memorySource({ "todo.md": "- done T3 Fine\n", "notes.md": deep }), parseSchema(SCHEMA));
+    expect(ix.items.map((i) => i.id)).toEqual(["T3"]);
+    expect(ix.documents.map((d) => d.path).sort()).toEqual(["notes.md", "todo.md"]);
+    expect(ix.diagnostics.filter((d) => d.code === "file-not-read")).toMatchObject([{ path: "notes.md", level: "warning" }]);
+  });
+});

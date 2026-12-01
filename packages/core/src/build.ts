@@ -65,7 +65,16 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const tablesFound = new Set<string>();
   for (const p of paths) {
     const content = await source.read(p);
-    const parsed = parseMarkdown(content);
+    // One file that cannot be read (a line nested thousands of times, a value of an unexpected kind) is a
+    // problem of that file, never the end of the index (1.26).
+    let parsed: ParsedMarkdown;
+    try {
+      parsed = parseMarkdown(content);
+    } catch (e) {
+      diagnostics.push(diagnostic({ level: "warning", code: "file-not-read", params: { error: errorText(e) }, path: p, line: 1 }));
+      documents.push({ key: `doc:${p}`, path: p, area: areaOf(p), type: null, title: path.basename(p, ".md"), headings: [], tokens: estimateTokens(content), bytes: Buffer.byteLength(content), content });
+      continue;
+    }
     parsedFiles.set(p, parsed);
     if (parsed.yamlError) {
       diagnostics.push(diagnostic({ level: "warning", code: "invalid-yaml", params: { error: parsed.yamlError }, path: p, line: 1 }));
@@ -82,7 +91,13 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       content,
     });
     const mine = types.filter((t) => t.source(p));
-    for (const t of mine) raw.push(...readItems(t.name, t.cfg, p, parsed));
+    for (const t of mine) {
+      try {
+        raw.push(...readItems(t.name, t.cfg, p, parsed));
+      } catch (e) {
+        diagnostics.push(diagnostic({ level: "warning", code: "file-not-read", params: { error: errorText(e) }, path: p, line: 1 }));
+      }
+    }
     // Lines that look like an item but miss the pattern: the indexer would silently skip them.
     for (const o of linesOutOfFormat(mine.filter((t) => t.cfg.format === "lines"), parsed)) {
       const label = schema.types[o.type]?.label ?? o.type;
@@ -465,7 +480,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
     relations,
     diagnostics,
     views: schema.views,
-    summary: summarize(items, roles, typesWithStatus),
+    summary: summarize(items, roles, typesWithStatus, new Set(relations.filter((r) => r.kind === "supersedes").map((r) => r.to))),
   };
 }
 
@@ -605,4 +620,10 @@ export function setAside(line: string, index: number): boolean {
   if (ticks % 2 === 1) return true;
   for (const m of line.matchAll(/~~(.+?)~~/g)) if (index >= m.index! && index < m.index! + m[0].length) return true;
   return false;
+}
+
+/** The message of an error, short: a stack overflow names itself, anything else its first line. */
+function errorText(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  return (m.split("\n")[0] ?? "").slice(0, 200);
 }

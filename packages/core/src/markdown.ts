@@ -38,6 +38,8 @@ export interface Table {
 
 export interface ParsedMarkdown {
   frontMatter: Record<string, unknown> | null;
+  /** The front matter as written, without its `---` lines: what YAML turned into a number (`id: 1.10`). */
+  frontMatterText: string | null;
   /** Error reading the YAML front matter, if any. */
   yamlError: string | null;
   title: string | null;
@@ -56,7 +58,9 @@ export interface ParsedMarkdown {
 
 const YAML_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-export function parseMarkdown(text: string): ParsedMarkdown {
+export function parseMarkdown(input: string): ParsedMarkdown {
+  // A byte order mark before `---` would hide the whole front matter.
+  const text = input.replace(/^\uFEFF/, "");
   let frontMatter: Record<string, unknown> | null = null;
   let yamlError: string | null = null;
   let body = text;
@@ -124,6 +128,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
   const yamlTitle = frontMatter?.["title"] ?? frontMatter?.["titolo"];
   return {
     frontMatter,
+    frontMatterText: m ? (m[1] ?? "") : null,
     yamlError,
     title: typeof yamlTitle === "string" ? yamlTitle : (h1?.text ?? null),
     headings,

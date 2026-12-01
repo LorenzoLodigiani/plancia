@@ -264,3 +264,45 @@ describe("changes by others (1.17)", () => {
     expect(transition(change({ added: true }), TEXT_EN)).toBe("new");
   });
 });
+
+describe("today on the local day, without superseded versions (1.27)", () => {
+  const SCHEMA = `project: T
+types:
+  task:
+    source: todo.md
+    format: lines
+    pattern: '^- \\[(?<status>.)\\] (?<id>T\\d+) (?<title>.+?) · due: (?<due>\\S+)$'
+    statuses: { " ": to do, "x": done }
+  decision:
+    source: decisions.md
+    format: table
+    id: 'D\\d+'
+    sections: { "Decisions taken": taken, "Decisions open": open }
+`;
+  const DECISIONS = "# Decisions\n\n## Decisions taken\n\n| ID | Decision | Supersedes |\n|---|---|---|\n| D2 | North | D1 |\n\n## Decisions open\n\n| ID | Decision |\n|---|---|\n| D1 | North or South? |\n| D3 | Open on Mondays? |\n";
+
+  it("does not count a decision that a newer one replaced as to decide", async () => {
+    const { memorySource } = await import("@plancia/core");
+    const small = await buildIndex(memorySource({ "decisions.md": DECISIONS, "todo.md": "- [ ] T1 Van · due: 2026-12-02\n" }), parseSchema(SCHEMA));
+    const text = today(small, { now: new Date("2026-12-01T10:00:00Z") });
+    expect(text).toContain("Decisions to take (1)");
+    expect(text).toMatch(/D3\s+open/);
+    expect(text).not.toMatch(/D1\s+open/);
+    expect(small.summary?.openDecisions).toBe(1);
+  });
+
+  it("counts days on the local clock, as the session start does", async () => {
+    const { memorySource } = await import("@plancia/core");
+    const small = await buildIndex(memorySource({ "decisions.md": DECISIONS, "todo.md": "- [ ] T1 Van · due: 2026-12-02\n" }), parseSchema(SCHEMA));
+    const tz = process.env.TZ;
+    try {
+      process.env.TZ = "Pacific/Kiritimati"; // UTC+14: at 11:00 UTC on 1 December it is already 2 December
+      const text = today(small, { now: new Date("2026-12-01T11:00:00Z") });
+      expect(text.split("\n")[0]).toBe("T · 2026-12-02");
+      expect(text).toMatch(/T1\s+today/);
+    } finally {
+      if (tz === undefined) delete process.env.TZ;
+      else process.env.TZ = tz;
+    }
+  });
+});

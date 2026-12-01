@@ -35,8 +35,10 @@ export const MAX_ENTRIES = 50;
  * `types`: the types that count for the status, in schema order (registries, like people and companies, do not).
  * Without it, every type with a status counts.
  */
-export function summarize(items: Item[], roles: Record<string, Role>, types?: string[]): Summary {
+export function summarize(items: Item[], roles: Record<string, Role>, types?: string[], superseded: Set<string> = new Set()): Summary {
   const role = (o: Item) => roleOf(o.type, roles);
+  // A version a newer one replaced is history: it is not to decide, due or blocking any more (1.27).
+  const current = (o: Item) => !superseded.has(o.key);
   const order = types ?? [];
   const position = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);
   const counts = (t: string) => !types || types.includes(t);
@@ -61,14 +63,14 @@ export function summarize(items: Item[], roles: Record<string, Role>, types?: st
     };
   };
 
-  const blockers = items.filter((o) => blocks(o, roles)).slice(0, MAX_ENTRIES).map(entry);
+  const blockers = items.filter((o) => current(o) && blocks(o, roles)).slice(0, MAX_ENTRIES).map(entry);
   const deadlines = items
-    .filter((o) => role(o) === "task" && !isClosed(o))
+    .filter((o) => current(o) && role(o) === "task" && !isClosed(o))
     .map(entry)
     .filter((v) => v.due !== null)
     .sort((a, b) => a.due!.localeCompare(b.due!))
     .slice(0, MAX_ENTRIES);
-  const openDecisions = items.filter((o) => role(o) === "decision" && isOpen(o)).length;
+  const openDecisions = items.filter((o) => current(o) && role(o) === "decision" && isOpen(o)).length;
 
   return { statuses, openDecisions, blockers, deadlines };
 }

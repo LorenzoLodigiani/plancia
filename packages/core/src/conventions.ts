@@ -119,12 +119,18 @@ const MONTHS = [
  * The date in a hand-written due date: "2026-11-26 (proposed)", "26/11/2026" (day first), "January 2027"
  * (end of the month). Null when the text has no date ("before the first HR call").
  */
+/** A day that exists: 2026-02-30 is a typo, not the 2nd of March. */
+function realDate(y: number, m: number, d: number): Date | null {
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? date : null;
+}
+
 export function parseDueDate(text: unknown): Date | null {
   if (typeof text !== "string") return null;
   const iso = /(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  if (iso) return new Date(Date.UTC(+iso[1]!, +iso[2]! - 1, +iso[3]!));
+  if (iso) return realDate(+iso[1]!, +iso[2]!, +iso[3]!);
   const dmy = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(text);
-  if (dmy) return new Date(Date.UTC(+dmy[3]!, +dmy[2]! - 1, +dmy[1]!));
+  if (dmy) return realDate(+dmy[3]!, +dmy[2]!, +dmy[1]!);
   const names = MONTHS.flat().join("|");
   const month = new RegExp(`\\b(${names})\\s+(\\d{4})\\b`, "i").exec(text);
   if (month) {

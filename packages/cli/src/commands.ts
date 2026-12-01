@@ -185,20 +185,25 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
   const mine = (o: Item) => !owner || String(o.fields.owner ?? "").toLowerCase().includes(owner.toLowerCase());
-  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const tasks = ix.items.filter((o) => role(o) === "task" && !isClosed(o) && mine(o));
+  // Days on the local clock, like the session start: at 00:30 in Rome it is already tomorrow (1.27).
+  const midnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  // A version a newer one replaced is history, not work: not due, not blocking, not to decide.
+  const superseded = supersededKeys(ix);
+  const current = (o: Item) => !superseded.has(o.key);
+  const tasks = ix.items.filter((o) => current(o) && role(o) === "task" && !isClosed(o) && mine(o));
   const due = tasks
     .map((o) => ({ o, date: parseDueDate(dueOf(o)) }))
     .filter((x): x is { o: Item; date: Date } => x.date !== null)
     .map((x) => ({ o: x.o, days: Math.round((x.date.getTime() - midnight) / DAY) }))
     .filter((x) => x.days <= days)
     .sort((a, b) => a.days - b.days);
-  const blockers = ix.items.filter((o) => blocks(o, roles) && mine(o));
-  const decisions = ix.items.filter((o) => role(o) === "decision" && isOpen(o));
+  const blockers = ix.items.filter((o) => current(o) && blocks(o, roles) && mine(o));
+  const decisions = ix.items.filter((o) => current(o) && role(o) === "decision" && isOpen(o));
   const doing = tasks.filter((o) => isInProgress(o));
   const dueLabel = (d: number) => (d < 0 ? t.overdue(-d) : d === 0 ? t.today : t.inDays(d));
 
-  const out: string[] = [`${ix.project} · ${now.toISOString().slice(0, 10)}${owner ? ` · ${t.owner} ~ ${owner}` : ""}`];
+  const out: string[] = [`${ix.project} · ${day}${owner ? ` · ${t.owner} ~ ${owner}` : ""}`];
   const section = (title: string, list: string[], max = 12) => {
     if (list.length === 0) return;
     out.push("", title, ...list.slice(0, max));
