@@ -8,7 +8,7 @@
 | Phase | What | Status | In one line |
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
-| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The method's conventions are rules of core (D25), the plugin runs on them (D26); what the site shows and is missing is in steps: init, the warning across sessions, the orphan ID, Cursor and Codex (1.9, 1.17–1.19) |
+| [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The method's conventions are rules of core (D25), the plugin runs on them (D26); the agent is warned when an edit rests on what someone else changed (1.17); still to build for the site: init, the orphan ID, Cursor and Codex (1.9, 1.18, 1.19) |
 | [2](roadmap/phase-2.md) | Open source release | 🟡 | Every linked repo is indexed by the GitHub App, the Action is gone (2.14–2.16); plugin and template are in this repo (2.6); the launch list is in steps |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | The GitHub App is installed everywhere; next it asks for write access (3.2) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |

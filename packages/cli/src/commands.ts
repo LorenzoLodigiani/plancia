@@ -18,6 +18,7 @@ import {
   type Diagnostic,
   type Index,
   type Item,
+  type ItemChange,
   type Lang,
   type Relation,
   type Schema,
@@ -171,10 +172,12 @@ export interface TodayOptions {
   commits?: Commit[];
   /** Notes left for the agent in `.plancia/inbox/`: path and first line. */
   inbox?: { path: string; text: string }[];
+  /** Items changed by other people, newest first (1.17). */
+  changes?: ItemChange[];
   lang?: Lang;
 }
 
-export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], lang }: TodayOptions = {}): string {
+export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], changes = [], lang }: TodayOptions = {}): string {
   const t = textOf(lang);
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
@@ -207,6 +210,13 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   section(t.decisions(decisions.length), decisions.map((o) => line(o, t)));
   section(t.inProgress(doing.length), doing.map((o) => line(o, t)));
   const since = midnight - DAY;
+  // What others changed since yesterday, one line per item: the last change counts.
+  const seenItems = new Set<string>();
+  const changed = changes.filter((c) => new Date(c.date).getTime() >= since && !seenItems.has(`${c.type}:${c.id}`) && seenItems.add(`${c.type}:${c.id}`));
+  section(
+    t.changedByOthers(changed.length),
+    changed.map((c) => `  ${c.id.padEnd(6)} ${cut(transition(c, t), 22).padEnd(22)} ${c.author} · ${whenText(c.date, now, t)}${c.pulled ? "" : ` · ${t.notPulled}`}  ${cut(plain(c.title), 60)}`),
+  );
   const recent = commits.filter((c) => new Date(c.date).getTime() >= since);
   section(t.commits(recent.length), recent.map((c) => `  ${c.author}: ${cut(c.message, 100)}`), 8);
   const problems = ix.diagnostics.filter((d) => d.level !== "info").length;
@@ -293,6 +303,28 @@ export interface Impact {
   /** IDs cited in the file that match no item. */
   unresolved: { id: string; line: number }[];
   problems: Diagnostic[];
+  /**
+   * Items this edit touches that cite something another person changed recently (1.17): the work in
+   * front of the agent may rest on a version that no longer holds.
+   */
+  others: { item: string; cited: string; change: ItemChange }[];
+}
+
+/** "open → taken", "new", "removed", "edited": what a change did to an item. */
+export function transition(c: ItemChange, t: Text): string {
+  if (c.added) return t.changeNew;
+  if (c.removed) return t.changeRemoved;
+  if ((c.before ?? null) !== (c.after ?? null)) return `${c.before ?? t.noStatus} → ${c.after ?? t.noStatus}`;
+  return t.changeEdited;
+}
+
+/** "today", "yesterday" or the day, for the date of a change. */
+function whenText(date: string, now: Date, t: Text): string {
+  const local = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const day = local(new Date(date));
+  if (day === local(now)) return t.today;
+  if (day === local(new Date(now.getTime() - DAY))) return t.yesterday;
+  return t.onDay(day);
 }
 
 /**
@@ -300,9 +332,19 @@ export interface Impact {
  * `before`, who cites them; plus the citations and links of the file that lead nowhere.
  * `before` is the content of the file at the last commit, or null when the file is new.
  */
-export function impact(ix: Index, schema: Schema, path: string, before: string | null): Impact {
+export function impact(ix: Index, schema: Schema, path: string, before: string | null, recent: ItemChange[] = []): Impact {
   const now = ix.items.filter((o) => o.path === path || o.elsewhere?.some((a) => a.path === path));
   const changes: Impact["changes"] = [];
+  // Every item of the file as the last commit had it, to tell which ones this edit touched.
+  const old = new Map<string, string>();
+  const version = (o: { status: string | null; title: string; fields: Record<string, unknown> }) => JSON.stringify([o.status, o.title, Object.entries(o.fields).sort(([a], [b]) => a.localeCompare(b))]);
+  if (before !== null) {
+    const parsed = parseMarkdown(before);
+    for (const [type, cfg] of Object.entries(schema.types)) {
+      if (cfg.format === "document" || !picomatch(cfg.source, { dot: true })(path)) continue;
+      for (const o of readItems(type, cfg, path, parsed)) if (o.id) old.set(`${type}:${o.id}`, version(o));
+    }
+  }
   if (before !== null) {
     const parsed = parseMarkdown(before);
     const superseded = supersededKeys(ix);
@@ -331,13 +373,36 @@ export function impact(ix: Index, schema: Schema, path: string, before: string |
     .map((l) => ({ id: l.to.slice(3), line: l.line }))
     .filter((u) => !seen.has(u.id) && seen.add(u.id));
   const problems = ix.diagnostics.filter((d) => d.path === path && d.level !== "info");
-  return { changes, unresolved, problems };
+
+  // The items this edit touched (new, or different from the last commit) that cite an item someone else changed.
+  const others: Impact["others"] = [];
+  if (recent.length) {
+    const byKey = new Map(ix.items.map((o) => [o.key, o]));
+    const touched = now.filter((o) => o.id && o.path === path && old.get(`${o.type}:${o.id}`) !== version(o));
+    for (const o of touched) {
+      const cited = new Set(ix.relations.filter((l) => l.from === o.key && l.resolved && (l.kind === "cites" || l.kind === "field")).map((l) => l.to));
+      for (const k of cited) {
+        const target = byKey.get(k);
+        if (!target?.id) continue;
+        // `recent` is newest first: the last change is the one to look at.
+        // A new item is not a change to what the edit relied on.
+        const change = recent.find((c) => c.type === target.type && c.id === target.id);
+        if (change?.added) continue;
+        if (change) others.push({ item: o.id!, cited: target.id, change });
+      }
+    }
+  }
+  return { changes, unresolved, problems, others };
 }
 
 /** The impact as a short text for the agent; empty when there is nothing to say. */
-export function impactText(path: string, i: Impact, max = 8, lang?: Lang): string {
+export function impactText(path: string, i: Impact, max = 8, lang?: Lang, now = new Date()): string {
   const t = textOf(lang);
   const out: string[] = [];
+  for (const o of i.others.slice(0, max)) {
+    const c = o.change;
+    out.push(t.othersChanged(o.item, o.cited, whenText(c.date, now, t), c.author, transition(c, t), c.pulled));
+  }
   for (const c of i.changes) {
     const others = c.cited.filter((l) => l.path !== path);
     const what = c.removed ? t.goneEverywhere(c.id, c.type, path) : t.wentFrom(c.id, c.type, c.before ?? t.noStatus, c.after ?? t.noStatus, c.movedTo);

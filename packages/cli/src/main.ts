@@ -21,12 +21,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, changelog, changelogMarkdown, changelogPaths, closings, dueOf, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
-import { fileHistory, recentCommits } from "@plancia/core/git";
+import { buildIndex, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
-import { archiveText, changelogText, check, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
+import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 
 
@@ -128,6 +128,16 @@ function inbox(root: string): { path: string; text: string }[] {
     });
 }
 
+/**
+ * The items other people changed in the last `days` (1.17), newest first: the commits of the branch and of
+ * its upstream not pulled yet, read with the schema. Without a git user name there is no "other".
+ */
+function othersChanges(root: string, schema: Schema, days: number): ItemChange[] {
+  const me = git(root, "config", "user.name")?.trim().toLowerCase();
+  if (!me) return [];
+  return itemChanges(schema, recentChanges(root, itemPaths(schema), { days })).filter((c) => c.author.trim().toLowerCase() !== me);
+}
+
 /** `impact` says each thing once per file and state: an edit in three steps does not repeat it three times. */
 function onlyNew(root: string, file: string, i: ReturnType<typeof impact>): ReturnType<typeof impact> {
   const dir = git(root, "rev-parse", "--absolute-git-dir")?.trim();
@@ -153,6 +163,7 @@ function onlyNew(root: string, file: string, i: ReturnType<typeof impact>): Retu
     changes: fresh(i.changes, (c) => `change|${c.type}:${c.id}|${c.removed ? "removed" : c.after}`),
     unresolved: fresh(i.unresolved, (u) => `unresolved|${u.id}`),
     problems: fresh(i.problems, (d) => `problem|${d.code}|${d.message}`),
+    others: fresh(i.others, (o) => `others|${o.item}|${o.cited}|${o.change.sha}`),
   };
   try {
     mkdirSync(path.dirname(store), { recursive: true });
@@ -169,7 +180,7 @@ async function impactOf(root: string, file: string, schemaFile: string | undefin
   const rel = path.relative(root, path.resolve(root, file)).split(path.sep).join("/");
   if (rel.startsWith("..") || !loaded.index.documents.some((d) => d.path === rel)) return "";
   const before = git(root, "show", `HEAD:${rel}`);
-  const result = impact(loaded.index, loaded.schema, rel, before);
+  const result = impact(loaded.index, loaded.schema, rel, before, othersChanges(root, loaded.schema, 7));
   return impactText(rel, once ? onlyNew(root, rel, result) : result, 8, lang);
 }
 
@@ -253,6 +264,13 @@ async function hookSessionStart(event: HookEvent): Promise<number> {
   if (outside) lines.push(h.outsideArchive(outside));
   const notes = inbox(root).length;
   if (notes) lines.push(h.inbox(notes));
+  // What others changed since yesterday, so the session starts on the same state as theirs (1.17).
+  const since = Date.now() - 2 * 86_400_000;
+  const seen = new Set<string>();
+  const others = othersChanges(root, schema, 2)
+    .filter((c) => new Date(c.date).getTime() >= since && !seen.has(`${c.type}:${c.id}`) && seen.add(`${c.type}:${c.id}`))
+    .map((c) => `${c.id} (${transition(c, t)}, ${c.author}${c.pulled ? "" : `, ${t.notPulled}`})`);
+  if (others.length) lines.push(h.othersChanged(listShort(others, 4, h.more)));
 
   // Work a previous session left without a log; then this session's snapshot.
   const dir = sessionsDir(root);
@@ -321,7 +339,7 @@ async function hookPostEdit(event: HookEvent): Promise<number> {
   }
 
   if (loaded.index.documents.some((d) => d.path === rel)) {
-    const result = impact(loaded.index, loaded.schema, rel, git(root, "show", `HEAD:${rel}`));
+    const result = impact(loaded.index, loaded.schema, rel, git(root, "show", `HEAD:${rel}`), othersChanges(root, loaded.schema, 7));
     const text = impactText(rel, onlyNew(root, rel, result), 8, lang);
     if (text) parts.push(text);
   }
@@ -413,7 +431,7 @@ async function main(): Promise<number> {
   switch (command) {
     case "today": {
       const days = Number(option("--days") ?? 14);
-      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), lang }));
+      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), changes: othersChanges(root, loaded.schema, 2), lang }));
       return 0;
     }
     case "show": {

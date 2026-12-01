@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildIndex, parseSchema, planArchive, pruner, type Index, type Schema } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
-import { archiveText, changelogText, check, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
+import type { ItemChange } from "@plancia/core";
+import { TEXT } from "../src/text.ts";
+
+const TEXT_EN = TEXT.en;
+import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "../src/commands.ts";
 
 const DEMO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../examples/demo");
 const NOW = new Date("2026-11-27T10:00:00Z");
@@ -213,5 +217,33 @@ describe("changelog", () => {
       "  T2  New sign",
     ]);
     expect(changelogText("Aurora Bike Workshop", [], { since: "2026-11-01", lang: "it" })).toBe("Niente di chiuso dal 2026-11-01: nessuna task fatta e nessuna decisione presa.");
+  });
+});
+
+describe("changes by others (1.17)", () => {
+  const change = (over: Partial<ItemChange> = {}): ItemChange => ({
+    type: "decision", id: "D3", title: "Second workshop: North", before: "open", after: "taken", added: false, removed: false,
+    sha: "abc", author: "Marta", date: "2026-11-27T09:00:00Z", message: "D3 taken", pulled: false, ...over,
+  });
+
+  it("warns when the edit touches an item that cites something another person changed", async () => {
+    const now = await file("work/todo.md");
+    // T3 had another due date at the last commit: this edit touched it.
+    const before = now.replace("due: 2027-03-01", "due: 2027-02-01");
+    const i = impact(ix, schema, "work/todo.md", before, [change()]);
+    expect(i.others.map((o) => [o.item, o.cited])).toEqual([["T3", "D3"]]);
+    expect(impactText("work/todo.md", i, 8, "en", NOW)).toContain(
+      "T3 cites D3, changed today by Marta (open → taken), not pulled yet: git pull first. Check that T3 still holds before you commit.",
+    );
+    // Untouched items, and new items cited, say nothing.
+    expect(impact(ix, schema, "work/todo.md", now, [change()]).others).toEqual([]);
+    expect(impact(ix, schema, "work/todo.md", before, [change({ added: true, before: null })]).others).toEqual([]);
+  });
+
+  it("lists in today what others changed since yesterday, one line per item", () => {
+    const changes = [change({ pulled: true }), change({ date: "2026-11-26T18:00:00Z", after: "open", before: null, added: true }), change({ id: "T9", type: "task", date: "2026-11-20T10:00:00Z" })];
+    const text = today(ix, { now: NOW, changes, lang: "it" });
+    expect(text).toContain("Cambiati da altri da ieri (1)\n  D3     open → taken           Marta · oggi  Second workshop: North");
+    expect(transition(change({ added: true }), TEXT_EN)).toBe("new");
   });
 });
