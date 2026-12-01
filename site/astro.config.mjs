@@ -1,12 +1,12 @@
 // The site: the landing (public/index.html, served as it is), the user documentation at /docs rendered
 // from the repo's guide/ folder (D29), and the changelog derived from the git history (D27).
-import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { unified } from "@astrojs/markdown-remark";
-import { guideLinks, guideSlug } from "./src/guide.mjs";
+import { guideLinks, guideSlug, rawMarkdown } from "./src/guide.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const guide = path.resolve(here, "../guide");
@@ -20,7 +20,8 @@ const rawGuide = {
       mkdirSync(out, { recursive: true });
       for (const f of readdirSync(guide).filter((f) => f.endsWith(".md"))) {
         const slug = guideSlug(f);
-        copyFileSync(path.join(guide, f), path.join(out, slug === "" ? "index.md" : `${slug}.md`));
+        const text = readFileSync(path.join(guide, f), "utf8");
+        writeFileSync(path.join(out, slug === "" ? "index.md" : `${slug}.md`), rawMarkdown(guide, path.join(guide, f), text));
       }
     },
   },

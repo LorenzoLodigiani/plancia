@@ -45,3 +45,20 @@ export function guideLinks(guideDir) {
     walk(tree);
   };
 }
+
+/**
+ * The raw Markdown of a guide page, served at /docs/<page>.md for agents: links to other pages stay
+ * Markdown files next to it (README.md is index.md), links to the rest of the repo go to GitHub.
+ */
+export function rawMarkdown(guideDir, fromFile, text) {
+  const rewrite = (url) => {
+    const site = siteUrl(guideDir, fromFile, url);
+    if (site === url || !site.startsWith("/docs/")) return site;
+    const [target, hash = ""] = url.split("#");
+    const slug = guideSlug(target);
+    return `${slug || "index"}.md${hash ? `#${hash}` : ""}`;
+  };
+  return text
+    .replace(/\]\(([^)\s]+)\)/g, (_, url) => `](${rewrite(url)})`)
+    .replace(/^(\[[^\]]+\]:\s*)(\S+)/gm, (_, head, url) => `${head}${rewrite(url)}`);
+}

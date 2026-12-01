@@ -10,7 +10,7 @@
  *   npm run admin -w @plancia/web -- list
  *   npm run admin -w @plancia/web -- usage [days]
  *
- * `link` does create-workspace, grant-access and create-token in one go and prints the two secrets to set.
+ * `link` does create-workspace and grant-access in one go, then says how to install the GitHub App.
  * It reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from apps/web/.env.local.
  */
 import { randomBytes } from "node:crypto";
@@ -75,7 +75,7 @@ switch (command) {
     const ws = (await findWorkspace(repo)) ?? (await createWorkspace(name, repo, branch));
     await grantAccess(email, ws);
     console.log(`\nNow install the GitHub App on ${repo} and press "Index now" at <address of this Plancia>/setup/github.`);
-    console.log("From then on every push to the branch is indexed. A repo not on GitHub uses plancia publish with create-token.");
+    console.log("From then on every push to the branch is indexed.");
     break;
   }
   case "create-workspace": {
@@ -105,7 +105,7 @@ switch (command) {
     if (!repo) fail("usage: create-token <owner/repo> [name]");
     const ws = await workspace(repo);
     const token = await createToken(ws, name);
-    console.log(`Token for ${ws.name}, for plancia publish from a repo not on GitHub (shown only now):\n${token}`);
+    console.log(`Token for ${ws.name}, for POST /api/index from a repo not on GitHub (shown only now; the plancia publish command that will use it is step 1.13):\n${token}`);
     break;
   }
   case "revoke-token": {
