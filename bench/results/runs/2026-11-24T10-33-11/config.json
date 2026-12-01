@@ -1,0 +1,13 @@
+{
+  "model": "sonnet",
+  "reps": 1,
+  "variants": [
+    "flat",
+    "levelled"
+  ],
+  "tasks": [
+    "q2-superseded",
+    "w1-close"
+  ],
+  "today": "2026-03-16"
+}

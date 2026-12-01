@@ -1,0 +1,4 @@
+{"variant":"levelled","task":"q2-superseded","rep":1,"ok":true,"answer":{"status":"superseded","by":"D22"},"firstContext":13780,"inputTotal":42821,"outputTotal":183,"toolResultTokens":772,"calls":{"Bash":2},"turns":3,"costUsd":0.0516698,"ms":6111}
+{"variant":"flat","task":"q2-superseded","rep":1,"ok":true,"answer":{"status":"superseded","by":"D22"},"firstContext":13251,"inputTotal":70115,"outputTotal":93,"toolResultTokens":1246,"calls":{"Bash":4},"turns":5,"costUsd":0.0574413,"ms":9802}
+{"variant":"levelled","task":"w1-close","rep":1,"ok":true,"answer":"done","firstContext":13748,"inputTotal":61507,"outputTotal":220,"toolResultTokens":1327,"calls":{"Bash":3},"turns":4,"costUsd":0.06722790000000001,"ms":9308}
+{"variant":"flat","task":"w1-close","rep":1,"ok":true,"answer":"done","firstContext":13220,"inputTotal":85212,"outputTotal":108,"toolResultTokens":724,"calls":{"Bash":5,"Edit":1},"turns":7,"costUsd":0.06659889999999999,"ms":13613}

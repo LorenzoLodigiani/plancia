@@ -1,0 +1,36 @@
+{
+  "model": "opus",
+  "reps": 1,
+  "variants": [
+    "levelled"
+  ],
+  "tasks": [
+    "vague-01",
+    "vague-02",
+    "vague-03",
+    "vague-04",
+    "vague-05",
+    "vague-06",
+    "vague-07",
+    "vague-08",
+    "vague-09",
+    "vague-10",
+    "vague-11",
+    "vague-12",
+    "vague-13",
+    "vague-14",
+    "vague-15",
+    "vague-16",
+    "vague-17",
+    "vague-18",
+    "vague-19",
+    "vague-20",
+    "vague-21",
+    "vague-22",
+    "vague-23",
+    "vague-24"
+  ],
+  "session": false,
+  "today": "2026-03-16",
+  "questions": "questions.json"
+}

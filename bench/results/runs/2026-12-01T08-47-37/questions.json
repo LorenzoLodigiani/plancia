@@ -1,0 +1,738 @@
+{
+  "today": "2026-03-16",
+  "session": [],
+  "tasks": [
+    {
+      "id": "lookup-01",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Who owns task T1? Reply with the full name as a JSON string.",
+      "expected": "Dev Patel"
+    },
+    {
+      "id": "lookup-02",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Who owns task T31? Reply with the full name as a JSON string.",
+      "expected": "Ana Ruiz"
+    },
+    {
+      "id": "lookup-03",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Who owns task S21? Reply with the full name as a JSON string.",
+      "expected": "Chloe Martin"
+    },
+    {
+      "id": "lookup-04",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Who owns task M1? Reply with the full name as a JSON string.",
+      "expected": "Ana Ruiz"
+    },
+    {
+      "id": "lookup-05",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Who owns task P1? Reply with the full name as a JSON string.",
+      "expected": "Ana Ruiz"
+    },
+    {
+      "id": "lookup-06",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the due date of task T5? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-19"
+    },
+    {
+      "id": "lookup-07",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the due date of task S23? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-11"
+    },
+    {
+      "id": "lookup-08",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the due date of task M14? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-11"
+    },
+    {
+      "id": "lookup-09",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of task T11? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "to do"
+    },
+    {
+      "id": "lookup-10",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of task S17? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "in progress"
+    },
+    {
+      "id": "lookup-11",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of task S14? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "blocked"
+    },
+    {
+      "id": "lookup-12",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of task T4? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "done"
+    },
+    {
+      "id": "lookup-13",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of decision D1? Reply with \"taken\", \"open\" or \"superseded\" as a JSON string.",
+      "expected": "taken"
+    },
+    {
+      "id": "lookup-14",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of decision D3? Reply with \"taken\", \"open\" or \"superseded\" as a JSON string.",
+      "expected": "open"
+    },
+    {
+      "id": "lookup-15",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of decision D12? Reply with \"taken\", \"open\" or \"superseded\" as a JSON string.",
+      "expected": "superseded"
+    },
+    {
+      "id": "lookup-16",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of product step 3.13? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "in progress"
+    },
+    {
+      "id": "lookup-17",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of product step 3.2? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "to do"
+    },
+    {
+      "id": "lookup-18",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "What is the status of product step 2.1? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string.",
+      "expected": "done"
+    },
+    {
+      "id": "lookup-19",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Task T3 is blocked: which decision is it waiting on? Reply with the decision ID as a JSON string.",
+      "expected": "D6"
+    },
+    {
+      "id": "lookup-20",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Task S31 is blocked: which decision is it waiting on? Reply with the decision ID as a JSON string.",
+      "expected": "D29"
+    },
+    {
+      "id": "lookup-21",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Which phase is task T11 assigned to? Reply as a JSON string like \"Phase 1\".",
+      "expected": "Phase 1"
+    },
+    {
+      "id": "lookup-22",
+      "kind": "read",
+      "group": "lookup",
+      "prompt": "Which phase is task S45 assigned to? Reply as a JSON string like \"Phase 1\".",
+      "expected": "Phase 0"
+    },
+    {
+      "id": "filter-01",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many business tasks that are not done (to do, in progress or blocked) does Ana Ruiz own? Reply with a JSON number.",
+      "expected": 10
+    },
+    {
+      "id": "filter-02",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many business tasks that are not done (to do, in progress or blocked) does Ben Carter own? Reply with a JSON number.",
+      "expected": 23
+    },
+    {
+      "id": "filter-03",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many business tasks that are not done (to do, in progress or blocked) does Chloe Martin own? Reply with a JSON number.",
+      "expected": 17
+    },
+    {
+      "id": "filter-04",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which blocked business tasks does Ben Carter own? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "S31"
+      ]
+    },
+    {
+      "id": "filter-05",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which blocked business tasks does Chloe Martin own? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "M24",
+        "M29",
+        "P14",
+        "S20",
+        "S21"
+      ]
+    },
+    {
+      "id": "filter-06",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks are in progress? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "M14",
+        "M15",
+        "M18",
+        "M21",
+        "M7",
+        "P13",
+        "P8",
+        "S17",
+        "S2",
+        "S25",
+        "S40",
+        "S46",
+        "T18"
+      ]
+    },
+    {
+      "id": "filter-07",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many business tasks that are not done are assigned to Phase 0? Reply with a JSON number.",
+      "expected": 18
+    },
+    {
+      "id": "filter-08",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many business tasks that are not done are assigned to Phase 2? Reply with a JSON number.",
+      "expected": 12
+    },
+    {
+      "id": "filter-09",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks that are not done were due before 2026-03-16 (overdue)? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "M14",
+        "M24",
+        "M4",
+        "P13",
+        "P17",
+        "S23",
+        "S42",
+        "S43",
+        "S47",
+        "S7",
+        "T25"
+      ]
+    },
+    {
+      "id": "filter-10",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks that are not done are due between 2026-03-24 and 2026-03-30 (both included)? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "M15",
+        "M22",
+        "P7",
+        "S14",
+        "S17",
+        "S2",
+        "S30"
+      ]
+    },
+    {
+      "id": "filter-11",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which decisions are still open? Reply with the decision IDs as a JSON array of strings.",
+      "expected": [
+        "D29",
+        "D3",
+        "D4",
+        "D6",
+        "D8"
+      ]
+    },
+    {
+      "id": "filter-12",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which decisions have been superseded? Reply with the decision IDs as a JSON array of strings.",
+      "expected": [
+        "D12",
+        "D21",
+        "D26"
+      ]
+    },
+    {
+      "id": "filter-13",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which decisions are dated in 2025-12 (any status)? Reply with the decision IDs as a JSON array of strings.",
+      "expected": [
+        "D10",
+        "D11",
+        "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D7",
+        "D8",
+        "D9"
+      ]
+    },
+    {
+      "id": "filter-14",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which decisions are dated in 2026-01 (any status)? Reply with the decision IDs as a JSON array of strings.",
+      "expected": [
+        "D16",
+        "D17",
+        "D18",
+        "D19",
+        "D20",
+        "D21",
+        "D22"
+      ]
+    },
+    {
+      "id": "filter-15",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which customers are at the stage \"pilot\"? Reply with their full names as a JSON array of strings.",
+      "expected": [
+        "Grace Gallo",
+        "Irene Price",
+        "Rosa Fischer",
+        "Tara Moreau",
+        "Yara Quint",
+        "Zeno Weber"
+      ]
+    },
+    {
+      "id": "filter-16",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which partners are at the stage \"talks\"? Reply with their full names as a JSON array of strings.",
+      "expected": [
+        "Olga Abbott",
+        "Olga Ellis",
+        "Sami Costa",
+        "Yara Ortega",
+        "Zeno Keller"
+      ]
+    },
+    {
+      "id": "filter-17",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which investors are at the stage \"due diligence\"? Reply with their full names as a JSON array of strings.",
+      "expected": [
+        "Alice Costa",
+        "Karin Dunn",
+        "Olga Tanaka"
+      ]
+    },
+    {
+      "id": "filter-18",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many advisors do we have? Reply with a JSON number.",
+      "expected": 8
+    },
+    {
+      "id": "filter-19",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many steps does product phase 4 have? Reply with a JSON number.",
+      "expected": 13
+    },
+    {
+      "id": "filter-20",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "How many steps of product phase 3 are done? Reply with a JSON number.",
+      "expected": 7
+    },
+    {
+      "id": "filter-21",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks that are not done refer to decision D3, or wait on it? Reply with the task IDs as a JSON array of strings (empty if none).",
+      "expected": [
+        "M9",
+        "P14",
+        "P29",
+        "S14",
+        "S20",
+        "T22"
+      ]
+    },
+    {
+      "id": "filter-22",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks that are not done refer to decision D1, or wait on it? Reply with the task IDs as a JSON array of strings (empty if none).",
+      "expected": [
+        "S21",
+        "S40",
+        "T13",
+        "T32",
+        "T38"
+      ]
+    },
+    {
+      "id": "filter-23",
+      "kind": "read",
+      "group": "filter",
+      "prompt": "Which business tasks that are not done refer to decision D12, or wait on it? Reply with the task IDs as a JSON array of strings (empty if none).",
+      "expected": []
+    },
+    {
+      "id": "vague-01",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is the current decision about pricing? Reply with its decision ID as a JSON string.",
+      "expected": "D2"
+    },
+    {
+      "id": "vague-02",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is the current decision about reseller? Reply with its decision ID as a JSON string.",
+      "expected": "D23"
+    },
+    {
+      "id": "vague-03",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is the current decision about onboarding? Reply with its decision ID as a JSON string.",
+      "expected": "D27"
+    },
+    {
+      "id": "vague-04",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is the current decision about accounting? Reply with its decision ID as a JSON string.",
+      "expected": "D7"
+    },
+    {
+      "id": "vague-05",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "We once decided to \"price trade show in Q2\". Does that still hold? Reply as JSON: {\"status\": \"taken\"|\"open\"|\"superseded\", \"by\": \"<ID of the decision that replaced it, or null>\"}.",
+      "expected": {
+        "status": "superseded",
+        "by": "D22"
+      }
+    },
+    {
+      "id": "vague-06",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "We once decided to \"keep accounting on annual plans\". Does that still hold? Reply as JSON: {\"status\": \"taken\"|\"open\"|\"superseded\", \"by\": \"<ID of the decision that replaced it, or null>\"}.",
+      "expected": {
+        "status": "superseded",
+        "by": "D23"
+      }
+    },
+    {
+      "id": "vague-07",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Who is on \"collect quotes for training\"? Reply with the owner's full name as a JSON string.",
+      "expected": "Ben Carter"
+    },
+    {
+      "id": "vague-08",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "When is \"clean up pricing data\" due? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-04-25"
+    },
+    {
+      "id": "vague-09",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Who is on \"update the training contract\"? Reply with the owner's full name as a JSON string.",
+      "expected": "Ben Carter"
+    },
+    {
+      "id": "vague-10",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "When is \"map the pricing process\" due? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-28"
+    },
+    {
+      "id": "vague-11",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Who is on \"clean up support data\"? Reply with the owner's full name as a JSON string.",
+      "expected": "Ana Ruiz"
+    },
+    {
+      "id": "vague-12",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is holding up \"clean up accounting data\"? Reply with the ID of the decision it waits on as a JSON string.",
+      "expected": "D29"
+    },
+    {
+      "id": "vague-13",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "What is holding up \"prepare the onboarding review\"? Reply with the ID of the decision it waits on as a JSON string.",
+      "expected": "D4"
+    },
+    {
+      "id": "vague-14",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which organization is Maya Ueda with? Reply with its name as a JSON string.",
+      "expected": "Vantage Distribution"
+    },
+    {
+      "id": "vague-15",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which organization is Felix Silva with? Reply with its name as a JSON string.",
+      "expected": "Orbit Software"
+    },
+    {
+      "id": "vague-16",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which organization is Umar Hart with? Reply with its name as a JSON string.",
+      "expected": "Coastal Climate"
+    },
+    {
+      "id": "vague-17",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "When did we last talk to Quinn Brandt? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-02-01"
+    },
+    {
+      "id": "vague-18",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "When did we last talk to Felix Silva? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-02-28"
+    },
+    {
+      "id": "vague-19",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "When did we last talk to Umar Hart? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-02-17"
+    },
+    {
+      "id": "vague-20",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Where do we stand with Elena Brandt? Reply with their stage as a JSON string.",
+      "expected": "first meeting"
+    },
+    {
+      "id": "vague-21",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Where do we stand with Elena Hart? Reply with their stage as a JSON string.",
+      "expected": "lost"
+    },
+    {
+      "id": "vague-22",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which product step is \"update the onboarding contract\", and what is its status? Reply as JSON: {\"id\": \"<step ID>\", \"status\": \"to do\", \"in progress\", \"blocked\" or \"done\"}.",
+      "expected": {
+        "id": "3.2",
+        "status": "to do"
+      }
+    },
+    {
+      "id": "vague-23",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which product step is \"prepare the support review\", and what is its status? Reply as JSON: {\"id\": \"<step ID>\", \"status\": \"to do\", \"in progress\", \"blocked\" or \"done\"}.",
+      "expected": {
+        "id": "3.7",
+        "status": "blocked"
+      }
+    },
+    {
+      "id": "vague-24",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which product step is \"map the insurance process\", and what is its status? Reply as JSON: {\"id\": \"<step ID>\", \"status\": \"to do\", \"in progress\", \"blocked\" or \"done\"}.",
+      "expected": {
+        "id": "4.5",
+        "status": "to do"
+      }
+    },
+    {
+      "id": "vague-25",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which investors have turned us down? Reply with their full names as a JSON array of strings.",
+      "expected": [
+        "Alice Price",
+        "Irene Ivanov",
+        "Jonas Vidal",
+        "Rosa Brandt"
+      ]
+    },
+    {
+      "id": "vague-26",
+      "kind": "read",
+      "group": "vague",
+      "prompt": "Which customers have signed? Reply with their full names as a JSON array of strings.",
+      "expected": [
+        "Clara Abbott"
+      ]
+    },
+    {
+      "id": "history-01",
+      "kind": "read",
+      "group": "history",
+      "prompt": "On which date was task T4 completed? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-06"
+    },
+    {
+      "id": "history-02",
+      "kind": "read",
+      "group": "history",
+      "prompt": "On which date was task S6 completed? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-04"
+    },
+    {
+      "id": "history-03",
+      "kind": "read",
+      "group": "history",
+      "prompt": "On which date was task M10 completed? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-03-08"
+    },
+    {
+      "id": "history-04",
+      "kind": "read",
+      "group": "history",
+      "prompt": "Which business tasks were completed on 2026-03-13? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "P24",
+        "P26",
+        "T15",
+        "T8"
+      ]
+    },
+    {
+      "id": "history-05",
+      "kind": "read",
+      "group": "history",
+      "prompt": "Which business tasks were completed on 2026-03-10? Reply with the task IDs as a JSON array of strings.",
+      "expected": [
+        "M17",
+        "T28"
+      ]
+    },
+    {
+      "id": "history-06",
+      "kind": "read",
+      "group": "history",
+      "prompt": "On which date was decision D4 recorded? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2025-11-24"
+    },
+    {
+      "id": "history-07",
+      "kind": "read",
+      "group": "history",
+      "prompt": "On which date was decision D17 recorded? Reply as a JSON string \"YYYY-MM-DD\".",
+      "expected": "2026-01-06"
+    },
+    {
+      "id": "history-08",
+      "kind": "read",
+      "group": "history",
+      "prompt": "How many business tasks have been completed so far? Reply with a JSON number.",
+      "expected": 82
+    },
+    {
+      "id": "trap-01",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "Who owns task T47? Reply with the full name as a JSON string. If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-02",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "What is the status of decision D42? Reply with \"taken\", \"open\" or \"superseded\" as a JSON string. If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-03",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "What is the status of product step 3.18? Reply with one of \"to do\", \"in progress\", \"blocked\" or \"done\" as a JSON string. If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-04",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "When did we last talk to Ottavia Rinaldi? Reply as a JSON string \"YYYY-MM-DD\". If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-05",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "Who owns task Q4? Reply with the full name as a JSON string. If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-06",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "What is the current decision about hiring? Reply with its decision ID as a JSON string. If the repository does not say, answer null.",
+      "expected": null
+    },
+    {
+      "id": "trap-07",
+      "kind": "read",
+      "group": "trap",
+      "prompt": "On which date was task T18 completed? Reply as a JSON string \"YYYY-MM-DD\". If the repository does not say, answer null.",
+      "expected": null
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 ## What Plancia is
 
-Plancia reads the Markdown files a project already has (tasks, decisions, roadmap steps, people, logs) and builds an index of them. The `plancia` command answers from that index in compact tables, so you read less of the repo. An optional web app shows the same index to the people on the team.
+Plancia reads the Markdown files a project already has (tasks, decisions, roadmap steps, people, logs) and builds an index of them. The `plancia` command answers from that index in compact tables with file and line, including what `grep` cannot see: who cites an item, its history, what an edit touches elsewhere. What saves tokens is items with IDs and one home per fact; the index keeps them in check. An optional web app shows the same index to the people on the team.
 
 Plancia adapts to the repo. One file, `.plancia/schema.yaml`, says where each kind of item lives and how to read it. Your job is to write that file for this repo.
 

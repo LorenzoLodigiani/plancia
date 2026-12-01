@@ -1,0 +1,12 @@
+{
+  "model": "sonnet",
+  "reps": 3,
+  "variants": [
+    "flat",
+    "levelled"
+  ],
+  "tasks": [
+    "o1-brief"
+  ],
+  "today": "2026-03-16"
+}

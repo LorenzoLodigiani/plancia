@@ -51,7 +51,15 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
 const RUNS = path.join("bench/runs", stamp);
 mkdirSync(RUNS, { recursive: true });
 cpSync(QUESTIONS, path.join(RUNS, "questions.json")); // the questions as they were asked, for the reports
-writeFileSync(path.join(RUNS, "config.json"), JSON.stringify({ model: MODEL, reps: REPS, variants: VARIANTS, tasks: tasks.map((t) => t.id), session: SESSION, today, bin: BIN, questions: QUESTIONS }, null, 2));
+// The version of Claude Code and no path of this machine: the config is published with the results (results/runs/).
+const claudeVersion = (() => {
+  try {
+    return execFileSync(BIN, ["--version"], { encoding: "utf8" }).trim();
+  } catch {
+    return null;
+  }
+})();
+writeFileSync(path.join(RUNS, "config.json"), JSON.stringify({ model: MODEL, reps: REPS, variants: VARIANTS, tasks: tasks.map((t) => t.id), session: SESSION, today, claudeVersion, questions: path.relative(process.cwd(), QUESTIONS) }, null, 2));
 
 // The plancia variant: one build of the CLI for the whole run, and a shim that runs it on the benchmark's day.
 const BIN_DIR = path.resolve(RUNS, "bin");
@@ -89,6 +97,8 @@ interface Result {
   turns: number;
   costUsd: number;
   ms: number;
+  /** The model that answered, as the API names it (`claude-sonnet-…`), not the alias asked for. */
+  modelId?: string;
   error?: string;
 }
 
@@ -137,6 +147,7 @@ const ask = (t: Task, variant: string) => `Today is ${today}. ${spec(t, variant)
 
 function measure(base: Omit<Result, "ok" | "conventions" | "answer" | "firstContext" | "inputTotal" | "outputTotal" | "toolResultTokens" | "calls" | "turns" | "costUsd" | "ms">, t: Task, run: { out: string; err: string; ms: number }, repo: string): Result {
   const usage = new Map<string, { ctx: number; out: number }>();
+  let modelId: string | undefined;
   const calls: Record<string, number> = {};
   let toolChars = 0;
   let final: { result?: string; total_cost_usd?: number; num_turns?: number } = {};
@@ -150,6 +161,7 @@ function measure(base: Omit<Result, "ok" | "conventions" | "answer" | "firstCont
     }
     if (e.type === "assistant") {
       const m = e.message;
+      modelId ??= m.model;
       const u = m.usage ?? {};
       usage.set(m.id, { ctx: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0), out: u.output_tokens ?? 0 });
       for (const b of m.content ?? []) if (b.type === "tool_use") calls[b.name] = (calls[b.name] ?? 0) + 1;
@@ -183,6 +195,7 @@ function measure(base: Omit<Result, "ok" | "conventions" | "answer" | "firstCont
     turns: final.num_turns ?? ctx.length,
     costUsd: final.total_cost_usd ?? 0,
     ms: run.ms,
+    ...(modelId ? { modelId } : {}),
     ...(text ? {} : { error: run.err.slice(0, 500) || "no result" }),
   };
 }
