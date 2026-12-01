@@ -175,7 +175,9 @@ export function parseSchema(text: string): Schema {
     if (type.format === "lines" && !type.pattern) problems.push(`types.${name}: the lines format needs a pattern`);
     if (type.archive !== undefined) {
       if (type.format !== "lines") problems.push(`types.${name}.archive: only the lines format has an archive`);
-      if (/[*?[\]{}]/.test(type.archive)) problems.push(`types.${name}.archive: one file, not a glob`);
+      const unsafe = repoPathProblem(type.archive);
+      if (unsafe) problems.push(`types.${name}.archive: ${unsafe}`);
+      else if (/[*?[\]{}]/.test(type.archive)) problems.push(`types.${name}.archive: one file, not a glob`);
       // The archive is a source of the type: the items in it keep being read (and keep their phase, see `home`).
       else if (!type.source.some((g) => picomatch(g, { dot: true })(type.archive!))) type.source.push(type.archive);
     }
@@ -216,4 +218,19 @@ export function logDate(schema: Pick<Schema, "log">, path: string): string | nul
     .join("");
   const g = new RegExp(`^${re}$`).exec(path)?.groups;
   return g ? `${g.y}-${g.m}-${g.d}` : null;
+}
+
+/**
+ * Why a path the schema names for writing is not a file of this repo, or null when it is. The CLI writes
+ * the archive the schema declares: a repo someone else wrote must not make it write outside itself
+ * (`../.zshrc`, `/etc/…`) or into git's own folder.
+ */
+export function repoPathProblem(p: string): string | null {
+  if (!p.trim()) return "a file, not an empty path";
+  if (/[\u0000-\u001f]/.test(p)) return "a path without control characters";
+  if (p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:/.test(p)) return "a path inside the repo, not an absolute one";
+  const parts = p.split(/[\\/]+/);
+  if (parts.includes("..")) return "a path inside the repo, without ..";
+  if (parts.some((s) => s.toLowerCase() === ".git")) return "a path outside .git/";
+  return null;
 }

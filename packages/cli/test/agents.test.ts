@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allowOutput, blockOutput, contextOutput, hookCommand, hookFile, mergeHookFile, patchFiles, readEvent, stopOutput } from "../src/agents.ts";
+import { VERSION } from "../src/version.ts";
 
 const PATCH = ["*** Begin Patch", "*** Update File: work/todo.md", "@@", "-a", "+b", "*** Add File: notes/new.md", "+hello", "*** Update File: docs/old.md", "*** Move to: docs/new.md", "*** Delete File: tmp.md", "*** End Patch"].join("\n");
 
@@ -48,7 +49,8 @@ describe("the hooks files", () => {
   it("call the installed plancia, or the package from npm, with the agent named", () => {
     const c = hookCommand("cursor", "pre-push");
     expect(c).toContain("plancia hook pre-push --agent cursor");
-    expect(c).toContain("npx -y plancia-cli hook pre-push --agent cursor");
+    expect(c).toContain(`npx -y plancia-cli@${VERSION} hook pre-push --agent cursor`);
+    expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     // Without Node, Cursor's shell check still gets an answer.
     expect(c).toContain(`echo '{"permission":"allow"}'`);
     expect(hookFile("codex").json).toMatchObject({ hooks: { PostToolUse: [{ matcher: "apply_patch|Edit|Write" }], PreToolUse: [{ matcher: "Bash" }] } });

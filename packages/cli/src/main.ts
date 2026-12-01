@@ -21,17 +21,18 @@
  * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { citedMirrorFiles, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
-import { localSource } from "@plancia/core/local";
+import { applyInside, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
 import { archiveText, changelogText, check, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
+import { VERSION } from "./version.ts";
 
 
 /**
@@ -332,12 +333,14 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
   if (Object.values(loaded.schema.types).some((ty) => ty.archive)) {
     const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
     if (plan.moves.length) {
-      for (const e of plan.edits) {
-        mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
-        writeFileSync(path.join(root, e.path), e.after);
+      try {
+        applyInside(root, plan.edits);
+        parts.push(archiveText(plan, loaded.schema, true, lang));
+        loaded = (await load(root)) ?? loaded;
+      } catch (e) {
+        if (!(e instanceof UnsafePathError)) throw e;
+        parts.push(t.unsafeWrite(e.path));
       }
-      parts.push(archiveText(plan, loaded.schema, true, lang));
-      loaded = (await load(root)) ?? loaded;
     }
   }
 
@@ -409,6 +412,10 @@ async function main(): Promise<number> {
   const schemaFile = schemaOption ? path.resolve(BASE, schemaOption) : undefined;
   const rootOption = option("--root");
 
+  if (command === "--version" || command === "-v") {
+    console.log(VERSION);
+    return 0;
+  }
   if (!command || command === "help" || command === "--help" || command === "-h") {
     console.log(t.help);
     return 0;
@@ -458,8 +465,7 @@ async function main(): Promise<number> {
       console.log(t.hooksSame(file.path));
       return 0;
     }
-    mkdirSync(path.dirname(target), { recursive: true });
-    writeFileSync(target, text);
+    writeInside(root, file.path, text);
     console.log(t.hooksWritten(file.path, which));
     return 0;
   }
@@ -531,10 +537,7 @@ async function main(): Promise<number> {
       const json = flag("--json");
       const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
       if (write) {
-        for (const e of plan.edits) {
-          mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
-          writeFileSync(path.join(root, e.path), e.after);
-        }
+        applyInside(root, plan.edits);
       }
       const files = plan.edits.map((e) => e.path);
       console.log(json ? JSON.stringify({ written: write, moves: plan.moves, emptied: plan.emptied, files }) : archiveText(plan, loaded.schema, write, lang));
@@ -600,8 +603,7 @@ async function init(root: string, write: boolean, force: boolean, json: boolean)
   const counts = proposal.found.map((f) => ({ ...f, items: f.format === "document" ? f.count : index.items.filter((i) => i.type === f.type).length }));
   const problems = index.diagnostics.filter((d) => d.level !== "info").length;
   if (write) {
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, proposal.yaml);
+    writeInside(root, ".plancia/schema.yaml", proposal.yaml);
   }
   if (json) {
     console.log(JSON.stringify({ written: write, exists, schema: proposal.yaml, types: counts, problems }, null, 2));
@@ -676,11 +678,7 @@ async function mirror(root: string, schemaFile: string | undefined, tool: string
     return 1;
   }
   if (o.write) {
-    for (const e of plan.edits) {
-      mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
-      writeFileSync(path.join(root, e.path), e.after);
-    }
-    for (const p of plan.removed) rmSync(path.join(root, p), { force: true });
+    applyInside(root, plan.edits, plan.removed);
   }
   const files = plan.edits.filter((e) => e.path.endsWith(".md"));
   if (o.json) {
@@ -709,6 +707,7 @@ process.stdout.on("error", (e: NodeJS.ErrnoException) => {
 try {
   process.exitCode = await main();
 } catch (e) {
-  console.error(e instanceof SchemaError ? e.message : `plancia: ${(e as Error).message}`);
+  if (e instanceof UnsafePathError) console.error(t.unsafeWrite(e.path));
+  else console.error(e instanceof SchemaError ? e.message : `plancia: ${(e as Error).message}`);
   process.exitCode = 2;
 }

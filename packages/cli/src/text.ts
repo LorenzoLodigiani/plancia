@@ -94,6 +94,7 @@ const en = {
   initProblems: (n: number) => (n ? `With it, plancia check would find ${n} ${n === 1 ? "problem" : "problems"} in the repo.` : "With it, plancia check finds no problems."),
   initWriteHint: "Nothing written. Adjust it if needed, then: plancia init --write (it writes only .plancia/schema.yaml), and plancia check.",
   initWritten: "Written: .plancia/schema.yaml, the only file. Next: plancia check, then plancia today.",
+  unsafeWrite: (file: string) => `plancia: nothing written to ${file}: it is not a file of this repo (outside it, in .git/ or behind a symbolic link).`,
   hooksPrint: (file: string, agent: string) => `Nothing written: plancia hooks ${agent} --write saves it as ${file} (Plancia's entries replaced, the others kept).`,
   hooksWritten: (file: string, agent: string) =>
     agent === "codex"
@@ -260,6 +261,7 @@ const it: Text = {
   initProblems: (n) => (n ? `Con questo schema, plancia check troverebbe ${n} ${n === 1 ? "problema" : "problemi"} nel repo.` : "Con questo schema, plancia check non trova problemi."),
   initWriteHint: "Niente scritto. Correggilo se serve, poi: plancia init --write (scrive solo .plancia/schema.yaml), e plancia check.",
   initWritten: "Scritto: .plancia/schema.yaml, l'unico file. Poi: plancia check, e plancia today.",
+  unsafeWrite: (file) => `plancia: niente scritto in ${file}: non è un file di questo repo (è fuori, in .git/ o dietro un link simbolico).`,
   hooksPrint: (file, agent) => `Niente scritto: plancia hooks ${agent} --write lo salva come ${file} (le voci di Plancia sostituite, le altre tenute).`,
   hooksWritten: (file, agent) =>
     agent === "codex"

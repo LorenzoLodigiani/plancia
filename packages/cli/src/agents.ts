@@ -9,6 +9,8 @@
  * `followup_message`), the conversation as the session.
  */
 
+import { VERSION } from "./version.ts";
+
 export const AGENTS = ["claude", "codex", "cursor"] as const;
 export type Agent = (typeof AGENTS)[number];
 export const isAgent = (a: unknown): a is Agent => typeof a === "string" && (AGENTS as readonly string[]).includes(a);
@@ -99,12 +101,13 @@ export type HookName = "session-start" | "post-edit" | "pre-push" | "stop";
 
 /**
  * The command an agent runs for a hook: the installed `plancia` when there is one, otherwise the package
- * from npm. Without Node it says nothing, except to Cursor's shell check, which needs an answer.
+ * from npm at the version that wrote the file, never whatever is latest when the hook runs. Without Node it
+ * says nothing, except to Cursor's shell check, which needs an answer.
  */
 export function hookCommand(agent: Agent, hook: HookName): string {
   const run = `plancia hook ${hook} --agent ${agent}`;
   const noNode = agent === "cursor" && hook === "pre-push" ? `echo '{"permission":"allow"}'; exit 0` : "exit 0";
-  return `command -v node >/dev/null 2>&1 || { ${noNode}; }; if command -v plancia >/dev/null 2>&1; then ${run}; else npx -y plancia-cli hook ${hook} --agent ${agent}; fi`;
+  return `command -v node >/dev/null 2>&1 || { ${noNode}; }; if command -v plancia >/dev/null 2>&1; then ${run}; else npx -y plancia-cli@${VERSION} hook ${hook} --agent ${agent}; fi`;
 }
 
 type HookFile = { path: string; json: Raw };

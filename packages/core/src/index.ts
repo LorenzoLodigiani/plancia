@@ -1,4 +1,4 @@
-export { parseSchema, normalizeSchema, compile, logPath, logDate, SchemaError, FORMATS, type Schema, type TypeConfig, type Format } from "./schema.ts";
+export { parseSchema, normalizeSchema, compile, logPath, logDate, repoPathProblem, SchemaError, FORMATS, type Schema, type TypeConfig, type Format } from "./schema.ts";
 export { memorySource, type Source } from "./source.ts";
 export { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 export { readItems, fieldKey } from "./formats.ts";
