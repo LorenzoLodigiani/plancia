@@ -13,10 +13,6 @@
 
 - ⬜ 2.25 The linked projects move from `os-plugin` to the `plancia` plugin, with their schema declaring the conventions (D25, D26), each with its owner's ok (D11)
 
-### Before the posts
-
-- 🟡 2.36 Release 0.5.0: the fixes of the pre-launch review on npm and in the plugin, which only updates when its version changes; the licence files with the plugin and the package
-
 ### Launch
 
 - 🟡 2.23 Launch video: a 57-second cut in 4:5 and 16:9, English and Italian, rendered from HTML; the music, and the benchmark numbers checked against `bench/` (D17), before release
@@ -28,4 +24,4 @@
 - The method is in this repo: `plugin/` (Node 20 or later, tried in CI, D26) and `template/` (D25). The linked projects still run `os-plugin` until 2.25.
 - Every linked repo is indexed by the GitHub App at each push (D24); the web app runs on Vercel (2.17) or from a Docker image (2.31, D41). Self-hosted only (D32).
 - The pre-launch review is fixed (2.32–2.35, 2.37, 2.38), and the pages say what Plancia gives in plain words: only what the code does and what the benchmark measures (2.39, D44). Mirrors of Linear and Notion are experimental (D45); the public changelog starts at the launch (2.40, D46).
-- Next: release 0.5.0 on npm (2.36), then the launch (2.24, B4). `plancia-cli` 0.4.0 is the version on npm today (2.8).
+- `plancia-cli` 0.6.0 is on npm and in the plugin (2.42). Next: the launch (2.24, B4).

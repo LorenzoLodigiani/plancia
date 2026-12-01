@@ -97,11 +97,13 @@
 - ✅ 2.33 The documents promise only what exists: `plancia publish` is coming (1.13), the hooks of Codex and Cursor are not tried inside those agents yet, `init` in the manual install, a command to get the template, the version, outdated phrases, one prefix for sources, the changelog in English, the demo outside this repo's history, `CLAUDE.md` without what only the maintainer needs
 - ✅ 2.34 The public message: what the benchmark measures (the layout with IDs, not the command), who Plancia is for and who not, read-only from the web today, what is left if Plancia stops, real screens, the hosting plans checked against their terms
 - ✅ 2.35 After the launch: the low findings of the pre-launch review (core and CLI edge cases, cookies, locks, limits, pagination)
+- ✅ 2.36 Release 0.5.0: the fixes of the pre-launch review on npm and in the plugin, which only updates when its version changes; the licence files with the plugin and the package
 - ✅ 2.37 The pages after the review run again: who it is for first, what each part is worth today and how tried it is, the cost of hosting it for a company, the changelog without the operations diary
 - ✅ 2.38 The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published
 - ✅ 2.39 The pages say what Plancia gives, in plain words (D44): the reasons to use it first, plain code where AI is not needed, the web app as the full picture while agents work, the benchmark as what the method saves; no hosting plans, no defensive comparisons, no private projects; mirrors moved to experimental, chosen on purpose in the setup (D45)
 - ✅ 2.40 The public changelog starts at the launch (D46): the site's page and `CHANGELOG.md` read the day from `config.changelogSince`, with no links to commits
 - ✅ 2.41 The plugin in the guide, one page each: the four hooks and every skill (`guide/hooks.md`, `guide/skill-*.md`), in a sidebar group of its own; the landing without the real screens (they are in the README) and the plain-code section moved to the README, with why it matters
+- ✅ 2.42 Release 0.6.0: `plancia ids`, `rollup`, `log` and `publish` (experimental) on npm and in the plugin, with the skills that use them; tag `v0.6.0` and its GitHub Release
 
 ## Phase 4 · Dashboard
 
