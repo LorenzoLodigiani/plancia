@@ -7,9 +7,10 @@ const item = (key: string, id: string | null, kind: string) => ({ key, id, kind,
 const index = (...items: Index["items"]) => ({ items }) as Pick<Index, "items">;
 
 describe("closedKeys", () => {
-  it("counts done items with an ID, not superseded versions", () => {
-    const ix = index(item("step:1.1", "1.1", "done"), item("step:1.2", "1.2", "todo"), item("decision:D1@a.md#3", "D1", "done"), item("doc:x#4", null, "done"));
-    expect([...closedKeys(ix)]).toEqual(["step:1.1"]);
+  it("counts done items with an ID, not superseded versions, with the file they came from", () => {
+    const archived = { ...item("step:1.3", "1.3", "done"), path: "done.md", home: "phase-1.md" } as Index["items"][number];
+    const ix = index({ ...item("step:1.1", "1.1", "done"), path: "phase-1.md" } as Index["items"][number], item("step:1.2", "1.2", "todo"), item("decision:D1@a.md#3", "D1", "done"), item("doc:x#4", null, "done"), archived);
+    expect([...closedKeys(ix)]).toEqual([["step:1.1", ["phase-1.md"]], ["step:1.3", ["done.md", "phase-1.md"]]]);
   });
 });
 
@@ -24,13 +25,32 @@ describe("isLog", () => {
 
 describe("the log reminder", () => {
   const t0 = 1_000_000_000_000;
-  const closed0 = new Set(["step:1.1"]);
+  const closed = (...entries: [string, string][]) => new Map(entries.map(([k, f]) => [k, [f]]));
+  const closed0 = closed(["step:1.1", "phase-1.md"]);
 
-  it("asks when a step closes in the session", () => {
+  it("asks when a step closes in a file the session edited", () => {
     let s = newSession(t0, closed0);
-    s = recordEdit(s, "product/phase-1.md", t0 + MIN, false, closed0);
-    const closed = new Set(["step:1.1", "step:1.2"]);
-    expect(needsLog(s, closed, t0 + 2 * MIN, false)).toEqual({ files: ["product/phase-1.md"], ids: ["1.2"] });
+    s = recordEdit(s, "phase-1.md", t0 + MIN, false, closed0);
+    expect(needsLog(s, closed(["step:1.1", "phase-1.md"], ["step:1.2", "phase-1.md"]), t0 + 2 * MIN, false)).toEqual({ files: ["phase-1.md"], ids: ["1.2"] });
+  });
+
+  it("does not count what a pull or someone else closed in files the session did not edit", () => {
+    let s = newSession(t0, closed0);
+    // Marta took D3; the pull brings it while this session edits the tasks.
+    const pulled = closed(["step:1.1", "phase-1.md"], ["decision:D3", "decisions.md"]);
+    s = recordEdit(s, "todo.md", t0 + MIN, false, pulled);
+    expect(pending(s)).toEqual({ files: ["todo.md"], ids: [] });
+    expect(needsLog(s, pulled, t0 + 2 * MIN, false)).toBeNull();
+    // Seen once, it stays someone else's even if the session edits that file later.
+    s = recordEdit(s, "decisions.md", t0 + 3 * MIN, false, pulled);
+    expect(pending(s).ids).toEqual([]);
+  });
+
+  it("follows a step the hook moved to the archive back to the phase the session edited", () => {
+    let s = newSession(t0, closed0);
+    const archived = new Map([...closed0, ["step:1.2", ["done.md", "phase-1.md"]]]);
+    s = recordEdit(s, "phase-1.md", t0 + MIN, false, archived);
+    expect(pending(s).ids).toEqual(["1.2"]);
   });
 
   it("asks after enough files, or after long work on one", () => {
@@ -43,15 +63,22 @@ describe("the log reminder", () => {
   });
 
   it("is quiet after an entry, during the pause, and on the second stop in a row", () => {
-    const closed = new Set(["step:1.1", "step:1.2"]);
+    const two = closed(["step:1.1", "a.md"], ["step:1.2", "a.md"]);
     let s = newSession(t0, closed0);
-    s = recordEdit(s, "a.md", t0 + MIN, false, closed);
-    expect(needsLog(s, closed, t0 + 2 * MIN, true)).toBeNull();
-    s = recordEdit(s, "log/2026-11-30.md", t0 + 2 * MIN, true, closed);
-    expect(pending(s, closed)).toEqual({ files: [], ids: [] });
-    s = recordEdit(s, "b.md", t0 + 3 * MIN, false, closed);
-    expect(needsLog(s, new Set([...closed, "step:1.3"]), t0 + 4 * MIN, false)).toBeNull(); // in the pause
-    expect(needsLog(s, new Set([...closed, "step:1.3"]), t0 + (LOG_RULES.pauseMinutes + 3) * MIN, false)).toEqual({ files: ["b.md"], ids: ["1.3"] });
+    s = recordEdit(s, "a.md", t0 + MIN, false, two);
+    expect(needsLog(s, two, t0 + 2 * MIN, true)).toBeNull();
+    s = recordEdit(s, "log/2026-11-30.md", t0 + 2 * MIN, true, two);
+    expect(pending(s)).toEqual({ files: [], ids: [] });
+    s = recordEdit(s, "b.md", t0 + 3 * MIN, false, two);
+    const three = new Map([...two, ["step:1.3", ["b.md"]]]);
+    expect(needsLog(s, three, t0 + 4 * MIN, false)).toBeNull(); // in the pause
+    expect(needsLog(s, three, t0 + (LOG_RULES.pauseMinutes + 3) * MIN, false)).toEqual({ files: ["b.md"], ids: ["1.3"] });
+  });
+
+  it("reads a session file written before closedSeen and closedHere existed", () => {
+    const old = { start: t0, closedAtStart: ["step:1.1"], closedLogged: [], edits: {}, lastLog: null, lastAsk: null, reported: false };
+    const s = recordEdit(old, "phase-1.md", t0 + MIN, false, closed(["step:1.1", "phase-1.md"], ["step:1.2", "phase-1.md"]));
+    expect(pending(s)).toEqual({ files: ["phase-1.md"], ids: ["1.2"] });
   });
 });
 

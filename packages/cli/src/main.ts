@@ -288,7 +288,8 @@ async function hookSessionStart(event: HookEvent): Promise<number> {
           continue;
         }
         if (s.reported) continue;
-        const p = pending(s, closed);
+        // What that session closed in its own files, as it recorded it: not what was pulled since.
+        const p = pending(s);
         if (p.files.length || p.ids.length) {
           const what = [...(p.ids.length ? [h.closedIds(p.ids.join(", "))] : []), ...(p.files.length ? [h.files(p.files.length, listShort(p.files, 3, h.more))] : [])];
           const when = new Date(last);

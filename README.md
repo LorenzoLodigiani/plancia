@@ -4,7 +4,7 @@
 
 Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state: your agent asks the index instead of rereading files, a hook tells it what an edit touches elsewhere, and a web app shows the same index to the people who never open a terminal.
 
-[Site](https://plancia-site.vercel.app) · [Set it up](site/setup.md) · [How it works](docs/architecture.md) · [Benchmark](bench/README.md) · Apache 2.0
+[Site](https://plancia.xyz) · [Set it up](site/setup.md) · [How it works](docs/architecture.md) · [Benchmark](bench/README.md) · Apache 2.0
 
 ## Why
 
@@ -17,7 +17,7 @@ Plancia keeps one index of what the repo says: tasks, decisions, roadmap steps, 
 Paste this into Claude Code, Codex or Cursor, inside your repo:
 
 ```text
-Set up Plancia on this repo. Follow the guide at https://plancia-site.vercel.app/setup.md. Don't move, rename or rewrite any of my files.
+Set up Plancia on this repo. Follow the guide at https://plancia.xyz/setup.md. Don't move, rename or rewrite any of my files.
 ```
 
 The agent reads your files, finds what repeats, writes `.plancia/schema.yaml` (the only new file), checks it until the counts match your repo, and asks before touching anything else. The guide it follows is [site/setup.md](site/setup.md).

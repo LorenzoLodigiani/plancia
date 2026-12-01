@@ -10,8 +10,15 @@ export const LOG_RULES = { minFiles: 3, workMinutes: 45, pauseMinutes: 30, keepD
 /** What one session of the agent has done, kept in `.git/plancia/sessions/<id>.json`. Times in ms. */
 export interface Session {
   start: number;
-  /** Items already closed when the session started: what closes later is the session's work. */
+  /** Items already closed when the session started. */
   closedAtStart: string[];
+  /** Every item closed at the last look: what closes after it is new. */
+  closedSeen?: string[];
+  /**
+   * Items this session closed: new closings in the files it edited. What a `git pull` or another person
+   * closed elsewhere is not the session's work and needs no log entry from it.
+   */
+  closedHere?: string[];
   /** Items closed in this session that a log entry already covers. */
   closedLogged: string[];
   /** File → time of the last edit by the agent in this session. */
@@ -22,13 +29,29 @@ export interface Session {
   reported: boolean;
 }
 
-/** Items done or taken, by key; versions superseded by a newer row do not count. */
-export function closedKeys(index: Pick<Index, "items">): Set<string> {
-  return new Set(index.items.filter((i) => i.id && !i.key.includes("@") && isClosed(i)).map((i) => i.key));
+/**
+ * Items done or taken, by key, each with the files it belongs to: where it is, and the file it came from
+ * when it was moved to an archive. Versions superseded by a newer row do not count.
+ */
+export function closedKeys(index: Pick<Index, "items">): Map<string, string[]> {
+  return new Map(index.items.filter((i) => i.id && !i.key.includes("@") && isClosed(i)).map((i) => [i.key, i.home ? [i.path, i.home] : [i.path]]));
 }
 
-export function newSession(now: number, closed: Set<string>): Session {
-  return { start: now, closedAtStart: [...closed].sort(), closedLogged: [], edits: {}, lastLog: null, lastAsk: null, reported: false };
+export function newSession(now: number, closed: Map<string, string[]>): Session {
+  const all = [...closed.keys()].sort();
+  return { start: now, closedAtStart: all, closedSeen: all, closedHere: [], closedLogged: [], edits: {}, lastLog: null, lastAsk: null, reported: false };
+}
+
+/**
+ * Looks at what is closed now: the new closings that live in `files` (the ones the session edited) are the
+ * session's; the others (pulled, or closed by someone else) are only noted as seen.
+ */
+export function observe(s: Session, closed: Map<string, string[]>, files: Iterable<string>): Session {
+  const seen = new Set(s.closedSeen ?? s.closedAtStart);
+  const mine = new Set(files);
+  const here = new Set(s.closedHere ?? []);
+  for (const [k, where] of closed) if (!seen.has(k) && where.some((f) => mine.has(f))) here.add(k);
+  return { ...s, closedSeen: [...closed.keys()].sort(), closedHere: [...here].sort() };
 }
 
 /** The log of the schema, or `log/YYYY-MM-DD.md` when the schema does not declare one. */
@@ -36,32 +59,36 @@ export function isLog(schema: Pick<Schema, "log">, rel: string): boolean {
   return logDate({ log: schema.log ?? "log/YYYY-MM-DD.md" }, rel) !== null;
 }
 
-/** An edit by the agent: a log entry covers what is closed so far; any other file waits for one. */
-export function recordEdit(s: Session, rel: string, now: number, log: boolean, closed: Set<string>): Session {
-  if (log) return { ...s, lastLog: now, closedLogged: [...closed].filter((k) => !s.closedAtStart.includes(k)).sort() };
-  return { ...s, edits: { ...s.edits, [rel]: now } };
+/** An edit by the agent: a log entry covers what the session closed so far; any other file waits for one. */
+export function recordEdit(s: Session, rel: string, now: number, log: boolean, closed: Map<string, string[]>): Session {
+  const seen = observe(s, closed, [...Object.keys(s.edits), rel]);
+  if (log) return { ...seen, lastLog: now, closedLogged: [...(seen.closedHere ?? [])] };
+  return { ...seen, edits: { ...seen.edits, [rel]: now } };
 }
 
-/** The files edited after the last entry, oldest first, and the IDs closed in the session and not logged. */
-export function pending(s: Session, closed: Set<string>): { files: string[]; ids: string[] } {
+/** The files edited after the last entry, oldest first, and the IDs the session closed and did not log. */
+export function pending(s: Session): { files: string[]; ids: string[] } {
   const after = s.lastLog ?? 0;
   const files = Object.entries(s.edits)
     .filter(([, t]) => t > after)
     .sort((a, b) => a[1] - b[1])
     .map(([f]) => f);
-  const ids = [...closed]
-    .filter((k) => !s.closedAtStart.includes(k) && !s.closedLogged.includes(k))
+  const ids = (s.closedHere ?? [])
+    .filter((k) => !s.closedLogged.includes(k))
     .map((k) => k.slice(k.indexOf(":") + 1))
     .sort();
   return { files, ids: [...new Set(ids)] };
 }
 
-/** Whether the stop hook should ask for the log now. Never twice in a row (`stopHookActive`), never in the pause. */
-export function needsLog(s: Session, closed: Set<string>, now: number, stopHookActive: boolean): { files: string[]; ids: string[] } | null {
+/**
+ * Whether the stop hook should ask for the log now. Never twice in a row (`stopHookActive`), never in the
+ * pause. Closings since the last edit count when they are in the files the session edited.
+ */
+export function needsLog(s: Session, closed: Map<string, string[]>, now: number, stopHookActive: boolean): { files: string[]; ids: string[] } | null {
   if (stopHookActive) return null;
   const minute = 60_000;
   if (now - Math.max(s.lastLog ?? 0, s.lastAsk ?? 0) < LOG_RULES.pauseMinutes * minute) return null;
-  const { files, ids } = pending(s, closed);
+  const { files, ids } = pending(observe(s, closed, Object.keys(s.edits)));
   if (!files.length) return null;
   const first = Math.min(...files.map((f) => s.edits[f]!));
   if (ids.length || files.length >= LOG_RULES.minFiles || now - first >= LOG_RULES.workMinutes * minute) return { files, ids };

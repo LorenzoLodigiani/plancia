@@ -122,7 +122,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 | `session-start` | The method in four lines, then what asks for an action: commits to pull or push, uncommitted files, a missing log for the last day with commits, overdue items, done items outside their archive, notes in the inbox, work a previous session left without a log, what others changed since yesterday |
 | `post-edit` | Moves done items to their archive (D25), counts the edit for the log, then `impact` on the file |
 | `pre-push` | A `git push` (also after `cd` or with `git -C`) from a repo whose `check` finds problems is stopped; `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
-| `stop` | When the session closed items or edited enough files without a log entry, the answer does not end until the agent writes it (3 files, 45 minutes of work, 30 minutes of pause; never twice in a row) |
+| `stop` | When the session closed items (in the files it edited: what a pull or another person closed is not its work) or edited enough files without a log entry, the answer does not end until the agent writes it (3 files, 45 minutes of work, 30 minutes of pause; never twice in a row) |
 
 What a session did is kept in `.git/plancia/sessions/`, never in the working tree. The skills (`today`, `log`, `close`, `check`, `setup`, `source`) and the agents (`critic`, `researcher`) are Markdown; `template/` is the repo a new project starts from.
 
