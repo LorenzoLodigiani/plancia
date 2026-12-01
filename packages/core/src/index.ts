@@ -13,3 +13,4 @@ export { history, type Version } from "./history.ts";
 export { planArchive, doneToArchive, statusSection, moveLinks, archivedFiles, type ArchivePlan, type ArchiveMove, type FileEdit, type ArchiveOptions } from "./archive.ts";
 export { changelog, changelogMarkdown, changelogPaths, closings, type ChangelogEntry, type Closing, type CommitFiles, type FileVersion, type ItemHistory } from "./changelog.ts";
 export { itemChanges, itemPaths, type CommitChange, type ItemChange } from "./changes.ts";
+export { proposeSchema, INIT_EXCLUDE, type Proposal, type Found } from "./init.ts";

@@ -12,7 +12,7 @@ Or install it once: `npm install -g @plancia/cli`, then `plancia <command>`. It 
 
 ## The schema
 
-Plancia reads a repo through one file, `.plancia/schema.yaml`: where each kind of item lives and in which format (lines, tables, one file per record). Nothing in the repo moves. The quickest way to write it is to ask your agent to follow the [setup guide](https://plancia.xyz/setup.md).
+Plancia reads a repo through one file, `.plancia/schema.yaml`: where each kind of item lives and in which format (lines, tables, one file per record). Nothing in the repo moves. `npx @plancia/cli init` proposes one for the files already there, and `--write` saves it; your agent can refine it following the [setup guide](https://plancia.xyz/setup.md).
 
 ```yaml
 project: My project
@@ -32,6 +32,7 @@ types:
 
 | Command | What it answers |
 |---|---|
+| `init [--write] [--force] [--json]` | A first `.plancia/schema.yaml` for the files already in the repo, with what the index finds with it; `--write` saves it (the only file it writes) |
 | `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; notes left in `.plancia/inbox/` |
 | `show <ID \| path>` | An item or a document, with its history and who cites it |
 | `radius <ID \| path>` | Everything that cites it, with file and line |

@@ -71,7 +71,15 @@ const en = {
   at: "at",
   afterEdit: "Plancia, after this edit:",
   nothingForFile: "Nothing to report for this file.",
-  noSchema: (root: string) => `No .plancia/schema.yaml in ${root}: this repo is not set up for Plancia.`,
+  noSchema: (root: string) => `No .plancia/schema.yaml in ${root}: this repo is not set up for Plancia. plancia init proposes one.`,
+  initHead: (n: number) => `What repeats in this repo, read with the schema above (${n} ${n === 1 ? "type" : "types"}):`,
+  initNothing: "Nothing repeats enough to make a type: the schema indexes the documents only. Add types by hand, or ask your agent to follow https://plancia.xyz/setup.md.",
+  initCount: (n: number, files: boolean) => `${n} ${files ? (n === 1 ? "file" : "files") : n === 1 ? "item" : "items"}`,
+  initProblems: (n: number) => (n ? `With it, plancia check would find ${n} ${n === 1 ? "problem" : "problems"} in the repo.` : "With it, plancia check finds no problems."),
+  initWriteHint: "Nothing written. Adjust it if needed, then: plancia init --write (it writes only .plancia/schema.yaml), and plancia check.",
+  initWritten: "Written: .plancia/schema.yaml, the only file. Next: plancia check, then plancia today.",
+  initExists: "This repo already has .plancia/schema.yaml: plancia init --write --force replaces it.",
+  initExistsHint: "This repo already has .plancia/schema.yaml: nothing written (--write --force replaces it).",
   unknownCommand: (c: string) => `unknown command: ${c}`,
   usage: "usage",
   archiveTitle: (label: string) => `${label} · archive`,
@@ -123,6 +131,7 @@ const en = {
   plancia map                                  the repo with the cost of every part
   plancia impact <path>                        what an edit to the file touches elsewhere
   plancia archive [--write] [--json]           done items to move to their type's archive; --write moves them
+  plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
   plancia read                                 the index as JSON, for other tools
   plancia hook <session-start | post-edit | pre-push | stop>   the Claude Code hooks of the plugin (event on stdin)
@@ -202,7 +211,15 @@ const it: Text = {
   at: "in",
   afterEdit: "Plancia, dopo questa modifica:",
   nothingForFile: "Niente da segnalare per questo file.",
-  noSchema: (root) => `Nessun .plancia/schema.yaml in ${root}: questo repo non è configurato per Plancia.`,
+  noSchema: (root) => `Nessun .plancia/schema.yaml in ${root}: questo repo non è configurato per Plancia. plancia init ne propone uno.`,
+  initHead: (n) => `Cosa si ripete in questo repo, letto con lo schema qui sopra (${n} ${n === 1 ? "tipo" : "tipi"}):`,
+  initNothing: "Niente si ripete abbastanza da farne un tipo: lo schema indicizza solo i documenti. Aggiungi i tipi a mano, o chiedi al tuo agente di seguire https://plancia.xyz/setup.md.",
+  initCount: (n, files) => `${n} ${files ? "file" : n === 1 ? "elemento" : "elementi"}`,
+  initProblems: (n) => (n ? `Con questo schema, plancia check troverebbe ${n} ${n === 1 ? "problema" : "problemi"} nel repo.` : "Con questo schema, plancia check non trova problemi."),
+  initWriteHint: "Niente scritto. Correggilo se serve, poi: plancia init --write (scrive solo .plancia/schema.yaml), e plancia check.",
+  initWritten: "Scritto: .plancia/schema.yaml, l'unico file. Poi: plancia check, e plancia today.",
+  initExists: "Questo repo ha già .plancia/schema.yaml: plancia init --write --force lo sostituisce.",
+  initExistsHint: "Questo repo ha già .plancia/schema.yaml: niente scritto (--write --force lo sostituisce).",
   unknownCommand: (c) => `comando sconosciuto: ${c}`,
   usage: "uso",
   archiveTitle: (label) => `${label} · archivio`,
@@ -254,6 +271,7 @@ const it: Text = {
   plancia map                                  il repo con il costo di ogni parte
   plancia impact <percorso>                    cosa tocca altrove una modifica al file
   plancia archive [--write] [--json]           elementi fatti da spostare nell'archivio del loro tipo; --write li sposta
+  plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva
   plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git
   plancia read                                 l'indice come JSON, per altri strumenti
   plancia hook <session-start | post-edit | pre-push | stop>   gli hook di Claude Code del plugin (evento su stdin)

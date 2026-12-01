@@ -10,6 +10,7 @@
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
  *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
+ *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook post-edit                         the same as impact, as a Claude Code PostToolUse hook
@@ -21,7 +22,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
@@ -414,6 +415,7 @@ async function main(): Promise<number> {
   }
 
   const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
+  if (command === "init") return init(root, flag("--write"), flag("--force"), flag("--json"));
   if (command === "impact") {
     const file = args[0];
     if (!file) return usage("plancia impact <path>");
@@ -502,6 +504,67 @@ async function main(): Promise<number> {
       console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
       return 2;
   }
+}
+
+/** Whether a folder holds a Markdown file, looking at a few thousand entries at most. */
+function hasMarkdown(dir: string, budget = { left: 5000 }): boolean {
+  let entries: import("node:fs").Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  for (const e of entries) {
+    if (--budget.left < 0) return false;
+    if (e.isFile() && e.name.toLowerCase().endsWith(".md")) return true;
+    if (e.isDirectory() && e.name !== "node_modules" && e.name !== ".git" && hasMarkdown(path.join(dir, e.name), budget)) return true;
+  }
+  return false;
+}
+
+/**
+ * `plancia init` (1.9): the schema proposed for the files already in the repo, and what the index finds
+ * with it. `--write` saves it as `.plancia/schema.yaml`, the only file it writes, and never over an existing
+ * one without `--force`.
+ */
+async function init(root: string, write: boolean, force: boolean, json: boolean): Promise<number> {
+  const file = path.join(root, ".plancia/schema.yaml");
+  const exists = existsSync(file);
+  if (exists && write && !force) {
+    console.error(t.initExists);
+    return 1;
+  }
+  // The files git would commit (ignored ones left out); a folder that is not a repo is walked.
+  const tracked = git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+  const walk = localSource(root, pruner(parseSchema(`project: x\nexclude: ${JSON.stringify(INIT_EXCLUDE)}`)));
+  const source = tracked === null ? walk : { list: async () => tracked.split("\0").filter((f) => f && existsSync(path.join(root, f))).sort(), read: walk.read };
+  // What git ignores and holds Markdown (generated runs, private notes) stays out of the proposal and of the index.
+  const ignored = (git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z") ?? "")
+    .split("\0")
+    .filter((d) => d.endsWith("/") && !d.includes("node_modules/") && hasMarkdown(path.join(root, d)))
+    .map((d) => `${d}**`);
+  const proposal = await proposeSchema(source, path.basename(root), { exclude: ignored });
+  const schema = parseSchema(proposal.yaml);
+  const index = await buildIndex(localSource(root, pruner(schema)), schema);
+  const counts = proposal.found.map((f) => ({ ...f, items: f.format === "document" ? f.count : index.items.filter((i) => i.type === f.type).length }));
+  const problems = index.diagnostics.filter((d) => d.level !== "info").length;
+  if (write) {
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, proposal.yaml);
+  }
+  if (json) {
+    console.log(JSON.stringify({ written: write, exists, schema: proposal.yaml, types: counts, problems }, null, 2));
+    return 0;
+  }
+  const out: string[] = [];
+  if (!write) out.push(proposal.yaml.trimEnd(), "");
+  out.push(counts.length ? t.initHead(counts.length) : t.initNothing);
+  const width = Math.max(4, ...counts.map((c) => c.type.length));
+  for (const c of counts) out.push(`  ${c.type.padEnd(width)}  ${c.format.padEnd(15)} ${c.source.join(", ")}  ${t.initCount(c.items, c.format === "document")}`);
+  out.push(t.initProblems(problems));
+  out.push(write ? t.initWritten : exists ? t.initExistsHint : t.initWriteHint);
+  console.log(out.join("\n"));
+  return 0;
 }
 
 function usage(text: string): number {
