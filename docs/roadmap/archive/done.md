@@ -86,6 +86,7 @@
 - ✅ 2.30 The guide says where Plancia runs (`guide/where-it-runs.md`): what each part needs, Claude Code on every surface and in the cloud, Codex and Cursor, Obsidian, parallel worktrees; the cloud behaviour of the plugin's hooks is marked as not tried
 - ✅ 2.31 The web app on hosts other than Vercel (D41): `apps/web/Dockerfile` and "Other hosts" in `guide/self-hosting.md`, which says what is tried and what is not; the image tried in a local container against a local Supabase: sign-in, the pages, `POST /api/index` and the webhook's work after its answer
 - ✅ 2.32 The plugin as it ships: the skills' commands work in zsh, the template is recognized by a marker of its own, the bundle carries the licences of what it contains, one minimum Node version declared and tried
+- ✅ 2.33 The documents promise only what exists: `plancia publish` is coming (1.13), the hooks of Codex and Cursor are not tried inside those agents yet, `init` in the manual install, a command to get the template, the version, outdated phrases, one prefix for sources, the changelog in English, the demo outside this repo's history, `CLAUDE.md` without what only the maintainer needs
 
 ## Phase 4 · Dashboard and integrations
 

@@ -31,6 +31,8 @@ They run on their own and say nothing when there is nothing to say.
 
 ## Codex and Cursor
 
+> **Not tried inside those agents yet.** The files follow each agent's documented hook format, and the commands they call are tested with recorded events of both; nobody has run a real Codex or Cursor session on them so far. Reports are welcome.
+
 The same four hooks run in Codex and Cursor, through the `plancia` command: the installed one, or else the package from npm at the version that wrote the file (`npx -y plancia-cli@<version>`), never whatever is newest when a hook runs. Write the file again to move to a newer version. In the repo:
 
 ```bash

@@ -4,7 +4,7 @@ Thanks for looking. Issues, ideas and pull requests are all welcome; for anythin
 
 ## Run it
 
-Node 22 or later.
+Node 22 or later to develop (the published command runs on Node 20 or later).
 
 ```bash
 npm install
@@ -16,7 +16,8 @@ npm run plancia -- today --root examples/demo     # the command on the invented 
 The web app without network or sign-in:
 
 ```bash
-npm run inspect -- examples/demo --json /tmp/index.json
+cp -R examples/demo /tmp/plancia-demo           # outside this repo: none of Plancia's commits in its history
+npm run inspect -- /tmp/plancia-demo --json /tmp/index.json
 cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev    # then open /w/preview
 ```
 

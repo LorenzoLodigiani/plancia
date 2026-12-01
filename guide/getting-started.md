@@ -73,4 +73,9 @@ Then `/setup` in the repo does the same work as the prompt above.
 
 ## Starting a new project
 
-[`template/`](../template) is a repo to start from: a map for the agent, a to-do with IDs, decisions, people, a roadmap in phases with an archive, sources, and a schema that already declares all of it.
+[`template/`](../template) is a repo to start from: a map for the agent, a to-do with IDs, decisions, people, a roadmap in phases with an archive, sources, and a schema that already declares all of it. It is a folder of this repo; copy it into a new one:
+
+```bash
+npx degit LorenzoLodigiani/plancia/template my-project
+cd my-project && git init && claude    # then /setup
+```

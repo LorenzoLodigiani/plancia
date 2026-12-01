@@ -1,6 +1,6 @@
 # Decisions
 
-> One row per decision. A decision that changes is not rewritten: a new row with the same ID is added under "Decisions open" or "Decisions taken", and Plancia shows the old one as superseded. Why and how in detail: the first context (private, D31) for the first ones, the log of the day for the others.
+> One row per decision. A decision that changes is not rewritten: a new row with the same ID is added under "Decisions open" or "Decisions taken", and Plancia shows the old one as superseded. The reason column says why; the commit that added a row says the rest.
 
 ## Decisions taken
 

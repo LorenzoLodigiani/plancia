@@ -5,7 +5,7 @@ description: Records what was done in the session in the log of the day (private
 
 # Log
 
-One entry per session in `private/log/YYYY-MM-DD.md`, and the check that the tracking files say the same thing as the work. The log is the thread between sessions: `/today` reads it the next morning.
+One entry per session in `private/log/YYYY-MM-DD.md`, and the check that the tracking files say the same thing as the work. The log is the thread between sessions: `/today` reads it the next morning. `private/` is ignored by git (D31): the maintainer keeps it as a repo of their own; for a contributor the entry stays on their machine, and the commit message is what others read.
 
 ## Procedure
 

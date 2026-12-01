@@ -1,6 +1,6 @@
 import type { Index } from "./model.ts";
 
-/** A compact report of the index: printed by `inspect` and by the Action. */
+/** A compact report of the index: printed by `inspect`. */
 export function report(ix: Index, ms: number): string {
   const out: string[] = [];
   const tokens = ix.documents.reduce((s, d) => s + d.tokens, 0);

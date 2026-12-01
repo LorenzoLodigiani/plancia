@@ -7,6 +7,8 @@ next-env.d.ts
 .env*
 !.env*.example
 *.local
+# What only the maintainer's agent reads (language, how the instance runs)
+CLAUDE.local.md
 .claude/settings.local.json
 .DS_Store
 

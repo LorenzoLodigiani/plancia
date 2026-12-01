@@ -69,7 +69,8 @@ In progress (3)
 
 ```text
 $ plancia radius D2
-decision D2 Van for home pick-up, by December: cited 4 times in 4 files
+decision D2 Van for home pick-up, by December: cited 5 times in 5 files
+  .plancia/closing/agent-van.md:5
   log/2026-11-10.md:3
   README.md:4
   product/phase-2.md:10  product-step 2.1 Choose the used van, see D2

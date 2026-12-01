@@ -516,7 +516,7 @@ footer p { font-size: 14px; color: var(--muted); }
 
       <div class="scene" aria-label="Two agents and the team's web app reading the same repo">
         <div class="win dark t-b">
-          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>luca</b> · cursor · work/todo.md</span></div>
+          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>luca</b> · claude code · vs code · work/todo.md</span></div>
           <div class="term" data-i="heroHook"><span data-step="6"><span class="y">plancia</span> T3 cites D3, changed today by marta
   D3  Second workshop: <span class="h">North</span>  <span class="d">was: open</span>
   T3  Open the second workshop  <span class="d">work/todo.md:11</span>
@@ -590,7 +590,7 @@ footer p { font-size: 14px; color: var(--muted); }
           <div class="lane-head"><span class="label">With Plancia</span><span class="badge b-ok">aligned</span></div>
           <ol class="events">
             <li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who"><b>Marta</b>'s agent decides and pushes</span><div class="snip">| D3 | Second workshop: North | taken |</div></div></li>
-            <li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who"><b>Luca</b>'s session opens on the same state</span><div class="snip dark">plancia today · <span class="y">D3 changed by marta</span></div></div></li>
+            <li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who"><b>Luca</b>'s session fetches and opens on the same state</span><div class="snip dark">/today · git fetch · <span class="y">D3 changed by marta</span></div></div></li>
             <li><time>15:40</time><span class="pt ok"></span><div class="ev"><span class="who">Touching T3, his agent is warned</span><div class="snip dark">T3 cites D3, which changed. <span class="d">Review T3.</span></div></div></li>
           </ol>
           <div class="outcome"><span class="badge b-ok">✓</span>One plan, before anyone asks</div>
@@ -674,12 +674,12 @@ mirrored as Markdown</div></div>
         </div>
         <div class="arrow" aria-hidden="true"><svg width="28" height="16" viewBox="0 0 28 16" fill="none"><path d="M0 8h25M19 2l6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="srccard">
-<pre class="fm"><b>id:</b> FT2
+<pre class="fm"><b>id:</b> S2
 <b>type:</b> report        <b>authority:</b> A
 <b>author:</b> Regional Transport Agency
 <b>date:</b> "2026-09"     <b>status:</b> read</pre>
           <div class="body" data-i="srcBody">
-            <h3>FT2 · Regional Cycling Survey 2026</h3>
+            <h3>S2 · Regional Cycling Survey 2026</h3>
             <ul>
               <li><span>Adults who cycle at least once a week: 18%</span><span class="pgref">p. 9</span></li>
               <li><span>Bike commuters, North district against South: 2.1×</span><span class="pgref">tab. 4, p. 14</span></li>
@@ -689,9 +689,9 @@ mirrored as Markdown</div></div>
         </div>
         <div class="arrow" aria-hidden="true"><svg width="28" height="16" viewBox="0 0 28 16" fill="none"><path d="M0 8h25M19 2l6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="used" data-i="srcUsed">
-          <div class="cite"><span class="where">work/decisions.md · D3</span><span>Second workshop: North. Twice the bike commuters <mark>FT2, p. 14</mark></span></div>
-          <div class="cite"><span class="where">work/market.md:12</span><span>Weekly cyclists in the area: 18% <mark>FT2, p. 9</mark></span></div>
-          <div class="verify"><span class="p">$</span> plancia source check FT2
+          <div class="cite"><span class="where">work/decisions.md · D3</span><span>Second workshop: North. Twice the bike commuters <mark>S2, p. 14</mark></span></div>
+          <div class="cite"><span class="where">work/market.md:12</span><span>Weekly cyclists in the area: 18% <mark>S2, p. 9</mark></span></div>
+          <div class="verify"><span class="p">$</span> plancia source check S2
 <span class="g">3 of 3 quotes found word for word</span>
 in  cycling-survey-2026.pdf</div>
         </div>
@@ -777,7 +777,7 @@ in  cycling-survey-2026.pdf</div>
                     <time>30 Nov</time><span class="pt on"></span>
                     <div class="tl-b">
                       <div class="tl-h"><span class="id">D3</span><span class="t">Second workshop: North</span><span class="badge b-ok">taken</span><span class="cur">current</span></div>
-                      <div class="brought"><span class="label">Brings</span><span class="id">FT2</span><span class="t">Regional Cycling Survey 2026 <small>· tab. 4, p. 14</small></span></div>
+                      <div class="brought"><span class="label">Brings</span><span class="id">S2</span><span class="t">Regional Cycling Survey 2026 <small>· tab. 4, p. 14</small></span></div>
                     </div>
                   </li>
                 </ol>
@@ -817,11 +817,11 @@ in  cycling-survey-2026.pdf</div>
                 <table class="reg">
                   <thead><tr><th>ID</th><th>Source</th><th>Type</th><th>Date</th><th>Auth.</th><th>Used in</th><th>Status</th></tr></thead>
                   <tbody>
-                    <tr><td class="id">FT1</td><td>Bike shop market report</td><td>report</td><td>2025-11</td><td>B</td><td class="u">market.md</td><td><span class="badge b-todo">superseded</span></td></tr>
-                    <tr><td class="id">FT2</td><td>Regional Cycling Survey 2026</td><td>report</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">read</span></td></tr>
-                    <tr><td class="id">FT3</td><td>Commercial lease rules</td><td>regulation</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">read</span></td></tr>
-                    <tr><td class="id">FT4</td><td>Used van listings, North</td><td>data</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">read</span></td></tr>
-                    <tr><td class="id">FT5</td><td>Landlord's offer</td><td>offer</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">to read</span></td></tr>
+                    <tr><td class="id">S1</td><td>Bike shop market report</td><td>report</td><td>2025-11</td><td>B</td><td class="u">market.md</td><td><span class="badge b-todo">superseded</span></td></tr>
+                    <tr><td class="id">S2</td><td>Regional Cycling Survey 2026</td><td>report</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">read</span></td></tr>
+                    <tr><td class="id">S3</td><td>Commercial lease rules</td><td>regulation</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">read</span></td></tr>
+                    <tr><td class="id">S4</td><td>Used van listings, North</td><td>data</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">read</span></td></tr>
+                    <tr><td class="id">S5</td><td>Landlord's offer</td><td>offer</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">to read</span></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -898,7 +898,7 @@ in  cycling-survey-2026.pdf</div>
 Second workshop: North
 History (2 versions, oldest first):
   2026-11-02 <span class="y">open</span>   North or South?  <span class="d">work/decisions.md:15</span>
-  2026-11-30 <span class="g">taken</span>  North  <span class="d">work/decisions.md:16</span> · brings <span class="y">FT2</span>  ← this
+  2026-11-30 <span class="g">taken</span>  North  <span class="d">work/decisions.md:16</span> · brings <span class="y">S2</span>  ← this
 
 <span class="p">$</span> plancia radius D2
 <span class="h">decision D2</span> Van for home pick-up: <span class="y">cited 4 times in 4 files</span>
@@ -996,7 +996,7 @@ History (2 versions, oldest first):
       '<div class="outcome"><span class="badge b-stop">✕</span>Due piani per una sola officina</div>',
     laneWith: '<div class="lane-head"><span class="label">Con Plancia</span><span class="badge b-ok">allineati</span></div><ol class="events">' +
       '<li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who">L\'agente di <b>Marta</b> decide e fa push</span><div class="snip">| D3 | Seconda officina: Nord | presa |</div></div></li>' +
-      '<li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who">La sessione di <b>Luca</b> si apre sullo stesso stato</span><div class="snip dark">plancia today · <span class="y">D3 cambiata da marta</span></div></div></li>' +
+      '<li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who">La sessione di <b>Luca</b> fa fetch e si apre sullo stesso stato</span><div class="snip dark">/today · git fetch · <span class="y">D3 cambiata da marta</span></div></div></li>' +
       '<li><time>15:40</time><span class="pt ok"></span><div class="ev"><span class="who">Quando tocca T3, il suo agente viene avvisato</span><div class="snip dark">T3 cita D3, che è cambiata. <span class="d">Rivedi T3.</span></div></div></li></ol>' +
       '<div class="outcome"><span class="badge b-ok">✓</span>Un solo piano, prima che qualcuno lo chieda</div>',
 
@@ -1013,13 +1013,13 @@ History (2 versions, oldest first):
     sourcesHead: '<span class="label">Fonti</span><h2>Leggi un documento una volta. Citalo ovunque.</h2><p>Rapporti, norme, dati e deck che ricevi diventano una fonte con un ID. L\'agente li legge una volta, annota i fatti con la loro pagina e controlla ogni citazione parola per parola. Da lì in poi tutti leggono la scheda, non il PDF.</p>',
     pdfTitle: 'Indagine regionale sulla bicicletta 2026',
     pdfCap: '<span class="label">indagine-bici-2026.pdf</span><span class="label" style="color: var(--faint)">64 pagine · letto una volta</span>',
-    srcBody: '<h3>FT2 · Indagine regionale sulla bicicletta 2026</h3><ul>' +
+    srcBody: '<h3>S2 · Indagine regionale sulla bicicletta 2026</h3><ul>' +
       '<li><span>Adulti che vanno in bici almeno una volta a settimana: 18%</span><span class="pgref">p. 9</span></li>' +
       '<li><span>Pendolari in bici, quartiere Nord rispetto a Sud: 2,1×</span><span class="pgref">tab. 4, p. 14</span></li>' +
       '<li><span>"La riparazione è il primo motivo per entrare in un negozio di bici"</span><span class="pgref">p. 31</span></li></ul>',
-    srcUsed: '<div class="cite"><span class="where">work/decisions.md · D3</span><span>Seconda officina: Nord. Il doppio dei pendolari in bici <mark>FT2, p. 14</mark></span></div>' +
-      '<div class="cite"><span class="where">work/market.md:12</span><span>Ciclisti settimanali nella zona: 18% <mark>FT2, p. 9</mark></span></div>' +
-      '<div class="verify"><span class="p">$</span> plancia source check FT2\n<span class="g">3 citazioni su 3 trovate alla lettera</span>\nin  cycling-survey-2026.pdf</div>',
+    srcUsed: '<div class="cite"><span class="where">work/decisions.md · D3</span><span>Seconda officina: Nord. Il doppio dei pendolari in bici <mark>S2, p. 14</mark></span></div>' +
+      '<div class="cite"><span class="where">work/market.md:12</span><span>Ciclisti settimanali nella zona: 18% <mark>S2, p. 9</mark></span></div>' +
+      '<div class="verify"><span class="p">$</span> plancia source check S2\n<span class="g">3 citazioni su 3 trovate alla lettera</span>\nin  cycling-survey-2026.pdf</div>',
     sourcesNotes: '<div><span class="label">Ogni numero ha una pagina</span><p>Un dato in un piano cita la sua fonte e la pagina. Chiunque, persona o agente, lo controlla in pochi secondi.</p></div>' +
       '<div><span class="label">Arriva un rapporto più recente</span><p>Segni la fonte vecchia come superata e il raggio mostra ogni decisione e documento che si basava su di lei.</p></div>' +
       '<div><span class="label">Un solo ingresso</span><p>I documenti entrano come fonti, Linear e Notion come copie. Tutto ciò che arriva da fuori prende un ID ed entra nell\'indice.</p></div>',
@@ -1044,7 +1044,7 @@ History (2 versions, oldest first):
       '<div class="list"><span class="label">Storia · come ci si è arrivati</span><ol class="tl">' +
       '<li><time>2 nov</time><span class="pt"></span><div class="tl-b"><div class="tl-h"><span class="id">D3</span><span class="t">Seconda officina: Nord o Sud?</span><span class="badge b-wip">aperta</span></div><small>work/decisions.md:15</small></div></li>' +
       '<li><time>30 nov</time><span class="pt on"></span><div class="tl-b"><div class="tl-h"><span class="id">D3</span><span class="t">Seconda officina: Nord</span><span class="badge b-ok">presa</span><span class="cur">attuale</span></div>' +
-      '<div class="brought"><span class="label">Porta</span><span class="id">FT2</span><span class="t">Indagine regionale sulla bicicletta 2026 <small>· tab. 4, p. 14</small></span></div></div></li></ol></div>',
+      '<div class="brought"><span class="label">Porta</span><span class="id">S2</span><span class="t">Indagine regionale sulla bicicletta 2026 <small>· tab. 4, p. 14</small></span></div></div></li></ol></div>',
     tpWork: '<div class="main-head"><h3>Lavoro</h3><span class="label">Task e passi del prodotto</span></div><div class="kanban">' +
       '<div class="col"><div class="col-head"><span class="label"><i style="background: var(--line-2)"></i>Da fare</span><span class="label">3</span></div>' +
       '<div class="card"><span class="id">T6</span>Firmare il contratto d\'affitto<small>Marta</small></div><div class="card"><span class="id">2.2</span>Modulo per prenotare il ritiro<small>Luca</small></div><div class="card"><span class="id">T7</span>Assumere un meccanico<small>Marta</small></div></div>' +
@@ -1056,11 +1056,11 @@ History (2 versions, oldest first):
       '<div class="card"><span class="id">T2</span>Ridipingere l\'insegna<small>Luca</small></div><div class="card"><span class="id">1.1</span>Listino prezzi online<small>Luca</small></div></div></div>',
     tpSources: '<div class="main-head"><h3>Fonti</h3><span class="label">5 fonti · 4 lette</span></div><div class="reg-wrap"><table class="reg">' +
       '<thead><tr><th>ID</th><th>Fonte</th><th>Tipo</th><th>Data</th><th>Aut.</th><th>Usata in</th><th>Stato</th></tr></thead><tbody>' +
-      '<tr><td class="id">FT1</td><td>Rapporto sul mercato dei negozi di bici</td><td>rapporto</td><td>2025-11</td><td>B</td><td class="u">market.md</td><td><span class="badge b-todo">superata</span></td></tr>' +
-      '<tr><td class="id">FT2</td><td>Indagine regionale sulla bicicletta 2026</td><td>rapporto</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">letta</span></td></tr>' +
-      '<tr><td class="id">FT3</td><td>Norme sugli affitti commerciali</td><td>norma</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">letta</span></td></tr>' +
-      '<tr><td class="id">FT4</td><td>Annunci di furgoni usati, Nord</td><td>dati</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">letta</span></td></tr>' +
-      '<tr><td class="id">FT5</td><td>Offerta del proprietario</td><td>offerta</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">da leggere</span></td></tr>' +
+      '<tr><td class="id">S1</td><td>Rapporto sul mercato dei negozi di bici</td><td>rapporto</td><td>2025-11</td><td>B</td><td class="u">market.md</td><td><span class="badge b-todo">superata</span></td></tr>' +
+      '<tr><td class="id">S2</td><td>Indagine regionale sulla bicicletta 2026</td><td>rapporto</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">letta</span></td></tr>' +
+      '<tr><td class="id">S3</td><td>Norme sugli affitti commerciali</td><td>norma</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">letta</span></td></tr>' +
+      '<tr><td class="id">S4</td><td>Annunci di furgoni usati, Nord</td><td>dati</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">letta</span></td></tr>' +
+      '<tr><td class="id">S5</td><td>Offerta del proprietario</td><td>offerta</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">da leggere</span></td></tr>' +
       '</tbody></table></div>',
 
     proHead: '<span class="label">Un agente proattivo</span><h2>Chiudi una task. Il tuo agente aggiorna tutto quello che ne dipende.</h2><p>Tu dici cosa è successo. L\'agente sa quali altri file tocca, dove sono e cosa devono dire adesso. Plancia controlla che l\'abbia fatto.</p>',
@@ -1083,7 +1083,7 @@ History (2 versions, oldest first):
       '<div class="bar"><span class="k">piatto</span><span class="track"><span class="fill" style="width:65.2%"></span></span><span class="v">$1.52</span></div>' +
       '<div class="bar win-row"><span class="k">metodo</span><span class="track"><span class="fill" style="width:52.4%"></span></span><span class="v">$1.22</span></div></div>' +
       '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: un\'azienda inventata in tre strutture, Claude Sonnet, 3 sessioni ciascuna, mediane. Il risparmio viene dalla struttura che il metodo mantiene; rifallo tu.</p>',
-    agentsTerm: '<span class="p">$</span> plancia show D3\n<span class="h">D3 · decisione · presa</span> · work/decisions.md:16\nSeconda officina: Nord\nStoria (2 versioni, dalla più vecchia):\n  2026-11-02 <span class="y">aperta</span>  Nord o Sud?  <span class="d">work/decisions.md:15</span>\n  2026-11-30 <span class="g">presa</span>   Nord  <span class="d">work/decisions.md:16</span> · porta <span class="y">FT2</span>  ← questa\n\n' +
+    agentsTerm: '<span class="p">$</span> plancia show D3\n<span class="h">D3 · decisione · presa</span> · work/decisions.md:16\nSeconda officina: Nord\nStoria (2 versioni, dalla più vecchia):\n  2026-11-02 <span class="y">aperta</span>  Nord o Sud?  <span class="d">work/decisions.md:15</span>\n  2026-11-30 <span class="g">presa</span>   Nord  <span class="d">work/decisions.md:16</span> · porta <span class="y">S2</span>  ← questa\n\n' +
       '<span class="p">$</span> plancia radius D2\n<span class="h">decisione D2</span> Furgone per il ritiro a domicilio: <span class="y">citato 4 volte in 4 file</span>\n  log/2026-11-10.md:3\n  README.md:4\n  product/phase-2.md:10  <span class="d">passo 2.1 Scegliere il furgone usato</span>\n  work/todo.md:7         <span class="d">task T1 Comprare il furgone</span>\n\n' +
       '<span class="p">$</span> plancia check\n<span class="y">1 problema</span>  work/todo.md:9 cita B3, che non esiste più\n<span class="p">$</span> <span class="cursor" aria-hidden="true"></span>',
 

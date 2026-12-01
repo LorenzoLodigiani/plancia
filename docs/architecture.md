@@ -60,7 +60,7 @@ Schemas written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`
 
 The same ID twice in the same type and file (a decision taken and then reopened): the row with the most recent date is current if all have one, otherwise the last; the others get the key `<type>:<id>@<path>#<line>` and a derived `supersedes`. Across files it stays ambiguous.
 
-Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links, tables, and the lines with code blocks emptied but line numbers kept), `formats.ts` (the four formats), `conventions.ts` (roles, status kinds, due dates; no Node imports, so client components can use it), `query.ts` (the `field~text` filter of views and of `plancia find`), `summary.ts`, `history.ts` (the versions of an item), `changelog.ts` (what closed and when, below), `git.ts` (recent commits, and the history of the item files for the changelog), `report.ts` (the text printed by `inspect` and by the Action).
+Other modules of core: `markdown.ts` (mdast + GFM: front matter, headings, links, tables, and the lines with code blocks emptied but line numbers kept), `formats.ts` (the four formats), `conventions.ts` (roles, status kinds, due dates; no Node imports, so client components can use it), `query.ts` (the `field~text` filter of views and of `plancia find`), `summary.ts`, `history.ts` (the versions of an item), `changelog.ts` (what closed and when, below), `git.ts` (recent commits, and the history of the item files for the changelog), `report.ts` (the text printed by `inspect`).
 
 ## The database
 
@@ -135,7 +135,7 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 **Other agents** (1.19, D33). `packages/cli/src/agents.ts` reads each agent's event into one shape and answers in its format. Codex: events and answers like Claude Code's; an edit arrives as `apply_patch`, whose patch text names the files (`*** Update File:`), all of them handled; a stop hook always prints JSON. Cursor: `sessionStart` and `postToolUse` (matcher `Write`) answer with `additional_context`; `beforeShellExecution` (matcher `\bpush\b`) answers with `permission`, explicitly `allow` when the push is fine; `stop` answers with `followup_message`, `loop_count` playing the part of `stop_hook_active`; the conversation is the session. The hook files call the installed `plancia`, otherwise `npx -y plancia-cli@<version>` pinned to the version that wrote them, and say nothing without Node. The texts name `/log` only to Claude Code.
 
-What a session did is kept in `.git/plancia/sessions/`, never in the working tree. The skills (`today`, `log`, `close`, `check`, `setup`, `source`) and the agents (`critic`, `researcher`) are Markdown; `template/` is the repo a new project starts from.
+What a session did is kept in `.git/plancia/sessions/`, never in the working tree. The skills (`today`, `log`, `close`, `check`, `setup`, `source`, `mirror`) and the agents (`critic`, `researcher`) are Markdown; `template/` is the repo a new project starts from.
 
 ## The GitHub App
 

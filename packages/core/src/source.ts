@@ -1,6 +1,6 @@
 /**
  * Where files come from. The rest of the package does not know whether it reads from disk, from a
- * checkout in the Action or from the GitHub API: that is what makes one implementation possible.
+ * checkout on disk or a tarball from GitHub: that is what makes one implementation possible.
  */
 export interface Source {
   /** Paths relative to the repo root, with `/` as separator. */

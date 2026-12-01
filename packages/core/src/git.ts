@@ -7,14 +7,15 @@ const FIELD_SEP = "\x1f";
 /**
  * The latest commits of the repo in `root`, newest first: author, date, message and files touched.
  * Works on a partial clone without blobs too (`--filter=blob:none`): only commits and trees are needed.
- * If `root` is not a git repo, or git is missing, returns an empty list.
+ * If `root` is not a git repo, or git is missing, returns an empty list. When `root` is a folder inside a
+ * bigger repo (the demo inside Plancia's), only the commits that touched it count, with paths relative to it.
  */
 export function recentCommits(root: string, { days = 14, max = 200 } = {}): Commit[] {
   let output: string;
   try {
     output = execFileSync(
       "git",
-      ["log", `--since=${days}.days`, `-n${max}`, "--no-merges", "--no-renames", "--name-only", `--format=${COMMIT_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%aI${FIELD_SEP}%s`],
+      ["log", `--since=${days}.days`, `-n${max}`, "--no-merges", "--no-renames", "--name-only", "--relative", `--format=${COMMIT_SEP}%H${FIELD_SEP}%an${FIELD_SEP}%aI${FIELD_SEP}%s`, "--", "."],
       { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"] },
     );
   } catch {

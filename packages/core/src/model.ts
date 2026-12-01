@@ -144,7 +144,7 @@ export interface Label {
 }
 
 /**
- * The version of the index format. The API refuses a version it does not know, so an Action and a web app
+ * The version of the index format. The API refuses a version it does not know, so an indexer and a web app
  * that are out of step say so instead of saving half an index. It changes only when a field changes meaning.
  */
 export const INDEX_FORMAT = 1;
@@ -166,6 +166,6 @@ export interface Index {
   relations: Relation[];
   diagnostics: Diagnostic[];
   views: View[];
-  /** Recent commits, when the indexer has git (Action, local inspect). */
+  /** Recent commits, when the indexer has git (local inspect, the CLI). */
   commits?: Commit[];
 }

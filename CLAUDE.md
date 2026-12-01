@@ -1,8 +1,8 @@
 # Plancia
 
-Instructions for Claude Code on this repo. How things work in detail: [docs/architecture.md](docs/architecture.md); how our instance is run and deployed: `private/operations.md` (D31). Where the work stands: [docs/roadmap.md](docs/roadmap.md). What was decided: [docs/decisions.md](docs/decisions.md).
+Instructions for Claude Code on this repo. How things work in detail: [docs/architecture.md](docs/architecture.md). Where the work stands: [docs/roadmap.md](docs/roadmap.md). What was decided: [docs/decisions.md](docs/decisions.md).
 
-Talk to the maintainers in Italian. Everything written in the repo (code, messages, documents) is in English.
+Everything written in the repo (code, messages, documents) is in English; talk to people in the language they write in. What only the maintainer needs (their language, how their instance runs) is in `CLAUDE.local.md`, ignored by git.
 
 ## What it is
 
@@ -31,7 +31,7 @@ supabase/           config.toml and migrations/, the only source of the database
 examples/demo/      invented workspace: fixture of the tests and example of configuration
 bench/              the benchmark behind every claim about tokens
 docs/               roadmap, decisions, architecture
-private/            not in this repo: a git repo of its own, ignored here (D31): the daily log, operations, the first context
+private/            ignored by git (D31): the maintainer's own repo of notes (the daily log, operations); for anyone else an empty local folder
 ```
 
 ## Commands
@@ -55,7 +55,7 @@ Local preview, no network and no sign-in: `npm run inspect -- examples/demo --js
 - **Design:** technical and minimal, light theme only. Small radii, cool neutrals, black accent, **no purple**. Statuses in four colours everywhere: green done, yellow in progress and open, red blocked, grey to do. Labels in small uppercase Geist Mono; square badges, no pills. Lists with truncated content use `grid grid-cols-1`, never `grid` alone.
 - **Texts on screen** in English and Italian (D22): every string goes in `apps/web/lib/i18n/en.ts` and `it.ts`, read with `getText()` on the server and `useText()` in client components; dates with the `locale` they return. The CLI's texts are in `packages/cli/src/text.ts`.
 - **Interface** on shadcn/ui (Base UI, Tailwind 4, lucide icons). Components are in `apps/web/components/ui/`; add one with `npx shadcn@latest add <name>` from `apps/web`. To render a link as a button use `buttonVariants()`, not `asChild`.
-- **Database:** every table needs its `grant` in the migration (new Supabase projects give none); `security definer` functions go in the `internal` schema. No write policy for users: only the server writes. After a migration, `supabase db advisors --linked` must report nothing about tables, policies or functions (`private/operations.md`).
+- **Database:** every table needs its `grant` in the migration (new Supabase projects give none); `security definer` functions go in the `internal` schema. No write policy for users: only the server writes. After a migration, `supabase db advisors --linked` must report nothing about tables, policies or functions.
 - **A real repo** is tried without writing into it: `npm run inspect -- <folder> --schema <file>`. The trial schema of a real project is never committed here.
 
 ## How the work is tracked
@@ -64,6 +64,6 @@ This repo follows its own method and is indexed by Plancia like any other projec
 
 - **Steps** have an ID (`phase.number`) and live in `docs/roadmap/phase-N.md` as `- ⬜ 1.6 Title` (⬜ to do, 🟡 in progress, ✅ done, ⛔ blocked; optional ` — owner: Name · due: YYYY-MM-DD`). A done step moves to [docs/roadmap/archive/done.md](docs/roadmap/archive/done.md), under the title of its phase.
 - After a step is closed: move it to the archive, rewrite (do not lengthen) the "Status" section of its phase, update the phase's row in [docs/roadmap.md](docs/roadmap.md). The story goes in the log and in the commit.
-- **Decisions** go in [docs/decisions.md](docs/decisions.md) with the next free ID; what waits for the maintainer goes in "Needs you" of the roadmap index (`B1`, `B2`…), one line each; an ID that is gone on purpose is struck through where it is still cited (`~~B2~~`).
-- **Log:** `/log` writes `private/log/YYYY-MM-DD.md` (private, D31); `/today` opens the day from `npm run plancia -- today`. Before a commit, `npm run plancia -- check` must report no problems.
+- **Decisions** go in [docs/decisions.md](docs/decisions.md) with the next free ID; what waits for the maintainer goes in "Needs you" of the roadmap index (`B1`, `B2`…), one line each, and moves to "Answered" when it is done; an ID that is gone on purpose is struck through where it is still cited (`~~B2~~`).
+- **Log:** `/log` writes `private/log/YYYY-MM-DD.md` (D31): the maintainer's, in their private repo; for a contributor it stays on their machine, and the commit message carries the story. `/today` opens the day from `npm run plancia -- today`. Before a commit, `npm run plancia -- check` must report no problems.
 - Decisions and the state of the project live in the repo, not in Claude's memory.

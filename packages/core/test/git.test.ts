@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -28,6 +28,15 @@ it("reads the latest commits with author, message and files, newest first", () =
   expect(c[0]!.sha).toMatch(/^[0-9a-f]{40}$/);
   expect(Number.isNaN(Date.parse(c[0]!.date))).toBe(false);
   expect(JSON.stringify(c)).not.toContain("marta@example.com");
+});
+
+it("keeps to a folder inside a bigger repo, with paths relative to it", async () => {
+  await mkdir(path.join(dir, "demo"));
+  await writeFile(path.join(dir, "demo/c.md"), "# C\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "Third: the demo");
+  expect(recentCommits(path.join(dir, "demo")).map((c) => [c.message, c.files])).toEqual([["Third: the demo", ["c.md"]]]);
+  expect(recentCommits(dir)[0]!.files).toEqual(["demo/c.md"]);
 });
 
 it("returns an empty list outside a git repo", () => {

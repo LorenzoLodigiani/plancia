@@ -25,7 +25,7 @@ export function pruner(schema: Schema): (folder: string) => boolean {
 }
 
 /**
- * Reads the repo and builds the index from scratch. The one implementation: the Action,
+ * Reads the repo and builds the index from scratch. The one implementation: the GitHub App on the server,
  * the CLI and the web app all use it.
  */
 export async function buildIndex(source: Source, schema: Schema): Promise<Index> {

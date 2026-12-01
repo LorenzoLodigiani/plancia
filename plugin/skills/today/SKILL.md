@@ -26,7 +26,7 @@ What the project is: the first lines of `CLAUDE.md`. Where things live: `.planci
    - `plancia today`: deadlines, blockers, decisions to take, items in progress, notes left in `.plancia/inbox/`, commits since yesterday;
    - `plancia check`: only the count of problems and the first three;
    - the last entry of the most recent log (the folder of the schema's `log` key, by default `log/`): `ls <folder> | tail -1`, then only from its last `## HH:MM`. Its "Next steps" come first;
-   - `git status -sb`, `git log --oneline -3`, and whether the branch is behind or ahead of its remote at the last fetch.
+   - `git fetch --quiet` first (skip it offline): what others pushed is seen only once fetched. Then `git status -sb`, `git log --oneline -3`, and whether the branch is behind or ahead of its remote.
 
 2. **Read the indexes only**: the first 10 lines of `CLAUDE.md`, and the files the schema uses as a panel or roadmap index if there are any (for example `work/README.md`, `product/roadmap.md`): "Where we stand" and "Needs you".
 

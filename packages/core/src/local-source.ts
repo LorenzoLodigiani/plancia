@@ -7,7 +7,7 @@ import type { Source } from "./source.ts";
 const ALWAYS_SKIPPED = new Set([".git", "node_modules", ".next", ".vercel", ".venv"]);
 
 /**
- * Source on the local disk (CLI and Action). `prune` gets the relative path of a folder and says
+ * Source on the local disk (the CLI and `inspect`). `prune` gets the relative path of a folder and says
  * whether to skip it entirely: on a repo with hundreds of excluded MB it avoids visiting them.
  */
 export function localSource(root: string, prune?: (folder: string) => boolean): Source {

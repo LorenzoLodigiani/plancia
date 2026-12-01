@@ -37,7 +37,7 @@ const t0 = performance.now();
 const index = await buildIndex(localSource(root, pruner(schema)), schema);
 const ms = Math.round(performance.now() - t0);
 
-// Like the Action: when the folder is a git repo, the index also carries the latest commits.
+// When the folder is a git repo, the index also carries the latest commits.
 index.commits = recentCommits(root, { days: 30, max: 400 });
 if (jsonFile) await writeFile(jsonFile, JSON.stringify(index, null, 2));
 console.log(report(index, ms));

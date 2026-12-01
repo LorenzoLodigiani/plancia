@@ -29,7 +29,8 @@ By hand:
 /plugin marketplace add LorenzoLodigiani/plancia
 /plugin install plancia@plancia
 
-# Any agent, or you: the command alone (Node 20 or later)
+# Any agent, or you: the command alone (Node 20 or later), in your repo
+npx plancia-cli init            # proposes .plancia/schema.yaml from what repeats in the repo; --write writes it
 npx plancia-cli check
 npx plancia-cli today
 ```
@@ -121,8 +122,9 @@ npm test                                     # every package; the database runs 
 npm run plancia -- today --root examples/demo
 npm run plancia -- radius D2 --root examples/demo
 
-# the web app on the example, without network or sign-in
-npm run inspect -- examples/demo --json /tmp/index.json
+# the web app on the example, without network, sign-in or keys
+cp -R examples/demo /tmp/plancia-demo           # a copy outside this repo, so it shows none of Plancia's commits
+npm run inspect -- /tmp/plancia-demo --json /tmp/index.json
 cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev    # then open /w/preview
 ```
 

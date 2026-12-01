@@ -19,7 +19,13 @@ A starting repo for a project run together with an AI agent: the work, the produ
 
 ## First steps
 
-1. Create your repo from this template, clone it and open it in Claude Code (`claude`). Node 20 or newer must be installed.
+1. Copy the template into a new folder, make it a repo and open it in Claude Code. Node 20 or newer must be installed.
+
+   ```bash
+   npx degit LorenzoLodigiani/plancia/template my-project
+   cd my-project && git init && claude
+   ```
+
 2. Accept the Plancia plugin when Claude Code proposes it.
 3. Run `/setup`: the agent asks about the project and fills every `{{…}}` placeholder.
 4. From then on: `/today` to start the day, `/close` to end it.

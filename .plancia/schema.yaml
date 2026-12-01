@@ -32,7 +32,7 @@ types:
     source: docs/roadmap.md
     format: table
     id: 'B\d+'
-    sections: { "Needs you": open }
+    sections: { "Needs you": open, "Answered": done }
   log:
     source: "private/log/*.md"
     format: document
