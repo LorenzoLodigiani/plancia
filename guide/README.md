@@ -26,7 +26,7 @@ The agent side works on its own: a repo with a schema and the command is already
 - [Getting started](getting-started.md): set Plancia up on a repo, with your agent or by hand.
 - [The schema](schema.md): every key of `.plancia/schema.yaml`, the four formats, statuses and conventions.
 - [Commands](commands.md): what `plancia` answers, and how agents use it.
-- [The Claude Code plugin](plugin.md): the hooks, the skills, and what they write. Each one has its page: [the hooks](hooks.md), [/setup](skill-setup.md), [/today](skill-today.md), [/log](skill-log.md), [/close](skill-close.md), [/check](skill-check.md), [/source](skill-source.md).
+- [The Claude Code plugin](plugin.md): the hooks, the skills, and what they write. Each one has its page: [the hooks](hooks.md), [/setup](skill-setup.md), [/today](skill-today.md), [/log](skill-log.md), [/close](skill-close.md), [/check](skill-check.md), [/source](skill-source.md), [/worktree](skill-worktree.md).
 - [Where it runs](where-it-runs.md): what Plancia needs from the way you work, and what each part gives in a terminal, an editor, the cloud, Codex, Cursor, Obsidian or parallel worktrees.
 - [Self-hosting the web app](self-hosting.md): Supabase, Vercel, the GitHub App and the first users.
 - [Changelog](https://plancia.xyz/changelog/): what was closed and decided, by date, derived from the repo.

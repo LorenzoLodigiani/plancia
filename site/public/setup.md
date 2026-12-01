@@ -8,6 +8,8 @@ Plancia reads the Markdown files a project already has (tasks, decisions, roadma
 
 Plancia adapts to the repo. One file, `.plancia/schema.yaml`, says where each kind of item lives and how to read it. Your job is to write that file for this repo.
 
+**An empty repo** (no Markdown of its own, or only a README) has no structure to adapt to. Tell the person, and offer Plancia's template, the layout Plancia was designed around: a map for the agent, a to-do with IDs, decisions, people, a roadmap in phases, sources, a daily log, and a schema that already reads them. After a yes, copy it without overwriting anything: `t="$(mktemp -d)/template" && npx -y degit LorenzoLodigiani/plancia/template "$t" && cp -Rn "$t"/. .`. Then fill its `{{…}}` placeholders from what the person tells you about the project, and for its blocks marked `optional:` in `CLAUDE.md` and `.plancia/schema.yaml` (business registries; two folders, one per area), ask whether to keep each. In Claude Code with the plugin, `/setup` does all of this. The steps below are for a repo that has a structure of its own.
+
 ## Rules
 
 1. **Do not move, rename or rewrite any existing file.** The repo's structure and formats stay as they are.

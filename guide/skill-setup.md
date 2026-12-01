@@ -1,11 +1,11 @@
 ---
 title: /setup
-description: Sets a repo up for Plancia, the template's placeholders or the schema of an existing repo, and writes nothing else without a yes.
+description: Sets a repo up for Plancia, the schema of an existing repo or Plancia's template for a new one, and writes nothing else without a yes.
 sidebar:
   order: 6
 ---
 
-`/setup` makes a repo readable by Plancia. You start it yourself, once per project. It sees which case it is in from the first line of the schema.
+`/setup` makes a repo readable by Plancia. You start it yourself, once per project. It sees which of three cases it is in: a repo with a structure of its own, an empty repo, or a repo born from the template.
 
 ## An existing repo
 
@@ -23,12 +23,18 @@ The repo keeps its structure: no file is moved, renamed or rewritten, and the on
 
 It mentions the [experimental parts](mirrors.md) in one line, and sets one up only if you choose it.
 
+## An empty repo
+
+With no Markdown of its own there is nothing to adapt to. It proposes Plancia's [template](https://github.com/LorenzoLodigiani/plancia/tree/main/template), the layout Plancia was designed around, or to start with a structure of your own and run `/setup` again later. After a yes it copies the template into the repo, overwriting nothing (a file that was there already, like a README, is merged only with your yes), and goes on as below.
+
 ## A new repo from the template
 
-The [template](https://github.com/LorenzoLodigiani/plancia/tree/main/template) becomes your project, and at the end no `{{…}}` is left.
+The template becomes your project, and at the end no `{{…}}` is left.
 
-1. Reads what you already have (notes, a context document) and asks only what is missing, in one message of numbered questions: the project in two lines, where it starts from, the rules that never change, the first phases of the product, the most urgent work, who reads the documents that leave the repo, who works on it.
-2. Writes `CLAUDE.md`, the README, the context, the roadmap and its phases, the panel, the first tasks and decisions. What you did not say becomes a line "to decide", never an invented fact.
+1. Reads what you already have (notes, a context document) and asks only what is missing, in one message of numbered questions: the project in two lines, where it starts from, the rules that never change, the first phases of the product, the most urgent work, who reads the documents that leave the repo, who works on it. And two optional parts, with what each is for:
+   - **Business registries**: customers in negotiation, the team, strategy, market and sales. For a project that sells something.
+   - **Two folders**: a second folder of the repo on a `product` branch, so one agent session works on the business and another on the product at the same time without conflicts ([/worktree](skill-worktree.md)).
+2. Writes `CLAUDE.md`, the README, the context, the roadmap and its phases, the panel, the first tasks and decisions, and keeps or removes each optional part. What you did not say becomes a line "to decide", never an invented fact.
 3. Checks that no placeholder is left and `plancia check` is clean, writes the first log entry, and proposes the commit.
 
 It can run again later, to add areas or phases in bulk.

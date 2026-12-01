@@ -16,7 +16,7 @@ Node 20 or later must be on the machine. In Claude Code:
 /plugin install plancia@plancia
 ```
 
-Then `/setup` in the repo: on an existing repo it writes `.plancia/schema.yaml` for the files already there, on a repo born from the [template](../template) it fills the placeholders. Nothing else is written without a yes.
+Then `/setup` in the repo: on an existing repo it writes `.plancia/schema.yaml` for the files already there; on an empty repo it proposes the [template](../template), and on a repo born from it fills the placeholders. Nothing else is written without a yes.
 
 ## Hooks
 
@@ -46,12 +46,13 @@ Without `--write` it prints the file. An existing file keeps its other hooks; Pl
 
 | Skill | What it does |
 |---|---|
-| [/setup](skill-setup.md) | Sets a repo up: the schema of an existing repo, or the template's placeholders |
+| [/setup](skill-setup.md) | Sets a repo up: the schema of an existing repo, or the template for a new one, with its optional parts |
 | [/today](skill-today.md) | Opens the day: what is due, blocked and to decide, the last log's next steps, git; proposes two to four things |
 | [/log](skill-log.md) | Writes the session's entry in the log of the day from a skeleton built from git, and checks that archive, status sections and decisions follow the work |
 | [/close](skill-close.md) | Ends the day or the session: last log entry, uncommitted work, an optional handoff for a new session |
 | [/check](skill-check.md) | `plancia check` explained: what each finding means and how to fix it |
 | [/source](skill-source.md) | Files an external document as a source card with an ID, with its facts and their page, and checks every quote word for word |
+| [/worktree](skill-worktree.md) | A second folder of the repo on its own branch, to work on the business and the product in two sessions at once |
 | [/mirror](mirrors.md) | Experimental. Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it |
 
 Two agents come with it: `critic` reads a document that leaves the repo as the person who must say yes would; `researcher` does research with a source for every number.

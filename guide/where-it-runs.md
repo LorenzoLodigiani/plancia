@@ -46,6 +46,7 @@ Two things to know:
 
 - **The web app shows the branch it indexes.** Work in a worktree appears there once it is merged and pushed.
 - **Closing items goes through a file of the branch.** Two agents that each closed a step of the same phase by hand would touch the same lines (the phase's list and its Status section, the archive, the row of the roadmap index), and their branches would conflict at merge, every time. So in a worktree an agent runs `plancia close <ID> --note "…"`: the closing goes in `.plancia/closing/<branch>.md`, a file no other branch touches, and the merge is clean. The index counts the item as done from then on. After the merge, on the main checkout, the session starts with the closings that wait; `plancia closing --write` sets their statuses and archives them, and the agent rewrites each Status section once, with the notes the branches left. The hooks know they are in a worktree: there they archive nothing, and an edit that marks an item done is pointed out. `PLANCIA_PARALLEL=1` or `0` decides instead.
+- **Two areas, two folders.** The same mechanism lets one person or two work on the business and the product at once, each area in its own folder: [/worktree](skill-worktree.md).
 - **New IDs can collide.** Two agents that each take "the next free ID" for a decision both write the same ID: after the merge `plancia check` reports the two rows with one ID and one date (`same-id-same-date`) and the push stops until one gets a new ID.
 
 ## Without an agent

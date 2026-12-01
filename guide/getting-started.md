@@ -5,7 +5,12 @@ sidebar:
   order: 1
 ---
 
-Plancia needs one file in your repo, `.plancia/schema.yaml`, which says where each kind of item lives and how to read it. The quickest way to write it is to let your agent do it.
+Plancia needs one file in your repo, `.plancia/schema.yaml`, which says where each kind of item lives and how to read it. Two ways in, depending on where you start:
+
+- **Your repo, your structure.** Plancia adapts to the layout you already use: the agent writes the schema for your files as they are, and nothing moves. The rest of this page.
+- **Starting from zero**, with no structure of your own: use the one Plancia was designed around. See [Starting a new project](#starting-a-new-project).
+
+The quickest way to write the schema is to let your agent do it.
 
 ## With your agent
 
@@ -73,9 +78,18 @@ Then `/setup` in the repo does the same work as the prompt above.
 
 ## Starting a new project
 
-[`template/`](../template) is a repo to start from: a map for the agent, a to-do with IDs, decisions, people, a roadmap in phases with an archive, sources, and a schema that already declares all of it. It is a folder of this repo; copy it into a new one:
+[`template/`](../template) is the layout Plancia was designed around: a map for the agent, a to-do with IDs, decisions, people, a roadmap in phases with an archive, sources, the daily log, and a schema that already declares all of it.
+
+In Claude Code with the plugin, run `/setup` in an empty repo: it proposes the template and copies it there, overwriting nothing. Or copy it by hand:
 
 ```bash
 npx degit LorenzoLodigiani/plancia/template my-project
 cd my-project && git init && claude    # then /setup
 ```
+
+[/setup](skill-setup.md) asks about the project and fills the template, and asks about two optional parts, keeping or removing each:
+
+- **Business registries**: customers in negotiation, the team, strategy, market and sales. For a project that sells something; without them the business is the to-do, the decisions and the people.
+- **Two folders**: a second folder of the repo on a `product` branch, in its own window with its own agent session. One session works on the business and the other on the product and the code, at the same time, each changing only its own files, so the merge is always clean. Worth it when the two move in parallel; with one session at a time a single folder is simpler. [/worktree](skill-worktree.md) explains it and adds it later too.
+
+The template is a starting point, not a rule: rename folders or formats as you like and update the schema with them.

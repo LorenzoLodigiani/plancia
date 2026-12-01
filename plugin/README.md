@@ -11,7 +11,7 @@ Node 20 or newer must be on the machine: the hooks and the skills run the `planc
 /plugin install plancia@plancia
 ```
 
-Then, in the repo: `/setup`. On a repo born from the template it fills the placeholders; on an existing repo it writes `.plancia/schema.yaml` for the files already there, and nothing else without a yes.
+Then, in the repo: `/setup`. On an existing repo it writes `.plancia/schema.yaml` for the files already there, and nothing else without a yes; on an empty repo it proposes Plancia's template, and on a repo born from it fills the placeholders.
 
 ## Skills
 
@@ -21,8 +21,9 @@ Then, in the repo: `/setup`. On a repo born from the template it fills the place
 | `/log` | Writes the session's entry in the log of the day and checks that archive, Status sections, roadmap and decisions follow the work |
 | `/close` | Ends the day or the session: last log entry, uncommitted work, an optional handoff for a new session |
 | `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
-| `/setup` | Sets a repo up: the template's placeholders, or the schema of an existing repo |
+| `/setup` | Sets a repo up: the schema of an existing repo, or the template for a new one, with its optional parts |
 | `/source` | Files an external document as a source card with an ID, with the facts and their page |
+| `/worktree` | A second folder of the repo on its own branch, to work on two areas in two sessions at once |
 | `/mirror` | Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it |
 
 ## Hooks

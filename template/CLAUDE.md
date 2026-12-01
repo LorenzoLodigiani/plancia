@@ -17,6 +17,18 @@ This repo is the project's memory: the work, the product roadmap, the decisions,
 | The context the project started from | [docs/context.md](docs/context.md) |
 | What was done, day by day | `log/YYYY-MM-DD.md` |
 
+<!-- optional: business. /setup keeps this block or removes it with its files. -->
+The business, beyond the to-do:
+
+| What | Where |
+|---|---|
+| Customers in negotiation: stage, contact, next step, value | [work/customers.md](work/customers.md) |
+| Partners, collaborators, freelancers (each person here or in people, not both) | [work/team.md](work/team.md) |
+| The reasoning behind the decisions: the problem, the size, how it sells, the risks | [work/strategy.md](work/strategy.md) |
+| Market figures and competitors, each with its source | [work/market.md](work/market.md) |
+| Sales process, prices, materials | [work/sales.md](work/sales.md) |
+<!-- /optional: business -->
+
 Every fact has one home, written in full there; other files link to it with half a line at most.
 
 ## Formats
@@ -24,8 +36,24 @@ Every fact has one home, written in full there; other files link to it with half
 - Task: `- [ ] **T1 · Title** — owner: Name · due: YYYY-MM-DD` with `[ ]` to do, `[~]` in progress, `[!]` blocked, `[x]` done. Sub-items indented by two spaces.
 - Step: `- ⬜ 0.1 Title — owner: Name · due: YYYY-MM-DD` with ⬜ to do, 🟡 in progress, ✅ done, ⛔ blocked; owner and due are optional.
 - Decisions and blockers: tables under the headings "Decisions taken", "Decisions open" and "Needs you", the ID in the first column. A decision that changes is never rewritten: add a new row with the same ID and today's date, and leave the old one; Plancia shows the versions as the decision's history. Rewrite a row only to fix a typo.
-- People: one row per person, with a `Stage` column.
+- Registries (people, customers, team): one row each, with a `Stage` column.
 - Sources: one file per card, `sources/S<n>-short-name.md`, with the front matter of [sources/README.md](sources/README.md).
+
+<!-- optional: two-folders. /setup keeps this block or removes it. -->
+## Two folders: work and product in parallel
+
+The repo is open in two folders, each in its own window with its own agent session, so the work and the product move at the same time without touching each other's files.
+
+| Folder | Branch | Its files |
+|---|---|---|
+| The main one | `main` | `work/`, `sources/`, `docs/`, `CLAUDE.md`; the merges and the pushes |
+| `<repo> product`, next to it | `product` | `product/` and the code |
+
+- **The files of an area are changed only from its folder**, reformatting included: the same file changed on both sides is a conflict at the merge. `log/` is written from both and merges by itself. When the work touches the other area, say so and propose to do it from the other folder.
+- **In the product folder, steps are closed with `plancia close <ID> --note "…"`**: Plancia sees it as a parallel worktree. After the merge, in the main folder, `plancia closing --write` sets their status and archives them, and the Status sections are rewritten once.
+- **In the evening** `/close` in the product folder (commit, then merge into `main`), then `/close` in the main one (closings applied, push). `/today` says when one branch has commits the other has not taken.
+- `/worktree` creates, lists and removes the second folder.
+<!-- /optional: two-folders -->
 
 ## Rules that never change
 

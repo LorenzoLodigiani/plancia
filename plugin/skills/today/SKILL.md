@@ -34,6 +34,7 @@ What the project is: the first lines of `CLAUDE.md`. Where things live: `.planci
    - Deadlines within 7 days or already past.
    - A "Next step" of the log that the roadmap does not have, a blocker that no longer blocks, a decision the log says was taken and the decisions file still has open: report contradictions, do not pick one.
    - Commits to take from the remote: propose `git pull --rebase`. Uncommitted work from an earlier session: say so.
+   - Two folders (`git worktree list` shows more than one): in the main folder, the other branches' commits not yet merged (`git log --oneline main..<branch>`); in a second folder, the commits of `main` it has not taken (`git log --oneline HEAD..main`): propose `git merge main`.
    - A repo still to set up from the template (`grep -q "^# plancia-template" .plancia/schema.yaml`): propose `/setup`.
    - On **Monday**: remind the weekly review of the panel (done items to archive, priorities of the next two weeks).
 

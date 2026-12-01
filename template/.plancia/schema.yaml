@@ -56,6 +56,26 @@ types:
     status_from: Stage
     label: Person
     plural: People
+  # optional: business. Customers and team, kept or removed by /setup with work/customers.md, team.md, strategy.md, market.md, sales.md.
+  customer:
+    source: work/customers.md
+    format: table
+    registry: true
+    tables: [Customers]
+    title_column: Customer
+    status_from: Stage
+    label: Customer
+    plural: Customers
+  member:
+    source: work/team.md
+    format: table
+    registry: true
+    tables: [Team]
+    title_column: Name
+    status_from: Stage
+    label: Team member
+    plural: Team
+  # /optional: business
 # The log of a day: where the agent writes what was done. Logs are indexed as documents, with what they cite.
 log: log/YYYY-MM-DD.md
 # The sources: one card per external document (report, regulation, dataset, deck received), in sources/.
@@ -68,8 +88,17 @@ log: log/YYYY-MM-DD.md
 #     plural: Sources
 #   views: - { name: Sources, type: registry, of: source, fields: [type, author, date, authority], filters: [type, authority, status] }
 citable_ids: '\b([TDBS]\d{1,3})\b'
-status_words: { done: [read, superseded] }
+# The words of sources (read, superseded) and of the stages of customers and team.
+status_words:
+  done: [read, superseded, signed, lost, left]
+  in_progress: [meeting, offer, active]
+  blocked: [paused]
 views:
   - { name: Work, type: kanban, of: [task, step], columns: status }
   - { name: Roadmap, type: roadmap, of: step }
   - { name: People, type: registry, of: person, fields: [Role and organisation, Next step], filters: [Stage] }
+  # optional: business
+  - { name: Customers, type: registry, of: customer, fields: [Contact and role, Next step, Value], filters: [Stage] }
+  - { name: Customers by stage, type: kanban, of: customer, columns: stage }
+  - { name: Team, type: registry, of: member, fields: [Role, Commitment], filters: [Stage] }
+  # /optional: business

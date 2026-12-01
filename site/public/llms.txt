@@ -15,7 +15,7 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - [Commands](https://plancia.xyz/docs/commands.md): what `plancia` answers and how agents use it
 - [The Claude Code plugin](https://plancia.xyz/docs/plugin.md): hooks, skills and what they write
 - [The hooks](https://plancia.xyz/docs/hooks.md): what the four hooks do on their own, when they speak, what they write
-- The skills, one page each: [/setup](https://plancia.xyz/docs/skill-setup.md), [/today](https://plancia.xyz/docs/skill-today.md), [/log](https://plancia.xyz/docs/skill-log.md), [/close](https://plancia.xyz/docs/skill-close.md), [/check](https://plancia.xyz/docs/skill-check.md), [/source](https://plancia.xyz/docs/skill-source.md)
+- The skills, one page each: [/setup](https://plancia.xyz/docs/skill-setup.md), [/today](https://plancia.xyz/docs/skill-today.md), [/log](https://plancia.xyz/docs/skill-log.md), [/close](https://plancia.xyz/docs/skill-close.md), [/check](https://plancia.xyz/docs/skill-check.md), [/source](https://plancia.xyz/docs/skill-source.md), [/worktree](https://plancia.xyz/docs/skill-worktree.md)
 - [Linear and Notion mirrors](https://plancia.xyz/docs/mirrors.md) (experimental, set up only when the person chooses it): issues and pages from outside the repo, mirrored as read-only Markdown through their MCP servers
 - [Where it runs](https://plancia.xyz/docs/where-it-runs.md): what Plancia needs from the way you work: terminal, editor, desktop app, cloud sessions, Codex, Cursor, Obsidian, parallel worktrees
 - [Self-hosting the web app](https://plancia.xyz/docs/self-hosting.md): Supabase, Vercel, the GitHub App, users

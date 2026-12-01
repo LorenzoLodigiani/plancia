@@ -26,6 +26,13 @@ Teams whose work lives in a git repo: plans, tasks, decisions or notes as Markdo
 
 ## Set it up
 
+Two ways in, depending on where you start:
+
+- **Your repo, your structure.** Plancia adapts to the layout and the formats you already use: it reads them as they are and adds one file that describes them. Nothing moves.
+- **Starting from zero**, with no structure of your own: use the one Plancia was designed around, [template/](template/). A map for the agent, a to-do with IDs, decisions, people, a roadmap in phases with its archive, sources and a daily log, already described for Plancia. `/setup` fills it with your project and asks about two optional parts: registries for the business (customers, team, strategy, market, sales), and two folders, so one agent session works on the business and another on the product at the same time without conflicts.
+
+### On your repo
+
 Paste this into Claude Code, Codex or Cursor, inside your repo:
 
 ```text
@@ -47,6 +54,17 @@ npx plancia-cli init --write    # writes it, the only file Plancia adds
 npx plancia-cli check
 npx plancia-cli today
 ```
+
+### From zero, with the template
+
+In Claude Code, with the plugin installed, run `/setup` in an empty repo: it proposes the template, copies it there and interviews you to fill it. Or copy it by hand:
+
+```bash
+npx degit LorenzoLodigiani/plancia/template my-project
+cd my-project && git init && claude    # then /setup
+```
+
+The template is a starting point, not a rule: rename folders or formats as you like and update the schema with them.
 
 ## How it works
 
@@ -155,7 +173,7 @@ packages/core/      reads the schema and the formats, builds the index
 packages/cli/       the plancia command, bundled in one file for npm and the plugin
 apps/web/           the web app (Next.js, Supabase) and its GitHub App
 plugin/             the Claude Code plugin: skills, agents, hooks
-template/           a repo to start a new project from
+template/           the layout Plancia was designed around, to start a new project from
 examples/demo/      an invented workspace: the tests' fixture and an example of configuration
 bench/              the benchmark behind every claim about tokens
 site/               the site (Astro): the landing, setup.md and llms.txt, the docs and the changelog

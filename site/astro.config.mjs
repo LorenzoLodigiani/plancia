@@ -57,7 +57,7 @@ export default defineConfig({
         },
         {
           label: "The Claude Code plugin",
-          items: ["docs/plugin", "docs/hooks", "docs/skill-setup", "docs/skill-today", "docs/skill-log", "docs/skill-close", "docs/skill-check", "docs/skill-source"],
+          items: ["docs/plugin", "docs/hooks", "docs/skill-setup", "docs/skill-today", "docs/skill-log", "docs/skill-close", "docs/skill-check", "docs/skill-source", "docs/skill-worktree"],
         },
         { label: "Experimental", items: ["docs/mirrors", "docs/publish"] },
         // Also in the header, which Starlight hides on small screens: here it stays reachable from the menu.

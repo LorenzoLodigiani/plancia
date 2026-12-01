@@ -1,7 +1,7 @@
 {
   "name": "plancia",
-  "description": "One shared memory for every agent on your team: the repo's Markdown indexed as Plancia reads it, hooks that say what an edit touches elsewhere and stop a push that check would fail, and /today, /log, /close, /check, /setup, /source, /mirror.",
-  "version": "0.6.0",
+  "description": "One shared memory for every agent on your team: the repo's Markdown indexed as Plancia reads it, hooks that say what an edit touches elsewhere and stop a push that check would fail, and /today, /log, /close, /check, /setup, /source, /worktree, /mirror.",
+  "version": "0.7.0",
   "author": {
     "name": "Lorenzo Lodigiani",
     "url": "https://github.com/LorenzoLodigiani"

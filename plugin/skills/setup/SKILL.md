@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Sets a repo up for Plancia. On a repo born from the Plancia template it interviews the user and fills every {{…}} placeholder; on an existing repo it writes .plancia/schema.yaml for the files already there, and nothing else without a yes. Use it when the user writes /setup, right after creating a repo from the template, when /today or /check report placeholders left, or when the user asks to "set up Plancia", "configurare Plancia".
+description: Sets a repo up for Plancia. On an empty repo it proposes Plancia's template; on a repo born from the template it interviews the user, asks about the optional parts and fills every {{…}} placeholder; on an existing repo it writes .plancia/schema.yaml for the files already there, and nothing else without a yes. Use it when the user writes /setup, right after creating a repo from the template, when /today or /check report placeholders left, or when the user asks to "set up Plancia", "configurare Plancia".
 # Read-only commands of the plugin: no confirmation during the skill.
 allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" check)
@@ -17,7 +17,24 @@ disable-model-invocation: true
 
 **The `plancia` command.** `node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" <command>`, from the root of the repo; written `plancia` below. If the path still contains the text `CLAUDE_PLUGIN_ROOT` (a placeholder that was not replaced), use the most recent installed copy instead: `ls -t ~/.claude/plugins/cache/*/plancia/*/bin/plancia.mjs | head -1`.
 
-First see which case this is: `grep -q "^# plancia-template" .plancia/schema.yaml` succeeds → **a new repo from the template**, whose first line of the schema says so. Otherwise → **an existing repo**, whatever `{{…}}` its files hold (Helm, Jinja, Vue and others use them too).
+First see which case this is:
+- `grep -q "^# plancia-template" .plancia/schema.yaml` succeeds → **a new repo from the template**, whose first line of the schema says so.
+- No `.plancia/schema.yaml`, and no Markdown of the project's own (`git ls-files '*.md'` lists nothing, or only a README and a licence) → **an empty repo**.
+- Otherwise → **an existing repo**, whatever `{{…}}` its files hold (Helm, Jinja, Vue and others use them too).
+
+## An empty repo
+
+There is no structure to adapt to. Say so in two lines and offer the choice:
+- **Plancia's template** (recommended): the layout Plancia was designed around. A map for the agent (`CLAUDE.md`), a to-do with IDs, decisions, people, a roadmap in phases with its archive, sources, the daily log, and a schema that already reads all of it. Some parts are optional and asked about next.
+- **A structure of their own**: they write their first files as they like, and `/setup` runs again once there is something to read.
+
+After a yes to the template (not a git repo yet: `git init` first, after a yes):
+
+```bash
+t="$(mktemp -d)/template" && npx -y degit LorenzoLodigiani/plancia/template "$t" && { cp -Rn "$t"/. . ; ls -A "$t"; }
+```
+
+`cp -n` overwrites nothing: compare the list with the files already there and, for each one that was not copied (often `README.md` or `.gitignore`), propose to merge the template's lines into it. Without network, say so and stop. Then go on as **a new repo from the template**.
 
 ## A new repo from the template
 
@@ -34,6 +51,8 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    6. Who reads the documents that leave the repo (customers, partners, funders): the `critic` agent plays them.
    7. Who works on the repo, and the stack if there is one.
    8. What must happen by when for the project to go on.
+   9. **Business registries?** Customers in negotiation, the team, strategy, market, sales (`work/customers.md`, `team.md`, `strategy.md`, `market.md`, `sales.md`). Worth it for a project that sells something; without them the business is the to-do, the decisions and the people. They can be added later.
+   10. **Two folders?** Explain the sense in a few lines: a second folder of the same repo on a `product` branch (a git worktree), opened in a second window with its own agent session. One session works on `work/`, the other on `product/` and the code, at the same time: each changes only its own area's files, so they never conflict at the merge, and each reads only its area. In the evening the product branch is merged into `main`. Worth it when the product has code and the two move in parallel, by one person in two windows or by two people; with one session at a time a single folder is simpler. `/worktree` adds it later too.
 
 3. **Write**, without inventing: what the user did not say becomes a line "to decide" among the open questions of `work/decisions.md`, not a placeholder.
    - `CLAUDE.md`: description, rules that never change, readers, stack. Keep it short: it is read at every session.
@@ -42,8 +61,10 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    - `work/README.md` (panel), `work/todo.md` with the first tasks, `work/decisions.md` (fixed points and first decisions), `work/people.md` if people were named.
    - `.plancia/schema.yaml`: the project's name; new ID prefixes in the patterns and in `citable_ids` if any were added.
    - Replace `{{DATE}}` with today's date.
+   - **The optional parts**, marked by `optional: business` and `optional: two-folders` comments in `CLAUDE.md` and `.plancia/schema.yaml`. Kept: remove only the two marker lines around the block, and fill what the user said (customers and team named go in their files). Not kept: remove the block with its markers; for the business, also the five files and the words "customers, team" in the registries line of `CLAUDE.md`'s formats.
+   - **Two folders kept**: after the commit, propose `/worktree new product` to create the second folder.
 
-4. **Check**: the grep of placeholders finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote. Then remove the `# plancia-template` line from `.plancia/schema.yaml`: the repo is no longer the template.
+4. **Check**: the grep of placeholders finds nothing, `grep -rn "optional:" CLAUDE.md .plancia/schema.yaml` finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote. Then remove the `# plancia-template` line from `.plancia/schema.yaml`: the repo is no longer the template.
 
 5. **First log entry** with the `log` skill. Propose the commit ("Set up the project from the Plancia template"), not without a yes.
 
