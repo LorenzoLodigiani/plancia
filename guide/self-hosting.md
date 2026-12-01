@@ -27,7 +27,9 @@ One person sets it up once. After that, linking a repo is installing a GitHub Ap
    supabase db push
    ```
 
-3. In the Supabase dashboard, under Authentication, turn off sign-ups: users are created by an administrator (step 4). Set the Site URL to the address the web app will have.
+   Or without logging the CLI in, for instance when it is logged in to another account: copy the **Session pooler** connection string from the project's **Connect** button, put the database password in it (URL-encoded) and run `supabase db push --db-url "<that string>"`. All the migrations should be listed as applied, and `supabase db advisors --db-url "<that string>"` should find no issues.
+
+3. In the Supabase dashboard, under Authentication → Sign In / Providers, turn off **Allow new users to sign up**: users are created by an administrator (step 3). Leave the Email provider on: it is how they sign in.
 4. From Project Settings → API keys, note the project URL, the publishable key and a secret key.
 
 ## 2. The web app on Vercel
@@ -41,9 +43,11 @@ Create a Vercel project from your fork or clone of the repo, with **root directo
 | `SUPABASE_SECRET_KEY` | `sb_secret_…`, server side only: it writes the index and manages users |
 | `PLANCIA_TIME_ZONE` | Optional, e.g. `Europe/Rome`: the time zone of "since yesterday" and of the dates on screen (UTC when missing) |
 
-Or start from the button, which asks for the same variables:
+Or start from the button, which asks for the same variables. It also creates a copy of this repo in your GitHub account: give it a name of your own (`plancia` may already be taken there), private if you like.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLorenzoLodigiani%2Fplancia&root-directory=apps%2Fweb&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,SUPABASE_SECRET_KEY&envDescription=The%20URL%20and%20keys%20of%20your%20Supabase%20project&project-name=plancia)
+
+Once it is deployed, set its address as the **Site URL** in Supabase, under Authentication → URL Configuration.
 
 ## Other hosts
 
@@ -96,6 +100,8 @@ The App is private to the account that creates it, so create it from the account
    ```
 
 3. Install the GitHub App on the repo from `/setup/github`, then press **Index now** for the first run.
+
+The order of 2 and 3 does not matter, but a repo shows up under "Linked repos" on `/setup/github` only once it has a workspace: if you installed the App first, run `link`, then reload the page.
 
 From then on every push to the workspace's branch is indexed, with nothing added to the repo. To unlink a repo, uninstall the App from it and delete the workspace.
 

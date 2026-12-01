@@ -77,8 +77,8 @@ export const en = {
     installHint: "Choose only the repos you link to Plancia: it can read nothing else.",
     settings: "Settings on GitHub",
     workspacesTitle: "Linked repos",
-    workspacesIntro: "After installing the App on a repo, index it once now; from then on every push does it.",
-    noWorkspaces: "No workspace yet: create one with the admin script (link).",
+    workspacesIntro: "A repo shows up here once it has a workspace (the admin script's link) and the App is installed on it, in either order. Index it once now; from then on every push does it.",
+    noWorkspaces: "No workspace yet. From your clone: npm run admin -w @plancia/web -- link \"<name>\" owner/repo <your email>, then reload this page.",
     indexNow: "Index now",
     indexing: "Indexing…",
     outcome: {

@@ -73,8 +73,8 @@ export const it: Dict = {
     installHint: "Scegli solo i repo che colleghi a Plancia: non può leggere nient'altro.",
     settings: "Impostazioni su GitHub",
     workspacesTitle: "Repo collegati",
-    workspacesIntro: "Dopo aver installato l'App su un repo, indicizzalo una volta adesso; da lì in poi lo fa ogni push.",
-    noWorkspaces: "Ancora nessun workspace: crealo con lo script admin (link).",
+    workspacesIntro: "Un repo compare qui quando ha un workspace (il link dello script admin) e l'App è installata su di lui, in qualunque ordine. Indicizzalo una volta adesso; da lì in poi lo fa ogni push.",
+    noWorkspaces: "Ancora nessun workspace. Dal tuo clone: npm run admin -w @plancia/web -- link \"<nome>\" owner/repo <la tua email>, poi ricarica questa pagina.",
     indexNow: "Indicizza adesso",
     indexing: "Indicizzazione…",
     outcome: {
