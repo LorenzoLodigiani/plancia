@@ -1,0 +1,94 @@
+/* The docs and the changelog in the landing's style: Geist, cool neutrals, black accent (white in dark),
+   small radii, labels in small uppercase Geist Mono, statuses in four colours. No purple. */
+:root {
+  --sl-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sl-text-h1: 2.25rem;
+
+  /* dark (Starlight's default) */
+  --sl-color-accent-low: #363b43;
+  --sl-color-accent: #d3d8de;
+  --sl-color-accent-high: #eef1f4;
+  --sl-color-white: #eceef1;
+  --sl-color-gray-1: #c9cdd3;
+  --sl-color-gray-2: #b0b6be;
+  --sl-color-gray-3: #9aa2ad;
+  --sl-color-gray-4: #707883;
+  --sl-color-gray-5: #474e57;
+  --sl-color-gray-6: #363b43;
+  --sl-color-black: #202328;
+  --sl-color-bg-nav: #25292e;
+  --sl-color-bg-sidebar: #25292e;
+
+  --pl-ok: #46c27f;
+  --pl-wip: #ecc75f;
+  --pl-stop: #ff6b62;
+  --pl-ok-bg: #1f3a2b;
+  --pl-wip-bg: #403418;
+  --pl-stop-bg: #472425;
+  --pl-todo-bg: #32373e;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e1e4e9;
+  --sl-color-accent: #2a2f37;
+  --sl-color-accent-high: #0b0d10;
+  --sl-color-white: #0b0d10;
+  --sl-color-gray-1: #2a2f37;
+  --sl-color-gray-2: #3d444e;
+  --sl-color-gray-3: #5d6673;
+  --sl-color-gray-4: #8e97a3;
+  --sl-color-gray-5: #cfd4db;
+  --sl-color-gray-6: #e1e4e9;
+  --sl-color-gray-7: #f5f6f8;
+  --sl-color-black: #ffffff;
+  --sl-color-bg-nav: #f5f6f8;
+  --sl-color-bg-sidebar: #fafbfc;
+
+  --pl-ok: #1e8f4e;
+  --pl-wip: #8a6700;
+  --pl-stop: #cf3b3b;
+  --pl-ok-bg: #e6f4ec;
+  --pl-wip-bg: #fbf3dc;
+  --pl-stop-bg: #fbe8e8;
+  --pl-todo-bg: #eef0f3;
+}
+
+.site-title { font-weight: 600; letter-spacing: -0.01em; font-size: 1.05rem; gap: 0.6rem; }
+.site-title img { height: 1.4rem; width: auto; }
+.sl-markdown-content h1, .sl-markdown-content h2, h1#_top { letter-spacing: -0.03em; }
+.sl-markdown-content :is(h2, h3) { font-weight: 600; }
+.sl-markdown-content code:not(:where(pre code)) { border-radius: 3px; }
+.sl-markdown-content table { font-size: 0.9em; }
+.sl-markdown-content th {
+  font-family: var(--sl-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+:root { --sl-border-radius: 4px; }
+.expressive-code .frame { --ec-brdRad: 4px; }
+
+/* Small uppercase Geist Mono labels and square badges, as on the landing */
+.pl-label {
+  font-family: var(--sl-font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+.pl-badge {
+  display: inline-block;
+  font-family: var(--sl-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 2px;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+.pl-ok { background: var(--pl-ok-bg); color: var(--pl-ok); }
+.pl-wip { background: var(--pl-wip-bg); color: var(--pl-wip); }
+.pl-todo { background: var(--pl-todo-bg); color: var(--sl-color-gray-3); }

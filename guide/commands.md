@@ -1,0 +1,84 @@
+---
+title: Commands
+description: What the plancia command answers, its options, and how agents use it.
+sidebar:
+  order: 3
+---
+
+`plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent asks the index instead of reading whole files. It works on the local files, uncommitted changes included, with no network and no account.
+
+```bash
+npx @plancia/cli today          # with Node 20 or later, nothing to install
+npm install -g @plancia/cli     # or once, then: plancia today
+```
+
+The Claude Code plugin ships the same command, so with the plugin it is already there.
+
+## The commands
+
+| Command | What it answers |
+|---|---|
+| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; what others changed since yesterday; notes left in `.plancia/inbox/` |
+| `show <ID \| path>` | One item or document: its fields, its history (the versions that superseded each other) and who cites it |
+| `radius <ID \| path>` | Everything that cites it, with file and line: what to review when it changes |
+| `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | One type as a table, filtered |
+| `check [--file <path>] [--all]` | Problems in the schema and in the repo; exit 1 when there are any |
+| `map` | The repo with the cost in tokens of every part |
+| `impact <path>` | What an edit to the file touches elsewhere |
+| `archive [--write] [--json]` | Done items to move to their type's archive; `--write` moves them |
+| `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
+| `read` | The whole index as JSON, for other tools |
+
+Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en` or `it`, otherwise the language of the system.
+
+## What the answers look like
+
+On the invented workspace in [examples/demo](../examples/demo):
+
+```text
+$ plancia today
+Aurora Bike Workshop · 2026-12-01
+
+Due within 14 days (1, 0 overdue)
+  T1     today        Buy the van — Marta  work/todo.md:7
+
+Blocked tasks and open blockers (3)
+  ·      blocked      Online payments: waiting on D3  product/phase-1.md:10
+  I1     open         The van dealer has closed — Marta  work/incidents.md:5
+  T3     blocked      Open the second workshop — Marta + Luca · due 2027-03-01  work/todo.md:11
+
+Decisions to take (2)
+  D3     open         Second workshop: North or South? · due 2026-12-15  work/decisions.md:15
+  D5     open         Open again on Mondays? Reopened on 2026-11-09 · due 2026-11-30  work/decisions.md:16
+```
+
+```text
+$ plancia radius D2
+decision D2 Van for home pick-up, by December: cited 4 times in 4 files
+  log/2026-11-10.md:3
+  README.md:4
+  product/phase-2.md:10  product-step 2.1 Choose the used van, see D2
+  work/todo.md:7  task T1 Buy the van
+```
+
+```text
+$ plancia find task
+4 tasks
+id | status | title | where
+T1 | in progress | Buy the van | work/todo.md:7
+T2 | to do | Find an inner tube supplier | work/todo.md:10
+T3 | blocked | Open the second workshop | work/todo.md:11
+T4 | done | Website with opening hours | work/todo.md:15
+```
+
+## For agents
+
+Put these lines in the repo's `CLAUDE.md` or `AGENTS.md`, so the agent uses the index before reading files:
+
+```markdown
+- Before reading files by hand: `plancia today`, `plancia show <ID>`, `plancia find <type>`.
+- After changing a decision or closing a task: `plancia radius <ID>`, and update what cites it.
+- Before a commit: `plancia check` must report no problems.
+```
+
+The answers are short on purpose: a few hundred tokens instead of the files they summarise. The [benchmark](https://github.com/LorenzoLodigiani/plancia/tree/main/bench) measures what that saves over a working session.

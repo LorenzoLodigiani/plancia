@@ -1,0 +1,38 @@
+---
+title: Plancia documentation
+description: What Plancia is, what to install, and where each part is explained.
+sidebar:
+  label: Overview
+  order: 0
+---
+
+Plancia indexes the Markdown your repo already keeps (tasks, decisions, roadmap steps, people, sources, logs) in the structure you already use. Agents ask the index instead of rereading files, hooks tell them what an edit touches elsewhere, and a web app shows the same index to the people on the team.
+
+These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/plancia/tree/main/guide) folder of the repo. Agents can read each one raw by adding `.md` to its address, for example [/docs/schema.md](https://plancia.xyz/docs/schema.md).
+
+## Who installs what
+
+| Part | Who needs it | What it takes |
+|---|---|---|
+| `.plancia/schema.yaml` | Every repo that uses Plancia | One file, written by your agent. Nothing else in the repo moves |
+| The `plancia` command | Anyone whose agent works on the repo | Nothing to set up: `npx @plancia/cli`, Node 20 or later, no account, no network |
+| The Claude Code plugin | Claude Code users who want the hooks and the routines | Two commands in Claude Code |
+| The web app | Teams who want a shared screen | One person hosts it on their own Vercel and Supabase and creates its GitHub App once; each repo installs the App once; teammates only sign in |
+
+The agent side works on its own: a repo with a schema and the command is already Plancia. The web app is optional, and there is no instance run by the project: it is always self-hosted.
+
+## The pages
+
+- [Getting started](getting-started.md): set Plancia up on a repo, with your agent or by hand.
+- [The schema](schema.md): every key of `.plancia/schema.yaml`, the four formats, statuses and conventions.
+- [Commands](commands.md): what `plancia` answers, and how agents use it.
+- [The Claude Code plugin](plugin.md): the hooks, the skills, and what they write.
+- [Self-hosting the web app](self-hosting.md): Supabase, Vercel, the GitHub App and the first users.
+- [Changelog](https://plancia.xyz/changelog/): what was closed and decided, by date, derived from the repo.
+
+## The rules it keeps
+
+- **The repo is the truth.** The web app's database is only an index: drop it and the next push rebuilds it.
+- **Your structure.** Types, formats, IDs and status words come from your schema, never from Plancia's code.
+- **Nothing moves.** Plancia adds one schema file. Any other write waits for your yes.
+- **History is derived.** Old versions stay in the repo; Plancia shows how each decision changed, and the changelog writes itself.

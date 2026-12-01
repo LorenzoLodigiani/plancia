@@ -19,3 +19,6 @@ supabase/.temp
 
 # The private documents of this repo (log, operations, context, review): a git repo of their own, not public (D31)
 /private/
+
+# Astro
+.astro/

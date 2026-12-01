@@ -2,7 +2,7 @@
 # What the keys mean: docs/architecture.md, "The schema".
 project: Plancia
 category: personal
-index: ["docs/**", "private/**", "*.md", "bench/README.md", "bench/results/**"]
+index: ["docs/**", "guide/**", "private/**", "*.md", "bench/README.md", "bench/results/**"]
 exclude: ["examples/**", "bench/out/**", "bench/runs/**"]
 areas:
   docs: "docs/**"

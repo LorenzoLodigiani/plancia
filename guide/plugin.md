@@ -1,0 +1,47 @@
+---
+title: The Claude Code plugin
+description: The hooks that keep the repo in step after every edit, the skills of the method, and what they write.
+sidebar:
+  order: 4
+---
+
+The plugin is the agent side of Plancia in Claude Code: the `plancia` command in every session, hooks that keep the repo in step after every edit, and the routines of the method. It works on any layout: what is a task, a decision or a step, where done items are archived and where the log goes are declared in the repo's schema, never assumed by the plugin.
+
+## Install
+
+Node 20 or later must be on the machine. In Claude Code:
+
+```text
+/plugin marketplace add LorenzoLodigiani/plancia
+/plugin install plancia@plancia
+```
+
+Then `/setup` in the repo: on an existing repo it writes `.plancia/schema.yaml` for the files already there, on a repo born from the [template](../template) it fills the placeholders. Nothing else is written without a yes.
+
+## Hooks
+
+They run on their own and say nothing when there is nothing to say.
+
+| When | What it does |
+|---|---|
+| Session start | A short brief of what asks for action: commits to pull or push, uncommitted files, a missing log, overdue items, done items outside their archive, notes in the inbox, what others changed since yesterday |
+| After every edit | Moves done items to their archive, notes the file for the log, and lists what the edit touches elsewhere: the radius of the items whose status changed |
+| Before `git push` | Runs `plancia check`; a problem stops the push, with the reason. `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
+| End of an answer | When the session closed items or changed several files without a log entry, it asks the agent to write one |
+
+## Skills
+
+| Skill | What it does |
+|---|---|
+| `/today` | Opens the day: what is due, blocked and to decide, the last log's next steps, git; proposes two to four things |
+| `/log` | Writes the session's entry in the log of the day and checks that archive, status sections, roadmap and decisions follow the work |
+| `/close` | Ends the day or the session: last log entry, uncommitted work, an optional handoff for a new session |
+| `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
+| `/setup` | Sets a repo up: the schema of an existing repo, or the template's placeholders |
+| `/source` | Files an external document (a report, a regulation, a dataset) as a source card with an ID, with its facts and their page, and checks every quote word for word |
+
+Two agents come with it: `critic` reads a document that leaves the repo as the person who must say yes would; `researcher` does research with a source for every number.
+
+## What it writes
+
+The repo is the truth: the plugin and the index only read it, and the agent writes. Outside the repo's own files, the plugin keeps a cache of the index and the hooks' memory of the session in `.git/plancia/`, never in the working tree. The only files it moves on its own are done items going to the archive the schema declares.

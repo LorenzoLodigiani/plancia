@@ -6,6 +6,17 @@
 
 - [Set up Plancia on a repo](setup.md): step-by-step instructions for a coding agent. Start here when a person asks you to set up Plancia.
 
+## Documentation
+
+Each page is also served as raw Markdown at the same address with `.md`.
+
+- [Getting started](https://plancia.xyz/docs/getting-started.md): set Plancia up on a repo, with an agent or by hand
+- [The schema](https://plancia.xyz/docs/schema.md): every key of `.plancia/schema.yaml`, the formats, statuses, conventions and views
+- [Commands](https://plancia.xyz/docs/commands.md): what `plancia` answers and how agents use it
+- [The Claude Code plugin](https://plancia.xyz/docs/plugin.md): hooks, skills and what they write
+- [Self-hosting the web app](https://plancia.xyz/docs/self-hosting.md): Supabase, Vercel, the GitHub App, users
+- [Changelog](https://plancia.xyz/changelog/): steps closed and decisions taken, by date
+
 ## Project
 
 - [Source on GitHub](https://github.com/LorenzoLodigiani/plancia): the code, the plugin, the template and the benchmark (`bench/`), under Apache 2.0

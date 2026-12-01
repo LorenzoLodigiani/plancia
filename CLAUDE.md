@@ -25,7 +25,8 @@ packages/cli/       the `plancia` command for the agent (bundled in one file for
 apps/web/           Next.js 16: sign-in, the screens, the GitHub App that indexes every push, the admin script
 plugin/             the Claude Code plugin (D26): skills, agents, hooks; `bin/plancia.mjs` is the CLI's bundle, committed
 template/           the repo a new project starts from, in English
-site/               the public site: the landing, setup.md and llms.txt, static files
+site/               the public site (Astro and Starlight): the landing as it is in public/, setup.md, llms.txt, /docs from guide/, /changelog from the history
+guide/              the user documentation, Markdown readable on GitHub, rendered at /docs (D29)
 supabase/           config.toml and migrations/, the only source of the database schema
 examples/demo/      invented workspace: fixture of the tests and example of configuration
 bench/              the benchmark behind every claim about tokens

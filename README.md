@@ -4,7 +4,7 @@
 
 Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state: your agent asks the index instead of rereading files, a hook tells it what an edit touches elsewhere, and a web app shows the same index to the people who never open a terminal.
 
-[Site](https://plancia.xyz) · [Set it up](site/setup.md) · [How it works](docs/architecture.md) · [Benchmark](bench/README.md) · Apache 2.0
+[Site](https://plancia.xyz) · [Docs](https://plancia.xyz/docs/) · [Set it up](site/public/setup.md) · [Changelog](https://plancia.xyz/changelog/) · [Benchmark](bench/README.md) · Apache 2.0
 
 ## Why
 
@@ -20,7 +20,7 @@ Paste this into Claude Code, Codex or Cursor, inside your repo:
 Set up Plancia on this repo. Follow the guide at https://plancia.xyz/setup.md. Don't move, rename or rewrite any of my files.
 ```
 
-The agent reads your files, finds what repeats, writes `.plancia/schema.yaml` (the only new file), checks it until the counts match your repo, and asks before touching anything else. The guide it follows is [site/setup.md](site/setup.md).
+The agent reads your files, finds what repeats, writes `.plancia/schema.yaml` (the only new file), checks it until the counts match your repo, and asks before touching anything else. The guide it follows is [site/public/setup.md](site/public/setup.md).
 
 By hand:
 
@@ -98,7 +98,7 @@ Against the repo grown without a method: **65% less read, 48% less cost**, the s
 
 ## The web app is self-hosted
 
-There is no Plancia instance run by us. The agent side (the command and the plugin) needs no server and no account. The web app runs on your own Vercel and Supabase, and creates its GitHub App from its setup page in a few clicks; [docs/architecture.md](docs/architecture.md) describes every part, and a step-by-step guide is being written.
+There is no Plancia instance run by us. The agent side (the command and the plugin) needs no server and no account. The web app runs on your own Vercel and Supabase, and creates its GitHub App from its setup page in a few clicks: [Self-hosting the web app](guide/self-hosting.md) goes through it step by step, and [docs/architecture.md](docs/architecture.md) describes every part.
 
 ## In this repo
 
@@ -110,7 +110,8 @@ plugin/             the Claude Code plugin: skills, agents, hooks
 template/           a repo to start a new project from
 examples/demo/      an invented workspace: the tests' fixture and an example of configuration
 bench/              the benchmark behind every claim about tokens
-site/               the site, setup.md and llms.txt
+site/               the site (Astro): the landing, setup.md and llms.txt, the docs and the changelog
+guide/              the user documentation, rendered at plancia.xyz/docs
 docs/               roadmap, decisions, architecture
 ```
 
