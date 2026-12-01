@@ -12,7 +12,7 @@ npx plancia-cli today          # with Node 20 or later, nothing to install
 npm install -g plancia-cli     # or once, then: plancia today
 ```
 
-The Claude Code plugin ships the same command, so with the plugin it is already there.
+The Claude Code plugin ships the same command and puts `plancia` on the session's path, so with the plugin it is already there.
 
 ## The commands
 
@@ -30,6 +30,9 @@ The Claude Code plugin ships the same command, so with the plugin it is already 
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
 | `mirror [<tool> [--write] [--scope <text>]] < records.json` | Writes the issues or pages your agent read from a tool's MCP server as read-only Markdown in `.plancia/mirror/<tool>/`; without `--write` it says what would change, without a tool it lists the mirrors ([Linear, Notion and other tools](mirrors.md)) |
 | `read` | The whole index as JSON, for other tools |
+| `hooks <codex \| cursor> [--write]` | The hook file of Codex or Cursor for this repo: printed, or written as `.codex/hooks.json` or `.cursor/hooks.json` ([the plugin](plugin.md#codex-and-cursor)) |
+| `hook <event> [--agent claude\|codex\|cursor]` | What the hooks run: the event on stdin, the answer in the agent's format |
+| `--version` | The version of the command |
 
 Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en` or `it`, otherwise the language of the system.
 
@@ -41,8 +44,10 @@ On the invented workspace in [examples/demo](../examples/demo):
 $ plancia today
 Aurora Bike Workshop · 2026-12-01
 
-Due within 14 days (1, 0 overdue)
+Due within 14 days (3, 0 overdue)
   T1     today        Buy the van — Marta  work/todo.md:7
+  WEB-15 in 4d        Price list page — Marta  .plancia/mirror/linear/WEB-15.md:1
+  WEB-12 in 9d        Online booking for repairs — Luca  .plancia/mirror/linear/WEB-12.md:1
 
 Blocked tasks and open blockers (3)
   ·      blocked      Online payments: waiting on D3  product/phase-1.md:10
@@ -52,6 +57,11 @@ Blocked tasks and open blockers (3)
 Decisions to take (2)
   D3     open         Second workshop: North or South? · due 2026-12-15  work/decisions.md:15
   D5     open         Open again on Mondays? Reopened on 2026-11-09 · due 2026-11-30  work/decisions.md:16
+
+In progress (3)
+  WEB-12 In Progress  Online booking for repairs — Luca · due 2026-12-10  .plancia/mirror/linear/WEB-12.md:1
+  WEB-15 In Review    Price list page — Marta · due 2026-12-05  .plancia/mirror/linear/WEB-15.md:1
+  T1     in progress  Buy the van — Marta · due 2026-12-01  work/todo.md:7
 ```
 
 ```text
@@ -83,4 +93,4 @@ Put these lines in the repo's `CLAUDE.md` or `AGENTS.md`, so the agent uses the 
 - Before a commit: `plancia check` must report no problems.
 ```
 
-The answers are short on purpose: a few hundred tokens instead of the files they summarise. The [benchmark](https://github.com/LorenzoLodigiani/plancia/tree/main/bench) measures what that saves over a working session.
+The answers are short on purpose: a few hundred tokens instead of the files they summarise. The [benchmark](https://github.com/LorenzoLodigiani/plancia/tree/main/bench) measures a working session: the saving comes from the layout the method keeps in order. On that benchmark the command adds no accuracy and costs a few percent more; what it adds is the answer with file and line, and the radius of an edit.

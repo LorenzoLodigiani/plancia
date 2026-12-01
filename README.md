@@ -94,7 +94,7 @@ Lines with a repeatable shape, tables and files with front matter become items. 
 | Flat, with IDs | 7.0k tokens | $1.52 | 30/30 |
 | Plancia's method | 5.4k tokens | $1.22 | 30/30 |
 
-Against the repo grown without a method: **65% less read, 48% less cost**, the same accuracy. The limits are stated in the benchmark's README; rerun it on your own repo.
+Against the repo grown without a method: **65% less read, 48% less cost**, the same accuracy. The saving comes from the layout the method keeps; the limits are stated in the benchmark's README, and you can rerun it.
 
 ## The web app is self-hosted
 
