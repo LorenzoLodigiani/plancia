@@ -113,13 +113,19 @@ export function listShort(xs: string[], n = 4, more: (k: number) => string = (k)
  */
 export function pushFolder(command: string, cwd: string, home?: string): string | null {
   if (!/\bpush\b/.test(command) || command.includes("PLANCIA_PUSH_UNCHECKED=1")) return null;
-  const m = /(?:^|[;&|(\s])git((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push\b/.exec(command);
+  // Text in quotes is not a command: `git commit -m "notes; git push later"` pushes nothing. The quotes stay,
+  // their content is masked with as many characters, so positions in the masked text are those of the command.
+  const masked = command.replace(/"[^"]*"|'[^']*'/g, (q) => q[0] + "x".repeat(q.length - 2) + q[q.length - 1]);
+  const m = /(?:^|[;&|(\s])git((?:\s+-C\s+\S+|\s+-c\s+\S+|\s+--?[\w-]+(?:=\S+)?)*)\s+push\b/.exec(masked);
   if (!m) return null;
   const unquote = (s: string) => s.replace(/^(["'])(.*)\1$/, "$2");
   const join = (dir: string) => (dir.startsWith("/") ? dir : dir.startsWith("~/") && home ? `${home}/${dir.slice(2)}` : `${cwd.replace(/\/$/, "")}/${dir}`);
-  const c = /-C\s+(\S+)/.exec(m[1] ?? "");
+  const options = command.slice(m.index, m.index + m[0].length);
+  const c = /-C\s+("[^"]+"|'[^']+'|\S+)/.exec(options);
   if (c) return join(unquote(c[1]!));
-  const before = command.slice(0, m.index + 1);
-  const cds = [...before.matchAll(/(?:^|[;&|(]\s*)cd\s+("[^"]+"|'[^']+'|\S+)/g)];
-  return cds.length ? join(unquote(cds[cds.length - 1]![1]!)) : cwd;
+  const cds = [...masked.slice(0, m.index + 1).matchAll(/(?:^|[;&|(]\s*)cd\s+("[^"]+"|'[^']+'|\S+)/g)];
+  const last = cds[cds.length - 1];
+  if (!last) return cwd;
+  const at = last.index! + last[0].length - last[1]!.length;
+  return join(unquote(command.slice(at, at + last[1]!.length)));
 }

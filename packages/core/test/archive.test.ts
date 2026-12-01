@@ -218,3 +218,12 @@ describe("diagnostics of the conventions", () => {
     expect(() => parseSchema(SCHEMA.replace("    archive: roadmap/archive/done.md\n", "    auto_archive: true\n"))).toThrow(/auto_archive: needs an archive/);
   });
 });
+
+describe("moveLinks, the other ways to write a link", () => {
+  it("keeps a title, angle brackets and encoded spaces, and leaves inline code alone", () => {
+    expect(moveLinks('[a](../docs/a.md "The plan")', "roadmap", "roadmap/archive")).toBe('[a](../../docs/a.md "The plan")');
+    expect(moveLinks("[a](<../docs/my plan.md>)", "roadmap", "roadmap/archive")).toBe("[a](<../../docs/my plan.md>)");
+    expect(moveLinks("[a](../docs/my%20plan.md#x)", "roadmap", "roadmap/archive")).toBe("[a](../../docs/my%20plan.md#x)");
+    expect(moveLinks("see `[a](../docs/a.md)` and [b](../docs/b.md)", "roadmap", "roadmap/archive")).toBe("see `[a](../docs/a.md)` and [b](../../docs/b.md)");
+  });
+});

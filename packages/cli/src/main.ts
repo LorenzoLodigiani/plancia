@@ -32,7 +32,7 @@ import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText }
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
-import { archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, show, today } from "./commands.ts";
+import { archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "./commands.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
 
@@ -459,6 +459,9 @@ async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
   return 0;
 }
 
+/** Every command, so a mistyped one is said as such, also where there is no schema. */
+const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog"];
+
 async function main(): Promise<number> {
   const command = args.shift();
   const schemaOption = option("--schema");
@@ -469,9 +472,14 @@ async function main(): Promise<number> {
     console.log(VERSION);
     return 0;
   }
-  if (!command || command === "help" || command === "--help" || command === "-h") {
+  // `plancia today --help` asks for help, it does not run today.
+  if (!command || command === "help" || command === "--help" || command === "-h" || args.includes("--help") || args.includes("-h")) {
     console.log(t.help);
     return 0;
+  }
+  if (!COMMANDS.includes(command)) {
+    console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
+    return 2;
   }
 
   // As an agent's hook (Claude Code by default, `--agent codex|cursor`): the event on stdin, the answer in
@@ -525,7 +533,11 @@ async function main(): Promise<number> {
 
   const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
   if (command === "init") return init(root, flag("--write"), flag("--force"), flag("--json"));
-  if (command === "mirror") return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), { write: flag("--write"), json: flag("--json"), scope: option("--scope"), date: option("--date") });
+  if (command === "mirror") {
+    // Options first: the tool is the word left, not the value of `--scope` (`mirror --scope web linear`).
+    const opts = { write: flag("--write"), json: flag("--json"), scope: option("--scope"), date: option("--date") };
+    return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), opts);
+  }
   if (command === "source") return source(root, schemaFile);
   if (command === "impact") {
     const file = args[0];
@@ -562,7 +574,8 @@ async function main(): Promise<number> {
         return cache.get(p);
       };
       console.log(show(index, args[0], lines, lang));
-      return 0;
+      // Nothing by that ID or path: exit 1, so a script can tell.
+      return resolveRef(index, args[0]) ? 0 : 1;
     }
     case "radius":
       if (!args[0]) return usage("plancia radius <ID | path>");

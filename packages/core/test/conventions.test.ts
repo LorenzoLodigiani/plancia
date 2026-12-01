@@ -44,3 +44,11 @@ describe("parseDueDate", () => {
     expect(parseDueDate("2028-02-29")?.toISOString().slice(0, 10)).toBe("2028-02-29");
   });
 });
+
+describe("the words of other tools", () => {
+  it("reads Completed, Cancelled, in-progress and In Review without a schema word", () => {
+    expect(["Completed", "Canceled", "Cancelled", "Won't fix", "Duplicate"].map((s) => statusKind(s))).toEqual(["done", "done", "done", "done", "done"]);
+    expect(["in-progress", "In_Progress", "In Review", "Started"].map((s) => statusKind(s))).toEqual(["inProgress", "inProgress", "inProgress", "inProgress"]);
+    expect(statusKind("Completely new")).toBe("todo");
+  });
+});

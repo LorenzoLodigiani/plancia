@@ -9,7 +9,7 @@ describe("a path the schema names for writing", () => {
   it("stays a file of the repo", () => {
     expect(repoPathProblem("roadmap/archive/done.md")).toBeNull();
     expect(repoPathProblem("docs/.github/x.md")).toBeNull();
-    for (const p of ["../.zshrc", "docs/../../x.md", "/etc/passwd", "\\\\server\\x", "C:/x.md", ".git/hooks/pre-commit", "a/.GIT/config", "", "a\nb.md"]) {
+    for (const p of ["../.zshrc", "docs/../../x.md", "/etc/passwd", "\\\\server\\x", "C:/x.md", ".git/hooks/pre-commit", "a/.GIT/config", ".git./config", ".git /x", "GIT~1/hooks/x", "", "a\nb.md"]) {
       expect(repoPathProblem(p), p).not.toBeNull();
     }
   });
@@ -21,6 +21,8 @@ describe("a path the schema names for writing", () => {
     for (const bad of ["../.zshrc", "/tmp/x.md", ".git/info/x.md"]) {
       expect(() => parseSchema(yaml(bad)), bad).toThrow(SchemaError);
     }
+    // The log is written by the agent where the schema says: the same rule.
+    expect(() => parseSchema(`log: ../outside/YYYY-MM-DD.md\n${yaml("roadmap/done.md")}`)).toThrow(/log: a path inside the repo/);
   });
 });
 

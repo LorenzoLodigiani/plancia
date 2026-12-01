@@ -96,5 +96,9 @@ describe("pushFolder", () => {
     expect(pushFolder("echo push", "/r")).toBeNull();
     expect(pushFolder("git stash push", "/r")).toBeNull();
     expect(pushFolder("PLANCIA_PUSH_UNCHECKED=1 git push", "/r")).toBeNull();
+    // A push named inside quotes is text: a commit message, an echo.
+    expect(pushFolder('git commit -m "notes; git push later"', "/r")).toBeNull();
+    expect(pushFolder("echo 'then git push'", "/r")).toBeNull();
+    expect(pushFolder('git commit -m "x; cd /tmp" && git -C "/a b" push', "/r")).toBe("/a b");
   });
 });

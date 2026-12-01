@@ -40,9 +40,10 @@ export interface StatusWords {
 // letter or a digit: "superseded by D22", "done: 2026-03-14", "blocked (waiting on D6)". Never the middle of a word.
 const NEXT = String.raw`(?![\p{L}\p{N}])`;
 const BUILT_IN: [StatusKind, RegExp][] = [
-  ["done", new RegExp(`^(done|closed|taken|archived|resolved|solved|superseded|replaced|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa]|superat[oa]|sostituit[oa])${NEXT}`, "iu")],
+  // The words of the usual tools too (Linear, Jira, GitHub): "Completed" or "Cancelled" mirrored from them is not open work.
+  ["done", new RegExp(`^(done|closed|taken|archived|resolved|solved|superseded|replaced|completed?|finished|cancell?ed|won'?t (?:do|fix)|duplicate|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa]|superat[oa]|sostituit[oa])${NEXT}`, "iu")],
   ["blocked", new RegExp(`^(blocked|bloccat[oa])${NEXT}`, "iu")],
-  ["inProgress", new RegExp(`^(in progress|doing|in corso)${NEXT}`, "iu")],
+  ["inProgress", new RegExp(`^(in[ _-]progress|doing|started|in review|wip|in corso)${NEXT}`, "iu")],
   ["open", new RegExp(`^(open|apert[oa])${NEXT}`, "iu")],
 ];
 const startsWithWord = (s: string, word: string) => {

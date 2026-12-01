@@ -89,12 +89,31 @@ export function statusSection(content: string, parsed: Pick<ParsedMarkdown, "hea
 /** Relative links of a line that moves from one folder to another: they keep pointing to the same file. */
 export function moveLinks(line: string, from: string, to: string): string {
   if (from === to) return line;
-  return line.replace(/(\[[^\]]*\]\()((?:[^()\s]|\([^()\s]*\))+)(\))/g, (all, open: string, target: string, close: string) => {
+  // Inline code is an example, not a link: only the text between code spans is rewritten.
+  return line
+    .split(/(`+[^`]*`+)/)
+    .map((part, i) => (i % 2 ? part : moveIn(part, from, to)))
+    .join("");
+}
+
+function moveIn(text: string, from: string, to: string): string {
+  // `[t](path)`, `[t](<path with spaces>)`, and either with a title: `[t](path "title")`.
+  return text.replace(/(\[[^\]]*\]\(\s*)(<[^<>\n]*>|(?:[^()\s<>]|\([^()\s]*\))+)((?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\))/g, (all, open: string, raw: string, close: string) => {
+    const angled = raw.startsWith("<");
+    const target = angled ? raw.slice(1, -1) : raw;
     const [file = "", ...anchor] = target.split("#");
     if (!file || /^[a-z][a-z0-9+.-]*:/i.test(file) || file.startsWith("/")) return all;
-    let moved = path.relative(to, path.normalize(path.join(from, file))) || ".";
+    let plain = file;
+    try {
+      plain = decodeURI(file);
+    } catch {
+      // a lone `%`: kept as written
+    }
+    let moved = path.relative(to, path.normalize(path.join(from, plain))) || ".";
     if (file.endsWith("/") && !moved.endsWith("/")) moved += "/";
-    return open + [moved, ...anchor].join("#") + close;
+    // Written with `%20`, it stays encoded; written plainly, it stays plain.
+    const out = [plain !== file ? encodeURI(moved) : moved, ...anchor].join("#");
+    return open + (angled ? `<${out}>` : out) + close;
   });
 }
 

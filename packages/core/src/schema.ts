@@ -193,6 +193,8 @@ export function parseSchema(text: string): Schema {
   if (schema.log !== undefined && !["YYYY", "MM", "DD"].every((k) => schema.log!.includes(k))) {
     problems.push("log: the path needs YYYY, MM and DD for the date (log/YYYY-MM-DD.md)");
   }
+  const logUnsafe = schema.log === undefined ? null : repoPathProblem(schema.log);
+  if (logUnsafe) problems.push(`log: ${logUnsafe}`);
   if (problems.length) throw new SchemaError(problems);
   return schema;
 }
@@ -239,6 +241,7 @@ export function repoPathProblem(p: string): string | null {
   if (p.startsWith("/") || p.startsWith("\\") || /^[A-Za-z]:/.test(p)) return "a path inside the repo, not an absolute one";
   const parts = p.split(/[\\/]+/);
   if (parts.includes("..")) return "a path inside the repo, without ..";
-  if (parts.some((s) => s.toLowerCase() === ".git")) return "a path outside .git/";
+  // Windows reads `.git.`, `.git ` and the short name `GIT~1` as `.git`.
+  if (parts.some((s) => s.toLowerCase().replace(/[. ]+$/, "") === ".git" || /^git~\d+$/i.test(s))) return "a path outside .git/";
   return null;
 }

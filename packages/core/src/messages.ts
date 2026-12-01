@@ -106,8 +106,8 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     it: (p) => `Tipo "${p.type}": nessuna tabella${p.headings ? ` sotto ${p.headings}` : ""}${p.column ? ` con la colonna "${p.column}"` : ""} in ${p.files}, e i suoi elementi non vengono letti. Probabilmente è cambiato un titolo o una colonna`,
   },
   "done-outside-archive": {
-    en: (p) => `${p.count} done ${p.type} ${n(p, "count") === 1 ? "is" : "are"} still here (${p.items}): \`plancia archive --write\` moves ${n(p, "count") === 1 ? "it" : "them"} to ${p.archive}`,
-    it: (p) => `${p.count} ${p.type} ${n(p, "count") === 1 ? "fatto è" : "fatti sono"} ancora qui (${p.items}): \`plancia archive --write\` ${n(p, "count") === 1 ? "lo sposta" : "li sposta"} in ${p.archive}`,
+    en: (p) => `${p.count} done ${n(p, "count") === 1 ? "item" : "items"} (${p.type}) ${n(p, "count") === 1 ? "is" : "are"} still here: ${p.items}. \`plancia archive --write\` moves ${n(p, "count") === 1 ? "it" : "them"} to ${p.archive}`,
+    it: (p) => `${p.count} ${n(p, "count") === 1 ? "elemento fatto" : "elementi fatti"} (${p.type}) ${n(p, "count") === 1 ? "è" : "sono"} ancora qui: ${p.items}. \`plancia archive --write\` ${n(p, "count") === 1 ? "lo sposta" : "li sposta"} in ${p.archive}`,
   },
   "ids-outside-types": {
     en: (p) => `A table that no type reads starts ${p.count} rows with an ID: ${p.unknown} ${n(p, "nclashes") ? `match no item, and ${p.clashes} ${n(p, "nclashes") === 1 ? "is" : "are"} also another item, so citations meant for ${n(p, "nclashes") === 1 ? "that row lead" : "those rows lead"} there` : "match no item"}. Declare a type for this table, or give its IDs a prefix of their own`,
