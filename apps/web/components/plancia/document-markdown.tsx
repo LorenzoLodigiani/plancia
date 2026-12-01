@@ -3,12 +3,12 @@ import type { ComponentProps } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
-import { rewriteLink } from "@/lib/documents";
+import { rewriteLink, withWikilinks } from "@/lib/documents";
 import { getText } from "@/lib/lang";
 
 /**
  * A document of the repo, rendered read-only. Links to other indexed documents stay inside Plancia;
- * links to files that are not indexed become text; external ones open a new tab.
+ * links to files that are not indexed become text; external ones open a new tab. Wikilinks (`[[Note]]`) are links too.
  */
 export async function DocumentMarkdown({ ws, path, text, indexed }: { ws: string; path: string; text: string; indexed: Set<string> }) {
   const { t } = await getText();
@@ -47,7 +47,7 @@ export async function DocumentMarkdown({ ws, path, text, indexed }: { ws: string
       className="prose prose-zinc max-w-none text-[0.95rem] [&>h1:first-child]:hidden [&>h1:first-child+*]:mt-0 [&>h1:first-child+*>*:first-child]:mt-0 [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none [&_li.task-list-item]:list-none [&_li.task-list-item]:pl-0 [&_input[type=checkbox]]:mr-2 [&_input[type=checkbox]]:accent-primary prose-headings:scroll-mt-20 prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-2xl prose-h2:mt-10 prose-h2:text-xl prose-h3:text-base prose-a:font-normal prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary/40 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-muted-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none prose-pre:bg-zinc-950 prose-pre:font-mono prose-li:my-0.5 prose-hr:my-8"
     >
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSlug]} components={components}>
-        {text}
+        {withWikilinks(text, path, indexed)}
       </ReactMarkdown>
     </div>
   );

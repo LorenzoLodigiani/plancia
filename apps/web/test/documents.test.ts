@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compact, fieldValue, formatTokens, pathFromSegments, rewriteLink, tocEntries, withoutFrontMatter } from "@/lib/documents";
+import { compact, fieldValue, formatTokens, pathFromSegments, rewriteLink, tocEntries, withoutFrontMatter, withWikilinks } from "@/lib/documents";
 
 describe("tokens", () => {
   it("formats compactly", () => {
@@ -51,5 +51,18 @@ describe("misc", () => {
   it("writes field values", () => {
     expect(fieldValue(["a", "b"])).toBe("a, b");
     expect(fieldValue(null)).toBe("—");
+  });
+});
+
+describe("wikilinks", () => {
+  it("become links to the indexed documents they name, then follow rewriteLink", () => {
+    const indexed = new Set(["projects/Launch plan.md", "daily/2026-12-01.md"]);
+    const text = withWikilinks("Worked on [[Launch plan#Next steps|the plan]] and [[Someday]].", "daily/2026-12-01.md", indexed);
+    expect(text).toBe("Worked on [the plan](</projects/Launch plan.md#next-steps>) and [Someday](<Someday>).");
+    expect(rewriteLink("w1", "daily/2026-12-01.md", "/projects/Launch%20plan.md#next-steps", indexed)).toEqual({
+      kind: "internal",
+      href: "/w/w1/documents/projects/Launch%20plan.md#next-steps",
+    });
+    expect(rewriteLink("w1", "daily/2026-12-01.md", "Someday", indexed)).toMatchObject({ kind: "not-indexed" });
   });
 });

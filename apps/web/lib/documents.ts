@@ -1,4 +1,4 @@
-import { resolveLink } from "@plancia/core";
+import { parseMarkdown, resolveLink, wikilinksToMarkdown, wikiResolver } from "@plancia/core";
 import GithubSlugger from "github-slugger";
 import { dict, LOCALE, type Lang } from "./i18n";
 import { hrefDocument } from "./paths";
@@ -60,6 +60,15 @@ export function rewriteLink(ws: string, fromPath: string, href: string, indexed:
   if (indexed.has(target)) return { kind: "internal", href: hrefDocument(ws, target) + anchor };
   if (indexed.has(`${target}/README.md`)) return { kind: "internal", href: hrefDocument(ws, `${target}/README.md`) + anchor };
   return { kind: "not-indexed", target };
+}
+
+/**
+ * The text to render, with its wikilinks (`[[Note]]`) written as Markdown links to the indexed documents they
+ * name, so `rewriteLink` treats them like any other link; a heading becomes its rehype-slug anchor.
+ */
+export function withWikilinks(text: string, fromPath: string, indexed: Set<string>): string {
+  if (!text.includes("[[")) return text;
+  return wikilinksToMarkdown(text, parseMarkdown(text).wikilinks, fromPath, wikiResolver(indexed), (h) => new GithubSlugger().slug(h));
 }
 
 /** The document path from the (encoded) URL segments. */

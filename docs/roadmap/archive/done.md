@@ -51,6 +51,7 @@
 - ✅ 1.17 The warning across sessions the site opens with (D33): when an edit touches an item that cites something another author changed in the last 7 days, pulled or not yet, the post-edit hook says so ("T3 cites D3, changed today by marta (open → taken)"); `plancia today` and the session start list what others changed since yesterday
 - ✅ 1.18 An ID cited that matches no item stops the push, as the site shows (D33): `unresolved-citation` is a problem where the text still relies on it, a note in the log and in archives (history), when struck through (`~~B3~~`, gone on purpose) or in inline code (an example)
 - ✅ 1.19 The hooks for Codex and Cursor too (D33): `plancia hook <event> --agent codex|cursor` reads their events and answers in their formats, `plancia hooks codex|cursor --write` writes `.codex/hooks.json` or `.cursor/hooks.json`, proposed by the setup. Tried with the documented events on a copy of the demo, not inside the agents themselves
+- ✅ 1.20 Wikilinks are links (D37): `[[Note]]` found by name like a vault, in the index, `radius`, the graph and the documents of the web app; a note not written yet is not a broken link; `init` leaves out `.obsidian/` and `.trash/`. Tried on an invented vault and on the local preview
 
 ## Phase 2 · Open source release
 

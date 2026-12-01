@@ -10,6 +10,7 @@ import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, ty
 import { compile, logDate, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
 import type { Source } from "./source.ts";
+import { wikiResolver } from "./wikilinks.ts";
 
 const MARKDOWN = /\.md$/i;
 
@@ -276,6 +277,16 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       else if (!isMirrorPath(p) && !excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
         diagnostics.push(diagnostic({ level: "warning", code: "broken-link", params: { url: c.url }, path: p, line: c.line }));
       }
+    }
+  }
+
+  // link: wikilinks (`[[Note]]`), found by name among the repo's files. One that leads nowhere, or outside the
+  // index, is not broken: in a vault it is a note not written yet.
+  const wiki = wikiResolver(all);
+  for (const [p, parsed] of parsedFiles) {
+    for (const w of parsed.wikilinks) {
+      const target = w.target ? wiki(p, w.target) : null;
+      if (target && indexed.has(target)) add({ from: ownerOf(p, w.line).key, to: `doc:${target}`, kind: "link", path: p, line: w.line, resolved: true });
     }
   }
 

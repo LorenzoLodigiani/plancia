@@ -140,6 +140,10 @@ describe("links", () => {
     expect(diagnostics("broken-link").map((d) => d.message)).toEqual(["work/price-list.md does not exist"]);
   });
 
+  it("links wikilinks by name, and a note not written yet is not broken", () => {
+    expect(relations("link", "person:people/marta-rossi.md").map((l) => l.to)).toEqual(["doc:work/todo.md", "doc:people/tyre-co.md"]);
+  });
+
   it("resolves relative and absolute paths, ignores external links and anchors", () => {
     expect(resolveLink("a/b.md", "../c.md#sec")).toBe("c.md");
     expect(resolveLink("a/b.md", "/docs/x%20y.md")).toBe("docs/x y.md");

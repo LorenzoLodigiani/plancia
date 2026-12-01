@@ -1,6 +1,7 @@
 export { parseSchema, normalizeSchema, compile, logPath, logDate, repoPathProblem, SchemaError, FORMATS, type Schema, type TypeConfig, type Format } from "./schema.ts";
 export { memorySource, type Source } from "./source.ts";
 export { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
+export { findWikilinks, wikiResolver, wikilinksToMarkdown, type Wikilink } from "./wikilinks.ts";
 export { readItems, fieldKey } from "./formats.ts";
 export { buildIndex, pruner, resolveLink, schemaRoles, estimateTokens } from "./build.ts";
 export * from "./model.ts";

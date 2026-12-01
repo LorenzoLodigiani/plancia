@@ -3,6 +3,7 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { gfmFromMarkdown } from "mdast-util-gfm";
 import { gfm } from "micromark-extension-gfm";
 import { parse as parseYaml } from "yaml";
+import { findWikilinks, type Wikilink } from "./wikilinks.ts";
 
 export interface Heading {
   level: number;
@@ -44,6 +45,8 @@ export interface ParsedMarkdown {
   /** Headings and bold paragraphs, in line order: the section of every item. */
   groups: Group[];
   links: MdLink[];
+  /** `[[Note]]` links, in the text and in the front matter (Obsidian's properties), outside code. */
+  wikilinks: Wikilink[];
   tables: Table[];
   /** The lines of the file, with code blocks and front matter blanked: the base for citations and lines. */
   textLines: string[];
@@ -111,6 +114,9 @@ export function parseMarkdown(text: string): ParsedMarkdown {
 
   const textLines = body.split(/\r?\n/);
   for (const [from, to] of codeLines) for (let i = from; i <= to; i++) textLines[i - 1] = "";
+  const front = m ? (m[0].match(/\n/g) ?? []).length : 0;
+  const frontLines = front ? text.split(/\r?\n/, front) : [];
+  const wikilinks = findWikilinks(textLines.map((l, i) => (i < front ? (frontLines[i] ?? "") : l)));
 
   const h1 = headings.find((h) => h.level === 1);
   const yamlTitle = frontMatter?.["title"] ?? frontMatter?.["titolo"];
@@ -121,6 +127,7 @@ export function parseMarkdown(text: string): ParsedMarkdown {
     headings,
     groups,
     links,
+    wikilinks,
     tables,
     textLines,
   };

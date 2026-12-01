@@ -32,7 +32,7 @@ export interface Proposal {
  * Folders never worth reading for a project's state. Of `.plancia/` only the notes for the agent: the mirrors of
  * outside tools (`.plancia/mirror/`) are items like any other.
  */
-export const INIT_EXCLUDE = ["node_modules/**", "**/node_modules/**", "dist/**", "build/**", "out/**", "vendor/**", ".next/**", "coverage/**", ".plancia/inbox/**", ".github/**"];
+export const INIT_EXCLUDE = ["node_modules/**", "**/node_modules/**", "dist/**", "build/**", "out/**", "vendor/**", ".next/**", "coverage/**", ".plancia/inbox/**", ".github/**", ".obsidian/**", ".trash/**"];
 
 const MD = /\.md$/i;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
