@@ -42,7 +42,3 @@ They run on their own and say nothing when there is nothing to say.
 ## The rules it follows
 
 The repo is the truth: the plugin and the index only read it, and the agent writes. Nothing outside the repo's own files is written, apart from a cache of the index and the hooks' memory in `.git/plancia/`.
-
-## Coming from `os-plugin`
-
-Repos set up with the earlier Italian plugin keep working: their Italian schema keys are accepted as they are. To use this plugin instead, declare the conventions in the schema (`archive` on the types whose done items move, `status_section`, `log`), then switch the plugin in `.claude/settings.json`.

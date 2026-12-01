@@ -114,3 +114,5 @@ views:
 ## Checking a schema
 
 `plancia check` validates the schema (an unknown key or an invalid regular expression is an error) and the repo against it: lines that look like items but match no pattern, tables not found under their headings, sources that match no file, duplicate IDs, broken links. Adjust until it is clean and `plancia find <type>` counts what you see in the files.
+
+A schema written with the earlier Italian keys (`tipi`, `fonte`, `formato: righe`…) is still read: they are translated to the English ones, which `plancia init` writes.
