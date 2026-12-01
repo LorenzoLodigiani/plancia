@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./local": "./src/local-source.ts",
+    "./originals": "./src/originals.ts",
     "./git": "./src/git.ts",
     "./conventions": "./src/conventions.ts",
     "./messages": "./src/messages.ts",

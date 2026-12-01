@@ -125,7 +125,7 @@ describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
     expect(r.problems).toBe(4);
-    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 41 items, 24 documents");
+    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 41 items, 25 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });
@@ -133,7 +133,7 @@ describe("check", () => {
 describe("map", () => {
   it("gives the cost of the repo by area and of its heaviest documents", () => {
     const text = map(ix);
-    expect(text).toMatch(/^Aurora Bike Workshop: 24 documents/);
+    expect(text).toMatch(/^Aurora Bike Workshop: 25 documents/);
     expect(text).toMatch(/work\s+3 docs/);
   });
 });

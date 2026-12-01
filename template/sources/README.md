@@ -7,12 +7,12 @@
 
 ## How a document comes in
 
-With `/source` (Plancia plugin): the agent reads the document once and writes the card.
+With `/source` (Plancia plugin): the agent reads the document once and writes the card. The mechanical steps are `plancia source` (a new card, the text of the original, the quotes checked word for word, this index).
 
 1. **The original** sits next to the files that use it. A confidential document, like a contract or an offer received, stays out of git: the card says `file: outside the repo` and holds only the summary.
 2. **The card** is `S<n>-short-name.md` in this folder, with the next free number.
 3. **Where the facts go:** the agent proposes a home for each fact (numbers next to the analysis that uses them, people in [people.md](../work/people.md), questions in [decisions.md](../work/decisions.md)) and moves them there after an ok, citing the card.
-4. **The index** above has one row per card, from its fields. Who cites a source is not written here: Plancia computes it (`plancia radius <ID>`, or the source's page in the web app).
+4. **The index** above has one row per card, from its fields: `plancia source index --write` rewrites it. Who cites a source is not written here: Plancia computes it (`plancia radius <ID>`, or the source's page in the web app).
 5. **A newer source replaces an older one:** the old card stays, with `status: superseded` and `superseded_by: S<n>`. Plancia shows the history of the source and what must be reread with the new numbers.
 
 ## What a card looks like

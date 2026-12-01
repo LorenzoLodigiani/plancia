@@ -18,7 +18,7 @@ describe("proposeSchema on the demo", () => {
       ["task", "lines", ["work/todo.md"]],
       ["decision", "table", ["work/decisions.md"]],
       ["people", "file-per-record", ["people/*.md"]],
-      ["source", "file-per-record", ["sources/*.md"]],
+      ["source", "file-per-record", ["sources/S*.md"]],
     ]);
     expect(schema.types.decision).toMatchObject({ sections: { "Decisions taken": "taken", "Decisions open": "open" } });
     expect(schema.types.step).toMatchObject({ archive: "product/done.md", role: "task", statuses: { "✅": "done", "⬜": "to do" } });

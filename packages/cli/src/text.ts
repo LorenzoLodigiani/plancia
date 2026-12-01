@@ -147,6 +147,38 @@ const en = {
   changelogTitle: "Changelog",
   undatedShort: "Earlier",
   emptied: (path: string, heading: string | undefined) => `${path} has nothing open left: rewrite its ${heading ? `"${heading}" section` : "status"} and its row in the index.`,
+  src: {
+    usage: "plancia source [add <file>... [--title <text>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <name>] [--json]",
+    noType: "No type of .plancia/schema.yaml holds the sources: turn on the type of one file per card (in the template it is commented out until the first card), or name it with --type <name>.",
+    head: (type: string, globs: string, n: number, next: string) => `Sources: type ${type} (${globs}), ${n} ${n === 1 ? "card" : "cards"}, next free ID ${next}`,
+    pdf: (found: boolean): string => (found ? "PDF text: pdftotext found." : "PDF text: pdftotext not found (brew install poppler, apt install poppler-utils); until then pass the text with --text."),
+    commands: "plancia source add <file> · text <ID> · check <ID> · index",
+    missingFile: (f: string) => `${f}: no such file`,
+    duplicate: (f: string, ids: string) => `${f} is already a source: ${ids} (same sha256). Nothing written.`,
+    outsideRepo: (f: string) => `${f} is outside the repo. Copy it next to the files that use it, or, for a confidential document that stays out of git, add --outside (the card then says "outside the repo" and holds only the summary).`,
+    exists: (p: string) => `${p} exists already. Nothing written.`,
+    notRead: (p: string, globs: string) => `${p} would not be read by the type (${globs}). Nothing written.`,
+    newCard: (id: string, p: string, write: boolean) => (write ? `Written: ${p} (${id}), status "to read". Read the original, fill in the card, then: plancia source check ${id}` : `New card ${id}: ${p} (--write writes it)`),
+    original: (f: string, sha: string, pages: number | null) => `  ${f}  sha256 ${sha}${pages ? `  ${pages} pages` : ""}`,
+    textHint: (id: string) => `  Its text, page by page: plancia source text ${id} --pages 1-5`,
+    noText: (f: string, why: string) => `  ${f}: no text (${why}); pass it with --text`,
+    why: { "no-pdftotext": "pdftotext not found", unreadable: "unreadable", unsupported: "a format read neither as text nor as PDF" } as Record<string, string>,
+    noCard: (ref: string) => `${ref}: not a card of the sources`,
+    outsideCard: (id: string) => `${id}: the original is outside the repo; pass its text with --text`,
+    noOriginal: (id: string) => `${id}: the card names no original in the repo (field file)`,
+    escaping: (id: string, f: string) => `${id}: ${f} is not a file of this repo: not read`,
+    page: (n: number) => `--- page ${n} ---`,
+    noQuotes: (id: string, title: string) => `${id} · ${title}: no quotes between quotation marks`,
+    checked: (id: string, title: string, found: number, n: number, where: string) => `${id} · ${title}: ${found} of ${n} ${n === 1 ? "quote" : "quotes"} found word for word in ${where}`,
+    found: (page: number | undefined, q: string) => `  ✓ ${page ? `file p. ${page}`.padEnd(11) : ""}“${q}”`,
+    caseOnly: (line: number, q: string) => `  ~ line ${line}  “${q}”: found only with other capitals`,
+    missing: (line: number, q: string, upTo: string | undefined) => `  ✗ line ${line}  “${q}”: not in the original${upTo ? `, which has it only up to “${upTo}”` : ""}`,
+    textOne: "--text checks one card at a time: name its ID.",
+    noTable: (p: string) => `${p} has no index table (a table whose first column is ID): nothing to write.`,
+    noReadme: (p: string) => `${p} does not exist: the index goes in the folder's README, in a table whose first column is ID.`,
+    indexSame: (p: string) => `The index of ${p} is up to date.`,
+    indexChanged: (p: string, n: number, write: boolean) => (write ? `Written: the index of ${p}, ${n} ${n === 1 ? "card" : "cards"}.` : `The index of ${p} is out of date (${n} ${n === 1 ? "card" : "cards"}): plancia source index --write rewrites it.`),
+  },
   help: `plancia: the repo as the indexer reads it, on the local files.
 
   plancia today [--owner <text>] [--days 14]   due, blocked, to decide; notes left for you
@@ -161,6 +193,7 @@ const en = {
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
   plancia mirror [<tool> --write] < records.json   a tool outside the repo (Linear, Notion) as read-only Markdown in .plancia/mirror/<tool>/
+  plancia source [add <file> | text <ID> | check <ID> | index]   sources: a new card, the original's text, quotes checked word for word, the index
   plancia read                                 the index as JSON, for other tools
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   the hooks (event on stdin)
 
@@ -314,6 +347,38 @@ const it: Text = {
   changelogTitle: "Changelog",
   undatedShort: "Prima",
   emptied: (path, heading) => `${path} non ha più niente di aperto: riscrivi ${heading ? `la sezione "${heading}"` : "lo stato"} e la sua riga nell'indice.`,
+  src: {
+    usage: "plancia source [add <file>... [--title <testo>] [--outside] [--write] | text <ID | file> [--pages 3-5] | check [<ID>...] [--text <file | ->] | index [--write]] [--type <nome>] [--json]",
+    noType: "Nessun tipo di .plancia/schema.yaml contiene le fonti: attiva il tipo con un file per scheda (nel template è commentato fino alla prima scheda), o indicalo con --type <nome>.",
+    head: (type, globs, n, next) => `Fonti: tipo ${type} (${globs}), ${n} ${n === 1 ? "scheda" : "schede"}, prossimo ID libero ${next}`,
+    pdf: (found) => (found ? "Testo dei PDF: pdftotext c'è." : "Testo dei PDF: pdftotext non c'è (brew install poppler, apt install poppler-utils); fino ad allora passa il testo con --text."),
+    commands: "plancia source add <file> · text <ID> · check <ID> · index",
+    missingFile: (f) => `${f}: file inesistente`,
+    duplicate: (f, ids) => `${f} è già una fonte: ${ids} (stesso sha256). Niente scritto.`,
+    outsideRepo: (f) => `${f} è fuori dal repo. Copialo accanto ai file che lo usano, oppure, per un documento riservato che resta fuori da git, aggiungi --outside (la scheda dice "outside the repo" e tiene solo la sintesi).`,
+    exists: (p) => `${p} esiste già. Niente scritto.`,
+    notRead: (p, globs) => `${p} non sarebbe letto dal tipo (${globs}). Niente scritto.`,
+    newCard: (id, p, write) => (write ? `Scritta: ${p} (${id}), stato "to read". Leggi l'originale, completa la scheda, poi: plancia source check ${id}` : `Nuova scheda ${id}: ${p} (--write la scrive)`),
+    original: (f, sha, pages) => `  ${f}  sha256 ${sha}${pages ? `  ${pages} pagine` : ""}`,
+    textHint: (id) => `  Il suo testo, pagina per pagina: plancia source text ${id} --pages 1-5`,
+    noText: (f, why) => `  ${f}: niente testo (${why}); passalo con --text`,
+    why: { "no-pdftotext": "pdftotext non c'è", unreadable: "illeggibile", unsupported: "un formato che non si legge né come testo né come PDF" },
+    noCard: (ref) => `${ref}: non è una scheda delle fonti`,
+    outsideCard: (id) => `${id}: l'originale è fuori dal repo; passa il suo testo con --text`,
+    noOriginal: (id) => `${id}: la scheda non indica un originale nel repo (campo file)`,
+    escaping: (id, f) => `${id}: ${f} non è un file di questo repo: non letto`,
+    page: (n) => `--- pagina ${n} ---`,
+    noQuotes: (id, title) => `${id} · ${title}: nessuna citazione tra virgolette`,
+    checked: (id, title, found, n, where) => `${id} · ${title}: ${found} ${n === 1 ? "citazione su 1 trovata" : `citazioni su ${n} trovate`} parola per parola in ${where}`,
+    found: (page, q) => `  ✓ ${page ? `p. ${page} del file`.padEnd(15) : ""}“${q}”`,
+    caseOnly: (line, q) => `  ~ riga ${line}  “${q}”: trovata solo con maiuscole diverse`,
+    missing: (line, q, upTo) => `  ✗ riga ${line}  “${q}”: non è nell'originale${upTo ? `, che coincide solo fino a “${upTo}”` : ""}`,
+    textOne: "--text controlla una scheda alla volta: indica il suo ID.",
+    noTable: (p) => `${p} non ha una tabella indice (una tabella con ID come prima colonna): niente da scrivere.`,
+    noReadme: (p) => `${p} non esiste: l'indice va nel README della cartella, in una tabella con ID come prima colonna.`,
+    indexSame: (p) => `L'indice di ${p} è aggiornato.`,
+    indexChanged: (p, n, write) => (write ? `Scritto: l'indice di ${p}, ${n} ${n === 1 ? "scheda" : "schede"}.` : `L'indice di ${p} non è aggiornato (${n} ${n === 1 ? "scheda" : "schede"}): plancia source index --write lo riscrive.`),
+  },
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
   plancia today [--owner <testo>] [--days 14]  scadenze, blocchi, decisioni; note lasciate per te
@@ -328,6 +393,7 @@ const it: Text = {
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva
   plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git
   plancia mirror [<strumento> --write] < record.json   uno strumento fuori dal repo (Linear, Notion) come Markdown di sola lettura in .plancia/mirror/<strumento>/
+  plancia source [add <file> | text <ID> | check <ID> | index]   fonti: una scheda nuova, il testo dell'originale, citazioni controllate parola per parola, l'indice
   plancia read                                 l'indice come JSON, per altri strumenti
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   gli hook (evento su stdin)
 

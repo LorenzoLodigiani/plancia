@@ -347,7 +347,11 @@ export async function proposeSchema(source: Source, project: string, { exclude =
       root = root.slice(0, i);
     }
     const base = root.join("/");
-    const glob = group.length === 1 ? `${dirs[0]}/*.md` : base ? `${base}/**/*.md` : "**/*.md";
+    // A README or index next to the records (the index of a folder of sources) is not one of them: when the
+    // records' names share a leading prefix (`S1-…`, `S2-…`), the glob keeps to it.
+    const readmeNext = group.length === 1 && all.some((p) => path.dirname(p) === dirs[0] && /^(readme|index)\.md$/iu.test(path.basename(p)));
+    const prefix = readmeNext ? namePrefix(group[0]!.files.map((p) => path.basename(p))) : "";
+    const glob = group.length === 1 ? `${dirs[0]}/${prefix}*.md` : base ? `${base}/**/*.md` : "**/*.md";
     // A common folder that also holds other pages would read them too: then one type per folder.
     const inside = all.filter((p) => picomatch(glob)(p));
     const exact = inside.every((p) => group.some((r) => r.files.includes(p)) || /^(readme|index)\.md$/iu.test(path.basename(p)));
@@ -376,4 +380,10 @@ export async function proposeSchema(source: Source, project: string, { exclude =
   };
   const header = "# Proposed by `plancia init` from the files already in this repo: check it, then `plancia check`.\n# What the keys mean: https://plancia.xyz/docs/schema/\n";
   return { yaml: header + stringify(schema, { lineWidth: 0 }), found, log };
+}
+
+/** The letters every name starts with, before a digit (`S` for `S1-a.md`, `S2-b.md`); empty when they differ. */
+function namePrefix(names: string[]): string {
+  const prefixes = new Set(names.map((n) => /^([A-Za-z]+)\d/.exec(n)?.[1] ?? ""));
+  return prefixes.size === 1 ? [...prefixes][0]! : "";
 }

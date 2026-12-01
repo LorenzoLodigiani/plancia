@@ -13,6 +13,7 @@
  *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
  *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown (2.21)
+ *   plancia source [add <file>... | text <ID | file> | check [<ID>...] | index]   the mechanical work of sources (1.15)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor (1.19)
  *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
@@ -24,9 +25,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
-import { applyInside, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
+import { applyInside, insideRoot, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
+import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText } from "@plancia/core/originals";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
@@ -473,6 +475,7 @@ async function main(): Promise<number> {
   const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
   if (command === "init") return init(root, flag("--write"), flag("--force"), flag("--json"));
   if (command === "mirror") return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), { write: flag("--write"), json: flag("--json"), scope: option("--scope"), date: option("--date") });
+  if (command === "source") return source(root, schemaFile);
   if (command === "impact") {
     const file = args[0];
     if (!file) return usage("plancia impact <path>");
@@ -701,6 +704,235 @@ async function mirror(root: string, schemaFile: string | undefined, tool: string
   if (o.write) out.push(t.mirrorNext);
   console.log(out.join("\n"));
   return 0;
+}
+
+/**
+ * `plancia source` (1.15): the mechanical work of the `/source` skill. Bare, the sources type and the next
+ * free ID; `add` checks an original (checksum, duplicates) and writes a new card; `text` prints the original's
+ * text by page; `check` finds a card's quotes word for word in its original; `index` rewrites the table of the
+ * folder's README. Reading the original stays on this disk: `pdftotext` for PDFs, or the text on `--text`.
+ */
+async function source(root: string, schemaFile: string | undefined): Promise<number> {
+  const s = t.src;
+  const typeName = option("--type");
+  const json = flag("--json");
+  const write = flag("--write");
+  const outside = flag("--outside");
+  const title = option("--title");
+  const pagesOption = option("--pages");
+  const textOption = option("--text");
+  const [sub, ...rest] = args;
+  const loaded = await load(root, schemaFile);
+  if (!loaded) {
+    console.error(t.noSchema(root));
+    return 2;
+  }
+  const { index, schema } = loaded;
+  const st = sourceType(schema, index, typeName);
+  if (!st) {
+    console.error(s.noType);
+    return 2;
+  }
+  const all = cards(index, st.name);
+  const byRef = (ref: string) => all.find((c) => c.id === ref || c.path === ref);
+  const globs = st.globs.join(", ");
+
+  if (!sub) {
+    const next = nextSourceId(index, st);
+    const pdf = hasPdftotext();
+    if (json) console.log(JSON.stringify({ type: st.name, folder: st.folder, source: st.globs, cards: all.length, next, pdftotext: pdf }, null, 2));
+    else console.log([s.head(st.name, globs, all.length, next), s.pdf(pdf), s.commands].join("\n"));
+    return 0;
+  }
+
+  if (sub === "add") {
+    if (!rest.length) return usage(s.usage);
+    const originals: { arg: string; abs: string; rel: string | null; sha: string; text: OriginalText }[] = [];
+    for (const arg of rest) {
+      const abs = path.resolve(BASE, arg);
+      if (!existsSync(abs) || !statSync(abs).isFile()) {
+        console.error(s.missingFile(arg));
+        return 2;
+      }
+      const rel = path.relative(root, abs).split(path.sep).join("/");
+      originals.push({ arg, abs, rel: rel.startsWith("..") || path.isAbsolute(rel) ? null : rel, sha: fileSha256(abs), text: originalText(abs) });
+    }
+    const dups = originals.flatMap((o) => duplicatesOf(index, st, o.sha).map((c) => ({ o, c })));
+    if (dups.length) {
+      if (json) console.log(JSON.stringify({ written: false, duplicates: dups.map((d) => ({ file: d.o.arg, id: d.c.id, card: d.c.path })) }, null, 2));
+      else for (const d of dups) console.error(s.duplicate(d.o.arg, `${d.c.id} (${d.c.path})`));
+      return 1;
+    }
+    const away = originals.filter((o) => o.rel === null);
+    if (away.length && !outside) {
+      for (const o of away) console.error(s.outsideRepo(o.arg));
+      return 2;
+    }
+    const id = nextSourceId(index, st);
+    const name = title ?? path.basename(rest[0]!).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+    const file = cardPath(st, id, name);
+    const pages = originals[0]!.text.ok ? (originals[0]!.text as { pages: string[] }).pages.length : null;
+    const problem = !readByType(st, file) ? s.notRead(file, globs) : existsSync(path.join(root, file)) ? s.exists(file) : null;
+    if (problem) {
+      console.error(problem);
+      return 2;
+    }
+    if (write) {
+      const newest = all.filter((c) => c.id).at(-1);
+      const text = cardSkeleton(
+        { id, title: name, files: outside ? [] : originals.map((o) => o.rel!), sha256: originals.map((o) => o.sha), pages: originals[0]!.abs.toLowerCase().endsWith(".pdf") ? pages : null, added: localDay() },
+        file,
+        newest ? { fields: newest.fields, text: readFileSync(insideRoot(root, newest.path), "utf8") } : null,
+      );
+      writeInside(root, file, text);
+    }
+    if (json) {
+      console.log(JSON.stringify({ written: write, id, card: file, originals: originals.map((o) => ({ file: o.rel ?? o.arg, sha256: o.sha.slice(0, 12), pages: o.text.ok ? o.text.pages.length : null, text: o.text.ok ? o.text.via : o.text.reason })) }, null, 2));
+      return 0;
+    }
+    const out = [s.newCard(id, file, write)];
+    for (const o of originals) {
+      out.push(s.original(o.rel ?? o.arg, o.sha.slice(0, 12), o.text.ok && o.text.via === "pdftotext" ? o.text.pages.length : null));
+      if (!o.text.ok) out.push(s.noText(o.rel ?? o.arg, s.why[o.text.reason] ?? o.text.reason));
+    }
+    if (originals.some((o) => o.text.ok)) out.push(s.textHint(write ? id : rest[0]!));
+    console.log(out.join("\n"));
+    return 0;
+  }
+
+  if (sub === "text") {
+    const ref = rest[0];
+    if (!ref) return usage(s.usage);
+    const m = pagesOption ? /^(\d+)(?:-(\d+))?$/.exec(pagesOption) : null;
+    if (pagesOption && !m) return usage(s.usage);
+    const range = m ? { first: Number(m[1]), last: Number(m[2] ?? m[1]) } : undefined;
+    const card = byRef(ref);
+    let files: string[];
+    if (card) {
+      const o = cardOriginals(card);
+      for (const f of o.escaping) console.error(s.escaping(card.id ?? card.path, f));
+      if (!o.files.length) {
+        console.error(o.outside ? s.outsideCard(card.id ?? card.path) : s.noOriginal(card.id ?? card.path));
+        return 1;
+      }
+      files = o.files.map((f) => insideRoot(root, f));
+    } else {
+      const abs = path.resolve(BASE, ref);
+      if (!existsSync(abs)) {
+        console.error(/^[A-Za-z]+\d+$/.test(ref) ? s.noCard(ref) : s.missingFile(ref));
+        return 2;
+      }
+      files = [abs];
+    }
+    const out: string[] = [];
+    for (const f of files) {
+      const read = originalText(f, range);
+      if (files.length > 1) out.push(`# ${path.relative(root, f)}`);
+      if (!read.ok) {
+        console.error(s.noText(path.relative(BASE, f), s.why[read.reason] ?? read.reason));
+        return 1;
+      }
+      // pdftotext already cut the range; text files are cut here.
+      const first = read.via === "pdftotext" ? (range?.first ?? 1) : 1;
+      read.pages.forEach((p, i) => {
+        const n = first + i;
+        if (read.via !== "pdftotext" && range && (n < range.first || n > range.last)) return;
+        out.push(s.page(n), p.replace(/\s+$/, ""));
+      });
+    }
+    console.log(out.join("\n"));
+    return 0;
+  }
+
+  if (sub === "check") {
+    const targets = rest.length ? rest.map((r) => byRef(r) ?? r) : all;
+    const unknown = targets.filter((x): x is string => typeof x === "string");
+    if (unknown.length) {
+      for (const u of unknown) console.error(s.noCard(u));
+      return 2;
+    }
+    const chosen = targets as Item[];
+    if (textOption !== undefined && chosen.length !== 1) return usage(s.textOne);
+    const given = textOption === undefined ? null : splitPages(readFileSync(textOption === "-" ? 0 : path.resolve(BASE, textOption), "utf8"));
+    const results: { id: string; title: string; path: string; where: string | null; quotes: (QuoteCheck & { file?: string })[]; note?: string }[] = [];
+    for (const c of chosen) {
+      const id = c.id ?? c.path;
+      const quotes = quotesIn(readFileSync(insideRoot(root, c.path), "utf8"));
+      const r = { id, title: c.title, path: c.path, where: null as string | null, quotes: [] as (QuoteCheck & { file?: string })[], note: undefined as string | undefined };
+      results.push(r);
+      if (!quotes.length) continue;
+      if (given) {
+        r.where = textOption === "-" ? "stdin" : textOption!;
+        r.quotes = checkQuotes(quotes, given);
+        continue;
+      }
+      const o = cardOriginals(c);
+      const notes = o.escaping.map((f) => s.escaping(id, f));
+      const texts: { file: string; pages: string[] }[] = [];
+      for (const f of o.files) {
+        const read = existsSync(path.join(root, f)) ? originalText(insideRoot(root, f)) : ({ ok: false, reason: "unreadable" } as const);
+        if (read.ok) texts.push({ file: f, pages: read.pages });
+        else notes.push(s.noText(f, s.why[read.reason] ?? read.reason).trim());
+      }
+      if (!texts.length) {
+        r.note = notes[0] ?? (o.outside ? s.outsideCard(id) : s.noOriginal(id));
+        continue;
+      }
+      if (notes.length) r.note = notes.join("; ");
+      r.where = texts.map((x) => x.file).join(", ");
+      // With several originals, each quote counts where it is found best.
+      const rank = { found: 0, case: 1, missing: 2 } as const;
+      const per = texts.map((x) => checkQuotes(quotes, x.pages).map((q) => ({ ...q, ...(texts.length > 1 ? { file: x.file } : {}) })));
+      r.quotes = quotes.map((_, i) => per.map((p) => p[i]!).sort((a, b) => rank[a.result] - rank[b.result])[0]!);
+    }
+    const bad = results.reduce((n, r) => n + r.quotes.filter((q) => q.result !== "found").length, 0);
+    if (json) {
+      console.log(JSON.stringify({ cards: results.map((r) => ({ id: r.id, original: r.where, quotes: r.quotes.map((q) => ({ text: q.text, line: q.line, result: q.result, ...(q.page ? { page: q.page } : {}), ...(q.file ? { file: q.file } : {}), ...(q.upTo ? { up_to: q.upTo } : {}) })), ...(r.note ? { note: r.note } : {}) })), not_found: bad }, null, 2));
+      return bad ? 1 : 0;
+    }
+    const out: string[] = [];
+    const short = (q: string) => (q.length > 90 ? `${q.slice(0, 87)}…` : q);
+    for (const r of results) {
+      if (!r.quotes.length && !r.note) {
+        if (rest.length) out.push(s.noQuotes(r.id, r.title));
+        continue;
+      }
+      if (!r.where) {
+        out.push(r.note!);
+        continue;
+      }
+      out.push(s.checked(r.id, r.title, r.quotes.filter((q) => q.result === "found").length, r.quotes.length, r.where));
+      for (const q of r.quotes) {
+        if (q.result === "found") out.push(s.found(q.page, short(q.text)) + (q.file ? `  (${q.file})` : ""));
+        else if (q.result === "case") out.push(s.caseOnly(q.line, short(q.text)));
+        else out.push(s.missing(q.line, short(q.text), q.upTo));
+      }
+      if (r.note) out.push(`  ${r.note}`);
+    }
+    console.log(out.join("\n"));
+    return bad ? 1 : 0;
+  }
+
+  if (sub === "index") {
+    const readmePath = `${st.folder ? `${st.folder}/` : ""}README.md`;
+    if (!existsSync(path.join(root, readmePath))) {
+      console.error(s.noReadme(readmePath));
+      return 1;
+    }
+    const before = readFileSync(insideRoot(root, readmePath), "utf8");
+    const after = indexTable(before, readmePath, all);
+    if (after === null) {
+      console.error(s.noTable(readmePath));
+      return 1;
+    }
+    const changed = after !== before;
+    if (changed && write) writeInside(root, readmePath, after);
+    if (json) console.log(JSON.stringify({ file: readmePath, changed, written: changed && write, cards: all.length }, null, 2));
+    else console.log(changed ? s.indexChanged(readmePath, all.length, write) : s.indexSame(readmePath));
+    return 0;
+  }
+
+  return usage(s.usage);
 }
 
 function usage(text: string): number {
