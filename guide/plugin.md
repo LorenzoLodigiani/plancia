@@ -52,7 +52,7 @@ Without `--write` it prints the file. An existing file keeps its other hooks; Pl
 | `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
 | `/setup` | Sets a repo up: the schema of an existing repo, or the template's placeholders |
 | `/source` | Files an external document (a report, a regulation, a dataset) as a source card with an ID, with its facts and their page, and checks every quote word for word |
-| `/mirror` | Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it ([Linear, Notion and other tools](mirrors.md)) |
+| `/mirror` | Experimental. Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it ([Linear and Notion mirrors](mirrors.md)) |
 
 Two agents come with it: `critic` reads a document that leaves the repo as the person who must say yes would; `researcher` does research with a source for every number.
 

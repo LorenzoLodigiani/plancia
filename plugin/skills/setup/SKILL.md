@@ -49,7 +49,7 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
 
 The repo keeps its structure. Rules:
 - **Do not move, rename or rewrite any existing file.**
-- **The only file you create is `.plancia/schema.yaml`.** Anything else (IDs added to existing lines, a source type, a mirror of an outside tool with `/mirror`) is proposed first and done only after a yes.
+- **The only file you create is `.plancia/schema.yaml`.** Anything else (IDs added to existing lines, a source type, a mirror of an outside tool with `/mirror`, which is experimental and set up only when the person chooses it) is proposed first and done only after a yes.
 
 1. **Look at the repo.** `git ls-files '*.md'`. Find what repeats, with a file or glob and an example line for each:
    - **lines**: one item per line with a recognisable shape (`- [ ] **T4 · Call the bank** — owner: Ana · due: 2026-12-04`, `- ⬜ 2.1 Choose the supplier`);

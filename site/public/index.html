@@ -518,7 +518,7 @@ footer p { font-size: 14px; color: var(--muted); }
       <div class="hero-text" data-i="hero">
         <a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>
         <h1>One shared memory for every agent on your team.</h1>
-        <p class="lede">Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state.</p>
+        <p class="lede">Plancia reads the plans, tasks and decisions already in your repo, as you keep them. Every agent and every teammate works on the same, current picture.</p>
         <div class="cta">
           <a class="btn" href="#setup" data-umami-event="setup">Set it up with your agent <span class="go" aria-hidden="true">→</span></a>
           <a class="btn ghost" href="#problem">See why</a>
@@ -616,12 +616,12 @@ footer p { font-size: 14px; color: var(--muted); }
       <div class="sec-head">
         <span class="label">Who it is for</span>
         <h2>For teams whose work already lives in a git repo.</h2>
-        <p>Plancia reads Markdown in git. It does not replace Linear, Notion or GitHub Issues. Code in git and tasks in Linear? A mirror brings the issues into the repo as read-only files, so agents see them next to everything else, and Linear stays where you edit them.</p>
+        <p>Plancia reads the Markdown in your repo: plans, tasks, decisions, notes. It works for a software project and for the rest of a business alike.</p>
       </div>
       <div class="notes3">
         <div><span class="label">For you if</span><p>Your plans, tasks, decisions or notes are Markdown in a repo, and more than one person or agent works on them. Someone on the team is at ease with a terminal.</p></div>
-        <div><span class="label">Not for you yet if</span><p>Your work lives only in Notion, Linear or a spreadsheet, or nobody on the team uses git. Or your team needs to edit from the web: today the web app reads, editing is the next phase.</p></div>
-        <div><span class="label">If Plancia stops</span><p>You lose nothing. Your files stay plain Markdown in your repo, what Plancia added is its schema (and the mirrors you asked for), and the web app runs on your own accounts.</p></div>
+        <div><span class="label">Not for you yet if</span><p>Your work lives only in Notion, Linear or a spreadsheet, or nobody on the team uses git.</p></div>
+        <div><span class="label">If Plancia stops</span><p>You lose nothing. Your files stay plain Markdown in your repo, Plancia only added its schema, and the web app runs on your own accounts.</p></div>
       </div>
     </div>
   </section>
@@ -642,8 +642,8 @@ footer p { font-size: 14px; color: var(--muted); }
 status: accepted</div></div>
           <div class="src"><span class="label">Tables</span><div class="ex"><b>pipeline.md</b>
 | Northwind | proposal |</div></div>
-          <div class="src ext"><span class="label">Linear · Notion</span><div class="ex"><b>via MCP</b>
-mirrored as Markdown</div></div>
+          <div class="src"><span class="label">Notes</span><div class="ex"><b>people/marta.md</b>
+role: owner</div></div>
         </div>
         <div class="arrow" aria-hidden="true"><svg width="28" height="16" viewBox="0 0 28 16" fill="none"><path d="M0 8h25M19 2l6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="yaml">
@@ -655,8 +655,8 @@ mirrored as Markdown</div></div>
   <span class="k">decision:</span>
     <span class="k">source:</span> docs/adr/*.md
     <span class="k">format:</span> file-per-record
-  <span class="k">issue:</span>
-    <span class="k">source:</span> .plancia/mirror/linear/*.md
+  <span class="k">person:</span>
+    <span class="k">source:</span> people/*.md
 <span class="k">status_words:</span>
   <span class="k">done:</span> [shipped]   <span class="c" data-i="yamlComment"># your words</span></pre>
         </div>
@@ -666,14 +666,14 @@ mirrored as Markdown</div></div>
           <ul>
             <li><span>Tasks</span><span>42</span></li>
             <li><span>Decisions</span><span>18</span></li>
-            <li><span>Issues</span><span>63</span></li>
+            <li><span>People</span><span>6</span></li>
             <li><span>Citations</span><span>311</span></li>
           </ul>
         </div>
       </div>
       <div class="notes2" data-i="fitNotes">
         <div><span class="label">What it reads</span><p>Lines with a repeatable shape, tables, and files with front matter become items with a status, an owner and a due date. Everything else is indexed as documents, with links and cited IDs.</p></div>
-        <div><span class="label">Tools outside the repo</span><p>Your agent pulls Linear issues or Notion pages through their MCP servers into read-only Markdown snapshots. They stay the truth for those items; Plancia links them to everything else.</p></div>
+        <div><span class="label">Obsidian too</span><p>A vault is read as it is: wikilinks are links, in the index, in the graph and in the web app.</p></div>
       </div>
     </div>
   </section>
@@ -726,7 +726,7 @@ in  cycling-survey-2026.pdf</div>
       <div class="notes3" data-i="sourcesNotes">
         <div><span class="label">Every number has a page</span><p>A figure in a plan cites its source and page. Anyone, person or agent, can check it in seconds.</p></div>
         <div><span class="label">A newer report arrives</span><p>Mark the old source as superseded and the radius shows every decision and document that relied on it.</p></div>
-        <div><span class="label">One way in</span><p>Documents come in as sources, Linear and Notion as mirrors. Whatever comes from outside gets an ID and joins the index.</p></div>
+        <div><span class="label">One way in</span><p>Whatever comes from outside gets an ID and a card, and joins the index next to your tasks and decisions.</p></div>
       </div>
     </div>
   </section>
@@ -736,8 +736,8 @@ in  cycling-survey-2026.pdf</div>
     <div class="wrap">
       <div class="sec-head" data-i="teamHead">
         <span class="label">For the team</span>
-        <h2>The people who never open a terminal see it too.</h2>
-        <p>The web app runs on your Vercel and Supabase; its GitHub App indexes pushes, adding nothing to the repo. It shows what's due, where the roadmap stands, and what each decision touches and how it got there. Today it reads; editing from the web comes next. The tour below is drawn from it; <a href="https://github.com/LorenzoLodigiani/plancia#what-the-team-sees">the real screens</a> are in the README.</p>
+        <h2>Your agents do the work. The whole team sees the full picture.</h2>
+        <p>A read-only web app shows what's due, who has what, where the roadmap stands, and what each decision touches and how it got there, also to the people who never open a terminal. It runs on your own accounts, and its GitHub App indexes every push without adding anything to the repo. The tour below is drawn from it; the real screens follow.</p>
       </div>
       <div class="tour">
         <div class="tour-tabs" role="tablist" aria-label="Screens of the web app">
@@ -905,6 +905,21 @@ in  cycling-survey-2026.pdf</div>
     </div>
   </section>
 
+  <!-- PLAIN CODE -->
+  <section class="block" id="code">
+    <div class="wrap">
+      <div class="sec-head" data-i="codeHead">
+        <span class="label">Plain code</span>
+        <h2>AI where it takes judgment. Plain code everywhere else.</h2>
+        <p>These days everything gets handed to an AI, even what a script does better. Plancia keeps your agent for the work that needs it, and does the mechanical part in plain code: the same answer every time, in a fraction of a second, with no tokens spent.</p>
+      </div>
+      <div class="notes2" data-i="codeNotes">
+        <div><span class="label">Your agent</span><p>Writes the decision and the plan. Reads a report and picks the facts that matter. Decides whether a document that cites a changed decision needs a new sentence. Sets Plancia up on your repo.</p></div>
+        <div><span class="label">Plain code</span><p>Finds everything that cites an item. Says what others changed since yesterday. Stops a push with a broken link or an ID that leads nowhere. Moves done items to the archive. Checks quotes word for word. Writes the changelog.</p></div>
+      </div>
+    </div>
+  </section>
+
   <!-- AGENTS -->
   <section class="block" id="agents">
     <div class="wrap agent-grid">
@@ -912,19 +927,19 @@ in  cycling-survey-2026.pdf</div>
         <div class="sec-head">
           <span class="label">For agents</span>
           <h2>Your agents read less.</h2>
-          <p>With an ID on every item and one home for every fact, they open the line they need instead of rereading files. That layout is what saves tokens: Plancia reads it, checks it and keeps it. The command costs a little more per question; what it buys is what <code>grep</code> cannot see (who cites what, how a decision changed, the check before a push), and that part is not measured yet.</p>
+          <p>With an ID on every item and one home for every fact, they open the line they need instead of rereading whole files. Plancia proposes that layout and checks it on every push, so it holds as the repo grows.</p>
         </div>
         <div class="stats">
-          <div class="stat"><span class="label">Against a tidy repo</span><span class="n">−13%</span><p>cost per question</p></div>
           <div class="stat"><span class="label">Against a messy repo</span><span class="n">−64%</span><p>cost per question</p></div>
-          <div class="stat"><span class="label">With the command</span><span class="n">+4–12%</span><p>cost per question</p></div>
+          <div class="stat"><span class="label">Against a messy repo</span><span class="n">−87%</span><p>tokens read per question</p></div>
+          <div class="stat"><span class="label">Against a tidy repo</span><span class="n">−13%</span><p>cost per question</p></div>
         </div>
         <div class="bars" aria-label="Cost per question, Claude Sonnet">
           <div class="bar"><span class="k">messy</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">$0.099</span></div>
           <div class="bar"><span class="k">tidy</span><span class="track"><span class="fill" style="width:41.8%"></span></span><span class="v">$0.041</span></div>
           <div class="bar win-row"><span class="k">method</span><span class="track"><span class="fill" style="width:36.4%"></span></span><span class="v">$0.036</span></div>
         </div>
-        <p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 questions on one invented company written three ways, the files only, Claude Sonnet, one run per question; every answer right in every layout, so what changes is the cost. The measurements of every run are in the repo, with their limits next to them.</p>
+        <p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 questions on one invented company written three ways with the same facts, Claude Sonnet. Every answer was right in every layout, so what changes is the cost. Every run is in the repo.</p>
       </div>
       <div class="win dark">
         <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>terminal</b> · plancia</span></div>
@@ -986,7 +1001,7 @@ History (2 versions, oldest first):
         <div class="rule"><span class="label">Your structure</span><p>Types, formats, IDs and status words come from your schema, never from our code.</p></div>
         <div class="rule"><span class="label">Nothing moves</span><p>Plancia adds one schema file. Any other write waits for your yes.</p></div>
         <div class="rule"><span class="label">History is derived</span><p>Nobody keeps a changelog. Old versions stay in the repo, and Plancia shows how each decision changed and why.</p></div>
-        <div class="rule"><span class="label">Measured</span><p>Every claim about tokens has a benchmark you can check, run by run, and rerun.</p></div>
+        <div class="rule"><span class="label">Measured</span><p>Every number about tokens has a benchmark you can check, run by run, and rerun.</p></div>
       </div>
     </div>
   </section>
@@ -1009,7 +1024,7 @@ History (2 versions, oldest first):
     navCta: 'Configura',
     hero: '<a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>' +
       '<h1>Una memoria condivisa per tutti gli agenti del tuo team.</h1>' +
-      '<p class="lede">Plancia indicizza il Markdown del tuo repo, nella struttura che usi già. Ogni agente e ogni persona del team leggono lo stesso stato.</p>' +
+      '<p class="lede">Plancia legge i piani, le task e le decisioni che hai già nel repo, così come li tieni. Ogni agente e ogni persona del team lavorano sullo stesso quadro, aggiornato.</p>' +
       '<div class="cta"><a class="btn" href="#setup" data-umami-event="setup">Configuralo con il tuo agente <span class="go" aria-hidden="true">→</span></a><a class="btn ghost" href="#problem">Scopri perché</a></div>',
     heroHook: '<span data-step="6"><span class="y">plancia</span> T3 cita D3, cambiata oggi da marta\n  D3  Seconda officina: <span class="h">Nord</span>  <span class="d">prima: aperta</span>\n  T3  Aprire la seconda officina  <span class="d">work/todo.md:11</span>\n<span class="d">Rivedi T3 prima del commit.</span></span>',
     heroAddr: 'plancia · ciclofficina-aurora · oggi',
@@ -1041,11 +1056,11 @@ History (2 versions, oldest first):
     fitSources: '<div class="src"><span class="label">Checklist</span><div class="ex"><b>notes/todo.md</b>\n- [ ] Chiamare la banca · entro 4 dic</div></div>' +
       '<div class="src"><span class="label">ADR</span><div class="ex"><b>docs/adr/0007-postgres.md</b>\nstatus: accepted</div></div>' +
       '<div class="src"><span class="label">Tabelle</span><div class="ex"><b>pipeline.md</b>\n| Northwind | proposta |</div></div>' +
-      '<div class="src ext"><span class="label">Linear · Notion</span><div class="ex"><b>via MCP</b>\ncopiati in Markdown</div></div>',
+      '<div class="src"><span class="label">Note</span><div class="ex"><b>people/marta.md</b>\nrole: titolare</div></div>',
     yamlComment: '# le tue parole',
-    indexBox: '<span class="label">Un indice</span><ul><li><span>Task</span><span>42</span></li><li><span>Decisioni</span><span>18</span></li><li><span>Issue</span><span>63</span></li><li><span>Citazioni</span><span>311</span></li></ul>',
+    indexBox: '<span class="label">Un indice</span><ul><li><span>Task</span><span>42</span></li><li><span>Decisioni</span><span>18</span></li><li><span>Persone</span><span>6</span></li><li><span>Citazioni</span><span>311</span></li></ul>',
     fitNotes: '<div><span class="label">Cosa legge</span><p>Le righe con una forma ripetuta, le tabelle e i file con i campi in intestazione diventano elementi con stato, owner e scadenza. Tutto il resto è indicizzato come documento, con link e ID citati.</p></div>' +
-      '<div><span class="label">Strumenti fuori dal repo</span><p>Il tuo agente porta le issue di Linear o le pagine di Notion, attraverso i loro server MCP, in copie Markdown di sola lettura. Restano loro la fonte di verità per quegli elementi; Plancia li collega a tutto il resto.</p></div>',
+      '<div><span class="label">Anche Obsidian</span><p>Un vault si legge così com\'è: i wikilink sono link, nell\'indice, nel grafo e nella web app.</p></div>',
 
     sourcesHead: '<span class="label">Fonti</span><h2>Leggi un documento una volta. Citalo ovunque.</h2><p>Rapporti, norme, dati e deck che ricevi diventano una fonte con un ID. L\'agente li legge una volta, annota i fatti con la loro pagina e controlla ogni citazione parola per parola. Da lì in poi tutti leggono la scheda, non il PDF.</p>',
     pdfTitle: 'Indagine regionale sulla bicicletta 2026',
@@ -1059,9 +1074,9 @@ History (2 versions, oldest first):
       '<div class="verify"><span class="p">$</span> plancia source check S2\n<span class="g">3 citazioni su 3 trovate alla lettera</span>\nin  cycling-survey-2026.pdf</div>',
     sourcesNotes: '<div><span class="label">Ogni numero ha una pagina</span><p>Un dato in un piano cita la sua fonte e la pagina. Chiunque, persona o agente, lo controlla in pochi secondi.</p></div>' +
       '<div><span class="label">Arriva un rapporto più recente</span><p>Segni la fonte vecchia come superata e il raggio mostra ogni decisione e documento che si basava su di lei.</p></div>' +
-      '<div><span class="label">Un solo ingresso</span><p>I documenti entrano come fonti, Linear e Notion come copie. Tutto ciò che arriva da fuori prende un ID ed entra nell\'indice.</p></div>',
+      '<div><span class="label">Un solo ingresso</span><p>Tutto ciò che arriva da fuori prende un ID e una scheda, ed entra nell\'indice accanto alle tue task e decisioni.</p></div>',
 
-    teamHead: '<span class="label">Per il team</span><h2>Lo vede anche chi non apre mai un terminale.</h2><p>La web app gira sul tuo Vercel e Supabase: la sua GitHub App indicizza ogni push, senza toccare il repo. Mostra cosa scade, a che punto è la roadmap e, per ogni decisione, cosa tocca e come ci si è arrivati. Oggi legge; la modifica dal web è la prossima fase. Il giro qui sotto è ridisegnato da lei; <a href="https://github.com/LorenzoLodigiani/plancia#what-the-team-sees">le schermate vere</a> sono nel README.</p>',
+    teamHead: '<span class="label">Per il team</span><h2>I tuoi agenti fanno il lavoro. Tutto il team vede il quadro completo.</h2><p>Una web app in sola lettura mostra cosa scade, chi ha cosa, a che punto è la roadmap e, per ogni decisione, cosa tocca e come ci si è arrivati, anche a chi non apre mai un terminale. Gira sui tuoi account, e la sua GitHub App indicizza ogni push senza aggiungere niente al repo. Il giro qui sotto è ridisegnato da lei; seguono le schermate vere.</p>',
     tabToday: 'Oggi', tabDecision: 'Decisione', tabWork: 'Lavoro', tabSources: 'Fonti',
     sideToday: 'Oggi', sideWork: 'Lavoro', sideRoadmap: 'Roadmap', sideDecisions: 'Decisioni', sideSources: 'Fonti', sideDocs: 'Documenti', sideGraph: 'Grafo',
     tpToday: '<div class="main-head"><h3>Oggi</h3><span class="label">Lun 30 nov · tutti</span></div>' +
@@ -1113,13 +1128,17 @@ History (2 versions, oldest first):
       '<div><span class="label">Sa cosa dipende da cosa</span><p>Dopo ogni modifica, il raggio elenca cosa cita l\'elemento toccato, così niente di quello che ci si appoggiava resta indietro.</p></div>' +
       '<div><span class="label">Non può dimenticarsene</span><p>Gli hook chiedono il log quando c\'è stato lavoro vero, e il controllo blocca un push con un link rotto o un ID orfano.</p></div>',
 
-    agentsWins: '<div class="sec-head"><span class="label">Per gli agenti</span><h2>I tuoi agenti leggono meno.</h2><p>Con un ID su ogni elemento e un solo posto per ogni fatto, aprono la riga che serve invece di rileggere i file. È questa struttura a far risparmiare token: Plancia la legge, la controlla e la tiene in ordine. Il comando costa un po\' di più a domanda; quello che compra è ciò che <code>grep</code> non vede (chi cita cosa, come è cambiata una decisione, il controllo prima del push), e quella parte non è ancora misurata.</p></div>' +
-      '<div class="stats"><div class="stat"><span class="label">Contro un repo ordinato</span><span class="n">−13%</span><p>costo per domanda</p></div><div class="stat"><span class="label">Contro un repo disordinato</span><span class="n">−64%</span><p>costo per domanda</p></div><div class="stat"><span class="label">Con il comando</span><span class="n">+4–12%</span><p>costo per domanda</p></div></div>' +
+    codeHead: '<span class="label">Codice semplice</span><h2>L\'AI dove serve giudizio. Codice semplice per tutto il resto.</h2><p>Oggi si affida tutto all\'AI, anche quello che uno script fa meglio. Plancia tiene il tuo agente per il lavoro che ne ha bisogno, e fa la parte meccanica con codice semplice: la stessa risposta ogni volta, in una frazione di secondo, senza spendere token.</p>',
+    codeNotes: '<div><span class="label">Il tuo agente</span><p>Scrive la decisione e il piano. Legge un rapporto e sceglie i fatti che contano. Decide se un documento che cita una decisione cambiata ha bisogno di una frase nuova. Configura Plancia sul tuo repo.</p></div>' +
+      '<div><span class="label">Codice semplice</span><p>Trova tutto quello che cita un elemento. Dice cosa hanno cambiato gli altri da ieri. Ferma un push con un link rotto o un ID che non porta da nessuna parte. Sposta in archivio quello che è fatto. Controlla le citazioni parola per parola. Scrive il changelog.</p></div>',
+
+    agentsWins: '<div class="sec-head"><span class="label">Per gli agenti</span><h2>I tuoi agenti leggono meno.</h2><p>Con un ID su ogni elemento e un solo posto per ogni fatto, aprono la riga che serve invece di rileggere file interi. Plancia propone questa struttura e la controlla a ogni push, così regge mentre il repo cresce.</p></div>' +
+      '<div class="stats"><div class="stat"><span class="label">Contro un repo disordinato</span><span class="n">−64%</span><p>costo per domanda</p></div><div class="stat"><span class="label">Contro un repo disordinato</span><span class="n">−87%</span><p>token letti per domanda</p></div><div class="stat"><span class="label">Contro un repo ordinato</span><span class="n">−13%</span><p>costo per domanda</p></div></div>' +
       '<div class="bars" aria-label="Costo per domanda, Claude Sonnet">' +
       '<div class="bar"><span class="k">disordinato</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">$0.099</span></div>' +
       '<div class="bar"><span class="k">ordinato</span><span class="track"><span class="fill" style="width:41.8%"></span></span><span class="v">$0.041</span></div>' +
       '<div class="bar win-row"><span class="k">metodo</span><span class="track"><span class="fill" style="width:36.4%"></span></span><span class="v">$0.036</span></div></div>' +
-      '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 domande su un\'azienda inventata scritta in tre modi, solo i file, Claude Sonnet, un\'esecuzione per domanda; tutte le risposte giuste in ogni struttura, quindi cambia il costo. Le misure di ogni esecuzione sono nel repo, con i loro limiti accanto.</p>',
+      '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 domande su un\'azienda inventata scritta in tre modi con gli stessi fatti, Claude Sonnet. Tutte le risposte giuste in ogni struttura, quindi cambia il costo. Ogni esecuzione è nel repo.</p>',
     agentsTerm: '<span class="p">$</span> plancia show D3\n<span class="h">D3 · decisione · presa</span> · work/decisions.md:16\nSeconda officina: Nord\nStoria (2 versioni, dalla più vecchia):\n  2026-11-02 <span class="y">aperta</span>  Nord o Sud?  <span class="d">work/decisions.md:15</span>\n  2026-11-30 <span class="g">presa</span>   Nord  <span class="d">work/decisions.md:16</span> · porta <span class="y">S2</span>  ← questa\n\n' +
       '<span class="p">$</span> plancia radius D2\n<span class="h">decisione D2</span> Furgone per il ritiro a domicilio: <span class="y">citato 5 volte in 5 file</span>\n  .plancia/closing/agent-van.md:5\n  log/2026-11-10.md:3\n  README.md:4\n  product/phase-2.md:10  <span class="d">passo 2.1 Scegliere il furgone usato</span>\n  work/todo.md:7         <span class="d">task T1 Comprare il furgone</span>\n\n' +
       '<span class="p">$</span> plancia check\n<span class="y">1 problema</span>  work/todo.md:9 cita B3, che non esiste più\n<span class="p">$</span> <span class="cursor" aria-hidden="true"></span>',
@@ -1131,15 +1150,15 @@ History (2 versions, oldest first):
     promptText: 'Configura Plancia su questo repo. Segui la guida in <span class="setup-url">setup.md</span>. Non spostare, rinominare o riscrivere nessuno dei miei file.',
     agentSteps: '<li><span class="n">1</span><span>Legge i tuoi file e trova cosa si ripete.</span></li><li><span class="n">2</span><span>Scrive <code>.plancia/schema.yaml</code>, l\'unico file nuovo.</span></li><li><span class="n">3</span><span>Lo controlla finché i conteggi tornano con il tuo repo.</span></li><li><span class="n">4</span><span>Ti mostra cosa ha trovato, poi ti chiede del plugin e della web app.</span></li>',
     byHand: 'A mano: <code>/plugin marketplace add LorenzoLodigiani/plancia</code>, <code>/plugin install plancia@plancia</code>, poi <code>npx plancia-cli init</code>. Il codice è su <a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a>.',
-    forBlock: '<div class="sec-head"><span class="label">Per chi è</span><h2>Per i team il cui lavoro vive già in un repo git.</h2><p>Plancia legge Markdown in git. Non sostituisce Linear, Notion o GitHub Issues. Codice in git e task in Linear? Uno specchio porta le issue nel repo come file in sola lettura, così gli agenti le vedono accanto a tutto il resto, e Linear resta dove le modifichi.</p></div>' +
+    forBlock: '<div class="sec-head"><span class="label">Per chi è</span><h2>Per i team il cui lavoro vive già in un repo git.</h2><p>Plancia legge il Markdown del tuo repo: piani, task, decisioni, note. Funziona allo stesso modo per un progetto software e per il resto di un\'attività.</p></div>' +
       '<div class="notes3"><div><span class="label">Fa per te se</span><p>Piani, task, decisioni o note sono Markdown in un repo, e ci lavora più di una persona o di un agente. Qualcuno nel team è a suo agio con un terminale.</p></div>' +
-      '<div><span class="label">Non ancora per te se</span><p>Il tuo lavoro vive solo in Notion, Linear o un foglio di calcolo, o nessuno nel team usa git. Oppure il team deve modificare dal web: oggi la web app legge, la modifica è la prossima fase.</p></div>' +
-      '<div><span class="label">Se Plancia si ferma</span><p>Non perdi niente. I tuoi file restano Markdown nel tuo repo, quello che Plancia ha aggiunto è il suo schema (e gli specchi che hai chiesto), e la web app gira sui tuoi account.</p></div></div>',
+      '<div><span class="label">Non ancora per te se</span><p>Il tuo lavoro vive solo in Notion, Linear o un foglio di calcolo, o nessuno nel team usa git.</p></div>' +
+      '<div><span class="label">Se Plancia si ferma</span><p>Non perdi niente. I tuoi file restano Markdown nel tuo repo, Plancia ha aggiunto solo il suo schema, e la web app gira sui tuoi account.</p></div></div>',
     rules: '<div class="rule"><span class="label">Il repo è la verità</span><p>Il database è solo un indice. Cancellalo e il push successivo lo ricostruisce.</p></div>' +
       '<div class="rule"><span class="label">La tua struttura</span><p>Tipi, formati, ID e parole di stato vengono dal tuo schema, mai dal nostro codice.</p></div>' +
       '<div class="rule"><span class="label">Non si sposta niente</span><p>Plancia aggiunge un solo file, lo schema. Ogni altra scrittura aspetta il tuo sì.</p></div>' +
       '<div class="rule"><span class="label">La storia si ricava</span><p>Nessuno tiene un changelog. Le versioni vecchie restano nel repo e Plancia mostra come e perché è cambiata ogni decisione.</p></div>' +
-      '<div class="rule"><span class="label">Misurato</span><p>Ogni affermazione sui token ha un benchmark che puoi controllare, esecuzione per esecuzione, e rifare.</p></div>',
+      '<div class="rule"><span class="label">Misurato</span><p>Ogni numero sui token ha un benchmark che puoi controllare, esecuzione per esecuzione, e rifare.</p></div>',
     shots: '<span class="label">Le schermate vere, sulla stessa officina inventata</span><div class="shot-row">' +
       '<a href="screens/today.png"><img src="screens/today.png" alt="La panoramica della web app: stato per tipo, scadenze delle prossime due settimane, chi ha cosa" loading="lazy" width="1280" height="820"></a>' +
       '<a href="screens/decision.png"><img src="screens/decision.png" alt="Una decisione nella web app: la sua storia, chi la cita, i suoi campi" loading="lazy" width="1280" height="760"></a>' +
@@ -1382,6 +1401,7 @@ History (2 versions, oldest first):
     { el: document.querySelector('#agents'), spec: function () { return head.concat([
       ['.stat', 'up', 60, 150], ['.stat .n', 'count', 60, 200], ['.fill', 'grow', 110, 380], ['.bar .v', 'count', 110, 380], ['.source', 'up', 0, 700],
       ['.term', 'seq', 0, 300]]); }, span: 3200 },
+    { el: document.querySelector('#code'), spec: function () { return head.concat([['.notes2 > div', 'up', 90, 300]]); } },
     { el: document.querySelector('#for'), spec: function () { return head.concat([['.notes3 > div', 'up', 70, 300]]); } },
     { el: document.querySelector('#setup'), spec: function () { return head.concat([
       ['.files a', 'pop', 60, 260], ['.prompt', 'up', 0, 120], ['.prompt-text', 'type', 0, 320], ['.agent-steps li', 'left', 70, 420], ['.by-hand', 'up', 0, 760]]); } },

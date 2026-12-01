@@ -21,7 +21,7 @@ The agent follows [setup.md](https://plancia.xyz/setup.md), a guide written for 
 2. writes `.plancia/schema.yaml`, the only new file;
 3. runs `plancia check` and `plancia find` until the counts match what is in the repo;
 4. tells you the types it found, what is due and blocked, and the problems in the repo;
-5. asks before anything optional: the plugin, IDs for items that have none, a mirror of Linear or Notion, the web app.
+5. asks before anything optional: the plugin, IDs for items that have none, the web app. It mentions the [experimental parts](mirrors.md) in one line and sets one up only if you choose it.
 
 ## By hand
 

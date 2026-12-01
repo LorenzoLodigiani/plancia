@@ -50,7 +50,7 @@ export function manifest(baseUrl: string, name: string) {
     setup_url: `${url}/setup/github`,
     setup_on_update: true,
     public: false,
-    // Indexing reads; editing from the web (phase 3) will ask the owners for write access then.
+    // Indexing reads, and the web app never writes (D2).
     default_permissions: { contents: "read", metadata: "read" },
     default_events: ["push"],
   };

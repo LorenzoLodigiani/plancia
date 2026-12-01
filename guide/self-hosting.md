@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-The web app shows the index to the people on the team: what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. There is no instance run by the project: whoever wants it hosts it, on their own Supabase and Vercel (or any Node host, below). Supabase's free plan is enough for a small team, but it pauses a project after a week without use, so a paid plan avoids finding it asleep after a holiday; Vercel's free Hobby plan is for [personal, non-commercial use](https://vercel.com/docs/limits/fair-use-guidelines), so a company runs the web app on Vercel Pro or on its own server with the Docker image. Your agents do not need it; the command and the plugin work without it.
+The web app shows the index to the people on the team: what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. There is no instance run by the project: whoever wants it hosts it, on their own Supabase and Vercel (or any Node host, below). It runs on your own accounts: which plans you pick is up to you. Your agents do not need it; the command and the plugin work without it.
 
 One person sets it up once. After that, linking a repo is installing a GitHub App on it, and teammates only sign in.
 

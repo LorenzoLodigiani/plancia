@@ -95,6 +95,8 @@
 - ✅ 2.35 After the launch: the low findings of the pre-launch review (core and CLI edge cases, cookies, locks, limits, pagination)
 - ✅ 2.37 The pages after the review run again: who it is for first, what each part is worth today and how tried it is, the cost of hosting it for a company, the changelog without the operations diary
 - ✅ 2.38 The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published
+- ✅ 2.39 The pages say what Plancia gives, in plain words (D44): the reasons to use it first, plain code where AI is not needed, the web app as the full picture while agents work, the benchmark as what the method saves; no hosting plans, no defensive comparisons, no private projects; mirrors moved to experimental, chosen on purpose in the setup (D45)
+- ✅ 2.40 The public changelog starts at the launch (D46): the site's page and `CHANGELOG.md` read the day from `config.changelogSince`, with no links to commits
 
 ## Phase 4 · Dashboard and integrations
 

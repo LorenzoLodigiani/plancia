@@ -2,7 +2,7 @@
 
 **One shared memory for every agent on your team.**
 
-Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state: your agent asks the index for what `grep` cannot see (who cites an item, how a decision changed), a hook tells it what an edit touches elsewhere, and a web app shows the same index to the people who never open a terminal.
+Your plans, tasks and decisions are already Markdown in your repo. Plancia reads them as they are and keeps every agent and every teammate on the same, current picture: when someone changes a decision, the other agents know; the repo stays in order as it grows; and the whole team sees where things stand while the agents do the work.
 
 [Site](https://plancia.xyz) · [Docs](https://plancia.xyz/docs/) · [Set it up](site/public/setup.md) · [Changelog](https://plancia.xyz/changelog/) · [Benchmark](bench/README.md) · Apache 2.0
 
@@ -10,27 +10,19 @@ Plancia indexes the Markdown in your repo, in the structure you already use. Eve
 
 Each person works with their own agent, in their own session, on their own files. A decision changes in one of them and the others keep working on the old version, until someone notices in a meeting.
 
-Plancia keeps one index of what the repo says: tasks, decisions, roadmap steps, people, sources, with their status, owner, due date and everything that cites them. Every session starts from the same state, and when a decision changes, the index says which tasks and documents cite it and need a look.
+## What it gives you
+
+- **Everyone works on the latest version.** When a teammate changes a decision, your agent is told as soon as it touches something that rests on it, and every session starts with what changed since yesterday. Before you change anything, Plancia lists every task and document that depends on it.
+- **The repo stays in order as it grows.** Every item gets an ID and one home. Done items move to an archive, and a push with a broken link or an ID that leads nowhere is stopped. An orderly repo is also cheaper: in [the benchmark](#what-the-method-saves), agents answer the same questions for 64% less than on a repo grown without a method.
+- **The full picture, for the whole team.** A read-only web app shows what is due, who has what, the roadmap, and every decision with how it changed and what depends on it. Your agents do the work; everyone sees where it stands, including the people who never open a terminal.
+- **Plain code where AI is not needed.** These days everything gets handed to an AI, even what a script does better. Plancia keeps your agent for what takes judgment, like writing a decision or choosing what to update after a change, and does the rest in plain code: what cites what, the check before a push, the archive, the changelog, what others changed. The same answer every time, in a fraction of a second, with no tokens spent.
+- **Nothing to migrate.** Plancia reads your files in the structure you already use and adds one file. Everything stays plain Markdown in your repo: if you stop using Plancia, you lose nothing.
 
 ## Who it is for
 
-- **For teams whose work already lives in a git repo**: plans, tasks, decisions or notes as Markdown, worked on by more than one person or agent, with someone at ease in a terminal.
-- **Code in git, tasks in Linear or Notion?** Start from a [mirror](guide/mirrors.md): their issues and pages come into the repo as read-only files, and Linear or Notion stays where you edit them. Plancia is not a replacement for them; if your work lives only there, it is not for you yet.
-- **Read-only from the web, today.** People see everything; changing a status or an owner from the web is the next phase. Until then the agent, or anyone with an editor, writes the files.
-- **A software project or the rest of a business.** The examples are a bike workshop on purpose: tasks, decisions and sources read the same way in a product repo.
-- **If Plancia stops, you lose nothing.** Your files stay plain Markdown in your repo, Plancia adds its schema (and, only when you ask, mirrors and closing notes under `.plancia/`), and the web app runs on your own accounts.
+Teams whose work lives in a git repo: plans, tasks, decisions or notes as Markdown, worked on by more than one person or agent. A software project or the rest of a business: the examples are a bike workshop on purpose.
 
-**Why not GitHub Issues and a `CLAUDE.md`?** Issues live outside the repo: an agent reads them through an API, a call at a time, and nothing checks that the plan in `docs/` still agrees with them. A `CLAUDE.md` says where things are, and nothing checks that it stays true. Plancia indexes the files the agent already edits, tells it what an edit touches elsewhere, and checks them before every push.
-
-**How tried each part is.** Plancia is young and run by one maintainer; this says what has had real use and what has not.
-
-| Part | State |
-|---|---|
-| The index and `plancia` (`today`, `show`, `radius`, `find`, `check`, `archive`) | Used every day since mid-November 2026 on this repo and on four other projects of the maintainer |
-| The Claude Code plugin and `init` | In this form since 30 November 2026, on this repo; `init` tried on those four repos, read only |
-| The web app and its GitHub App, on Vercel and Supabase | In production for those five projects since mid-November 2026; the Docker image tried locally |
-| Hooks for Codex and Cursor | Written to each agent's documented format and tested with recorded events, not yet inside a real session |
-| Mirrors of Linear and Notion, sources, parallel worktrees | Tested on the invented example; not yet against live MCP servers or in daily use |
+**Not for you yet** if your work lives only in Notion, Linear or a spreadsheet, or nobody on the team uses git.
 
 ## Set it up
 
@@ -96,7 +88,7 @@ Lines with a repeatable shape, tables and files with front matter become items. 
   | `changelog` | Tasks closed and decisions taken, by date, from the git history |
 
   All of them in the [CLI's README](packages/cli/README.md).
-- **The Claude Code plugin** ([plugin/](plugin/)), and the same hooks for Codex and Cursor (`plancia hooks codex|cursor --write`, not yet tried inside those agents): after every edit a hook lists what cites the item that changed; before a push the check stops a broken link or an orphan ID; at the end of real work it asks for the log. Skills for the day (`/today`, `/log`, `/close`) and for sources: a document read once, its facts written down with their page, every quote checked word for word.
+- **The Claude Code plugin** ([plugin/](plugin/)), and the same hooks for Codex and Cursor (`plancia hooks codex|cursor --write`): after every edit a hook lists what cites the item that changed; before a push the check stops a broken link or an orphan ID; at the end of real work it asks for the log. Skills for the day (`/today`, `/log`, `/close`) and for sources: a document read once, its facts written down with their page, every quote checked word for word.
 - **The web app** ([apps/web](apps/web)): what is due, the roadmap, the kanban, every decision with what it touches and how it changed, the documents and the graph. Its GitHub App indexes every push, with nothing added to your repo.
 
 **The rules it keeps:**
@@ -104,7 +96,8 @@ Lines with a repeatable shape, tables and files with front matter become items. 
 - **The repo is the truth.** The database is only an index: drop it and the next push rebuilds it.
 - **Nothing moves.** Plancia adds one schema file; any other write waits for your yes.
 - **History is derived.** Old versions stay in the repo; Plancia shows how each decision changed and why, and nobody writes a changelog.
-- **Measured.** Every claim about tokens rests on a benchmark whose runs are in the repo, and you can rerun it.
+- **Plain code first.** What a script can do is a script: the agent is kept for judgment.
+- **Measured.** Every number about tokens rests on a benchmark whose runs are in the repo, and you can rerun it.
 
 ## What the team sees
 
@@ -117,9 +110,9 @@ The web app on the invented workspace of [examples/demo](examples/demo), run loc
 
 ![The graph of documents, items and the IDs they cite](site/public/screens/graph.png)
 
-## Does it save tokens?
+## What the method saves
 
-Yes, from the layout; not from the command. [bench/](bench/README.md) measures it on one invented company written three ways with the same facts, files only (no plugin, no hook, no `plancia` command), on 84 questions with Claude Sonnet, one run each:
+An ID on every item and one home for every fact: with that layout an agent opens the line it needs instead of rereading whole files. [bench/](bench/README.md) measures it on one invented company written three ways with the same facts, 84 questions, Claude Sonnet:
 
 | Layout | Read per question | Cost per question | Right |
 |---|---|---|---|
@@ -127,16 +120,11 @@ Yes, from the layout; not from the command. [bench/](bench/README.md) measures i
 | Tidy: IDs, strict formats, a file list | 2.0k tokens | $0.041 | 84/84 |
 | Plancia's method: a map, small indexes, detail by ID | 1.3k tokens | $0.036 | 84/84 |
 
-- **Against a tidy repo, 13% less cost per question**; against one grown without a method, 64% less. IDs and one home per fact do most of the work, so a repo whose items have no IDs gets the most from adding them, and the setup proposes them (never without your yes).
-- **The `plancia` command costs 4-12% more per question** (Sonnet +11%, Opus +4%) and adds no right answers on these files, where `grep` already finds every fact. Every layout and both models answered every question right (497/497, the second asking: the first set had two ambiguous questions, rewritten). What the command and the hooks are for is what `grep` cannot see (who cites what, an item's history, what an edit touches, the check before a push), and that is **not measured yet**.
-- **Whole sessions** (10 requests in a row, 3 sessions per layout, an earlier run): the method cost $1.20-1.22, the tidy layout $1.31-1.59, the messy one $2.20-2.37. Those sessions also loaded the user's `CLAUDE.md` and were not run again after that was fixed.
-- **Limits.** Invented data, one company, one run per question, one model at a time. All of it is in [bench/README.md](bench/README.md), and the measurements of every run are in [bench/results/runs/](bench/results/runs/). Real repos, before and after, are the next run (2.10).
+Every layout answered every question right, so what changes is the cost: **64% less per question** than a repo grown without a method, and 13% less than a tidy one. Plancia proposes IDs where they are missing (never without your yes) and checks the layout on every push, so it holds as the repo grows. The details, the limits and every run are in [bench/README.md](bench/README.md).
 
 ## The web app is self-hosted
 
-There is no Plancia instance run by us. The agent side (the command and the plugin) needs no server and no account. The web app runs on your own Vercel and Supabase (or any Node host), set up once by one technical person; its database keeps a copy of the indexed Markdown, to show and search it, and can be dropped and rebuilt from the repos at any time. It creates its GitHub App from its setup page in a few clicks, and teammates are added with a command that prints a one-time password: [Self-hosting the web app](guide/self-hosting.md) goes through it step by step, and [docs/architecture.md](docs/architecture.md) describes every part.
-
-**What it costs.** The command and the plugin are free and need no server. The web app needs a Supabase project (the free plan holds a small team's index, but pauses after a week without use) and a host: Vercel's free Hobby plan is for personal, non-commercial use, so a company runs it on Vercel Pro or on its own server with the Docker image. Teammates get an account from the administrator, one command each, with a password to hand over: there is no invitation by email yet.
+There is no Plancia instance run by us: the web app runs on your own Supabase and Vercel accounts, or on your own server with the Docker image. One person sets it up once; its GitHub App indexes every push with nothing added to your repo, and its database is only an index, rebuilt from the repos at any time. [Self-hosting the web app](guide/self-hosting.md) goes through it step by step, and [docs/architecture.md](docs/architecture.md) describes every part. The agent side, the command and the plugin, needs no server and no account.
 
 ## In this repo
 

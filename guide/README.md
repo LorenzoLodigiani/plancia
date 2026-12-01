@@ -6,7 +6,7 @@ sidebar:
   order: 0
 ---
 
-Plancia indexes the Markdown your repo already keeps (tasks, decisions, roadmap steps, people, sources, logs) in the structure you already use. Agents ask the index for what a search cannot see (who cites an item, its history), hooks tell them what an edit touches elsewhere, and a web app shows the same index to the people on the team.
+Plancia reads the Markdown your repo already keeps (tasks, decisions, roadmap steps, people, sources, logs) in the structure you already use, and keeps every agent and every teammate on the same picture. Agents ask it who cites an item and how it changed, hooks tell them what an edit touches elsewhere and what others changed, and a read-only web app shows the full picture to the whole team while the agents do the work.
 
 These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/plancia/tree/main/guide) folder of the repo. Agents can read each one raw by adding `.md` to its address, for example [/docs/schema.md](https://plancia.xyz/docs/schema.md).
 
@@ -17,7 +17,7 @@ These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/p
 | `.plancia/schema.yaml` | Every repo that uses Plancia | One file, written by your agent. Nothing else in the repo moves |
 | The `plancia` command | Anyone whose agent works on the repo | Nothing to set up: `npx plancia-cli`, Node 20 or later, no account, no network |
 | The Claude Code plugin | Claude Code users who want the hooks and the routines | Two commands in Claude Code |
-| The web app | Teams who want a shared screen | One person hosts it on their own Supabase and Vercel (Vercel Pro for a company: Hobby is non-commercial) or on a server of theirs, and creates its GitHub App once; each repo installs the App once; the administrator creates each teammate's account, one command each |
+| The web app | Teams who want a shared screen | One person hosts it on their own Supabase and Vercel accounts or on a server of theirs, and creates its GitHub App once; each repo installs the App once; the administrator creates each teammate's account, one command each |
 
 The agent side works on its own: a repo with a schema and the command is already Plancia. The web app is optional, and there is no instance run by the project: it is always self-hosted.
 
@@ -27,10 +27,13 @@ The agent side works on its own: a repo with a schema and the command is already
 - [The schema](schema.md): every key of `.plancia/schema.yaml`, the four formats, statuses and conventions.
 - [Commands](commands.md): what `plancia` answers, and how agents use it.
 - [The Claude Code plugin](plugin.md): the hooks, the skills, and what they write.
-- [Linear, Notion and other tools](mirrors.md): the work that lives outside the repo, mirrored as read-only Markdown and linked to the rest.
 - [Where it runs](where-it-runs.md): what Plancia needs from the way you work, and what each part gives in a terminal, an editor, the cloud, Codex, Cursor, Obsidian or parallel worktrees.
 - [Self-hosting the web app](self-hosting.md): Supabase, Vercel, the GitHub App and the first users.
 - [Changelog](https://plancia.xyz/changelog/): what was closed and decided, by date, derived from the repo.
+
+Experimental, and off unless you choose it:
+
+- [Linear and Notion mirrors](mirrors.md): the work that lives outside the repo, mirrored as read-only Markdown and linked to the rest.
 
 ## The rules it keeps
 

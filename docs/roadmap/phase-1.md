@@ -9,6 +9,9 @@
 - ⬜ 1.10 The manual for the agent (METHOD.md): where things go, IDs, what to do at the start and at the end
 - ⬜ 1.12 Notes in `.plancia/inbox/` shown at the start of every session by the plugin (the CLI already lists them in `today`)
 - ⬜ 1.13 `plancia publish`: indexes the commit on the remote and sends it to Plancia, for repos not on GitHub, by hand or from any CI (D24)
+- ⬜ 1.29 `plancia ids`: lists the items that have no ID and the ID each would get; `--write` adds them, after the person's yes. The setup uses it instead of writing IDs by hand
+- ⬜ 1.30 The rows and counts of an index (where each phase stands, how many steps are open) come from the items, by code: the agent no longer writes them
+- ⬜ 1.31 The skeleton of a log entry from git and the items closed in the session: the agent writes only the text
 
 ## Status
 

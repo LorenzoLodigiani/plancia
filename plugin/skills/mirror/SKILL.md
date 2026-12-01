@@ -1,6 +1,6 @@
 ---
 name: mirror
-description: Mirrors a tool outside the repo (Linear issues, Notion databases and pages, GitHub issues) into read-only Markdown in .plancia/mirror/<tool>/, read through the tool's MCP server, so Plancia links those items to the rest of the repo. Creates the mirror the first time (after a yes), refreshes it after. Use it when the user writes /mirror, asks to "mirror Linear", "bring the Notion pages in", "refresh the mirror", "aggiorna la copia di Linear", or when /today or the session start report a mirror not refreshed for a while.
+description: Experimental. Mirrors a tool outside the repo (Linear issues, Notion databases and pages, GitHub issues) into read-only Markdown in .plancia/mirror/<tool>/, read through the tool's MCP server, so Plancia links those items to the rest of the repo. Creates the mirror the first time (after a yes), refreshes it after. Use it when the user writes /mirror, asks to "mirror Linear", "bring the Notion pages in", "refresh the mirror", "aggiorna la copia di Linear", or when /today or the session start report a mirror not refreshed for a while.
 # The plugin's commands: listing and refreshing the mirror is the skill's job, no confirmation during it.
 allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" mirror)
@@ -14,6 +14,8 @@ allowed-tools:
 Part of the work lives in a tool outside the repo. A mirror is a snapshot of it: one Markdown file per issue or page in `.plancia/mirror/<tool>/`, with the tool's ID, status, owner and due date in the front matter. The tool stays the truth for those items; the mirror only lets the index link them to the tasks, decisions and documents of the repo. You read the tool through its MCP server; `plancia mirror` writes the files.
 
 **The `plancia` command.** `node "${CLAUDE_PLUGIN_ROOT}/bin/plancia.mjs" <command>`, from the root of the repo; written `plancia` below. If the path still contains the text `CLAUDE_PLUGIN_ROOT` (a placeholder that was not replaced), use the most recent installed copy instead: `ls -t ~/.claude/plugins/cache/*/plancia/*/bin/plancia.mjs | head -1`.
+
+**Experimental.** Before a new mirror, say so in one line: the mirror is a copy as fresh as its last refresh, and items are closed in the tool, never in the copy. Create it only when the user chooses it knowing that.
 
 **Never edit a file in `.plancia/mirror/` by hand**: the next refresh overwrites it. A change to an issue or a page is made in the tool, then the mirror is refreshed.
 

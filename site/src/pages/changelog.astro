@@ -1,25 +1,26 @@
 ---
 // The changelog nobody writes (D27, 2.28): the steps closed and the decisions taken, by date, as
-// `plancia changelog` reads them from this repo and from the commits that closed them. Built at every deploy,
-// which sees the full git history (VERCEL_DEEP_CLONE on the Vercel project).
+// `plancia changelog` reads them from this repo and from the commits that closed them, from the day of the
+// launch (D46). Built at every deploy, which sees the full git history (VERCEL_DEEP_CLONE on the Vercel project).
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { readChangelog, inline, REPO } from "../changelog.mjs";
+import { readChangelog, inline } from "../changelog.mjs";
 
-const { days, undated, total } = readChangelog();
-const headings = [
-  ...days.map(([date]) => ({ depth: 2, slug: date, text: new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) })),
-  ...(undated.length ? [{ depth: 2, slug: "earlier", text: "Earlier" }] : []),
-];
+const { days, total } = readChangelog();
+const headings = days.map(([date]) => ({ depth: 2, slug: date, text: new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) }));
 const longDate = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 ---
 
 <StarlightPage frontmatter={{ title: "Changelog", description: "The roadmap steps closed and the decisions taken in Plancia, by date, derived from the repo." }} headings={headings}>
-  <p>
-    Nobody writes this page. It lists the roadmap steps closed and the decisions taken, by date, as{" "}
-    <code>plancia changelog</code> reads them from this repo and from the commits that closed them. It is rebuilt at
-    every push to <code>main</code>, so it is never behind the code. {total} entries.
-  </p>
+  {total === 0 ? (
+    <p>It starts on the day of the launch: from then on, every roadmap step closed and every decision taken, by date.</p>
+  ) : (
+    <p>
+      Nobody writes this page. It lists the roadmap steps closed and the decisions taken, by date, as{" "}
+      <code>plancia changelog</code> reads them from this repo. It is rebuilt at every push to <code>main</code>, so it
+      is never behind the code. {total} entries.
+    </p>
+  )}
 
   {days.map(([date, entries]) => (
     <section class="day">
@@ -33,7 +34,6 @@ const longDate = (d: string) =>
               <span class="meta">
                 <span class={`pl-badge ${e.role === "decision" ? "pl-wip" : "pl-ok"}`}>{e.role === "decision" ? "decision" : "done"}</span>
                 {e.group && <span>{e.group}</span>}
-                {e.sha && <a href={`${REPO}/commit/${e.sha}`}>{e.sha.slice(0, 7)}</a>}
               </span>
             </span>
           </li>
@@ -41,27 +41,6 @@ const longDate = (d: string) =>
       </ul>
     </section>
   ))}
-
-  {undated.length > 0 && (
-    <section class="day">
-      <h2 id="earlier">Earlier</h2>
-      <p class="note">Closed before the repo started tracking itself with its own method: they entered the history already done.</p>
-      <ul class="entries">
-        {undated.map((e) => (
-          <li>
-            <span class="id">{e.id ?? "·"}</span>
-            <span class="what">
-              <span set:html={inline(e.title)} />
-              <span class="meta">
-                <span class={`pl-badge ${e.role === "decision" ? "pl-wip" : "pl-ok"}`}>{e.role === "decision" ? "decision" : "done"}</span>
-                {e.group && <span>{e.group}</span>}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
 </StarlightPage>
 
 <style>
@@ -72,7 +51,5 @@ const longDate = (d: string) =>
   .id { font-family: var(--sl-font-mono); font-size: 0.8rem; color: var(--sl-color-gray-3); padding-top: 0.15rem; }
   .what { display: grid; gap: 0.35rem; min-width: 0; font-size: 0.95rem; line-height: 1.5; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; font-size: 0.78rem; color: var(--sl-color-gray-3); }
-  .meta a { font-family: var(--sl-font-mono); color: var(--sl-color-gray-3); }
-  .note { color: var(--sl-color-gray-3); font-size: 0.9rem; }
   .what :global(code) { font-size: 0.85em; }
 </style>

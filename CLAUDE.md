@@ -6,14 +6,14 @@ Everything written in the repo (code, messages, documents) is in English; talk t
 
 ## What it is
 
-An operating system for working together with an AI agent. A project's git repo is the memory, Claude Code works on it, and a web app shows everything to people: documents are read, work data (tasks, people, stages, deadlines) will be edited field by field. Three parts read the same repo with the same code: the web app (which indexes every push through its GitHub App), the `plancia` command (to the agent) and the hooks of the plugin.
+An operating system for working together with an AI agent. A project's git repo is the memory, Claude Code works on it, and a web app shows everything to people, read-only: every write goes through the agents (D2). Three parts read the same repo with the same code: the web app (which indexes every push through its GitHub App), the `plancia` command (to the agent) and the hooks of the plugin.
 
 ## Rules that do not change
 
 1. **The linked repo is the truth, the database is only an index** that can be rebuilt from scratch at any time (D1).
 2. **Agnostic.** Nothing of a real project in code, tests, examples or defaults. What is specific to a project lives in its `.plancia/schema.yaml`. Fixtures are invented and live in [examples/demo/](examples/demo/) (D3).
 3. **One implementation.** Reading the formats, indexing and editing live only in `packages/core`. Web app and CLI import it; never a second version of a rule. `core` does not read the disk: it goes through a `Source` (D4).
-4. **Documents are read-only** from the interface; only structured fields are edited (D2).
+4. **The web app reads only** (D2): documents and fields alike; every write goes through the agents in the repo.
 5. **Light for the agent:** compact answers, mechanical work in scripts.
 6. **A linked repo stays as it is:** only its schema and workflow are ours. Any other write there is declared and approved first (D11).
 

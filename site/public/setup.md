@@ -24,7 +24,6 @@ Plancia adapts to the repo. One file, `.plancia/schema.yaml`, says where each ki
   - **tables**: one item per row, such as a table of decisions or customers;
   - **file per record**: one file per item with YAML front matter, such as `people/ana.md` or `docs/adr/0007-use-postgres.md`;
   - **documents**: everything else (logs, notes, specs). They are indexed too, with their links and the IDs they cite.
-- Ask the person whether part of the work lives outside the repo (Linear, Notion, GitHub Issues). If you have an MCP server for that tool, propose to mirror it: one read-only Markdown file per issue or page in `.plancia/mirror/<tool>/`, with the tool's ID, status, owner and due date in the front matter. You read every item in the scope the person chooses (a team, a database), in every state, write them as JSON and run `npx plancia-cli mirror <tool> --write < records.json`, which writes the files; with the Claude Code plugin, `/mirror` does it. The tool stays the truth for those items; the mirror only lets Plancia link them to the rest. Write the mirror only after a yes, before step 2, so `init` proposes a type for it. The JSON, the schema and the refresh: [Linear, Notion and other tools](https://plancia.xyz/docs/mirrors.md).
 - Find the IDs already in use (`T12`, `D3`, `ADR-7`, `2.1`) and the status words (`[x]`, `✅`, `shipped`, `parked`).
 
 ### 2. Write `.plancia/schema.yaml`
@@ -99,6 +98,12 @@ Say in a few lines: the types you found and how many items each has, what is due
 - **Sources.** If the repo keeps external documents (reports, regulations, datasets, decks received), propose a `source` type: one card per document with an ID (`S1`, `S2`…), front matter (`type`, `author`, `date`, `authority`, `status`) and the facts with their page. With the plugin, `/source <file>` reads the document once, writes the card and checks every quote word for word. Numbers taken from a source cite it with the page: `S2, p. 9`.
 - **IDs for items that have none.** List them and the ID each would get. IDs make items citable, and they are what most of the token savings come from.
 - **The web app for the team**, self-hosted: the web app on the team's own Vercel and Supabase, and its GitHub App installed on the repo, which indexes it on every push with nothing added to the repo. Follow the [self-hosting guide](https://plancia.xyz/docs/self-hosting.md).
+
+### 6. Experimental parts, only if the person chooses them
+
+Say in one line that Plancia has experimental parts, and set one up only if the person asks for it after hearing what it is:
+
+- **A mirror of Linear or Notion.** If part of the work lives in one of those tools and you have its MCP server, the issues or pages can come into the repo as read-only Markdown files in `.plancia/mirror/<tool>/`, so Plancia links them to the rest. Tell the person what it is: a copy as fresh as its last refresh, which the agent refreshes by hand, and items are still closed in the tool, never in the copy. How to write it and the type to add to the schema: [Linear and Notion mirrors](https://plancia.xyz/docs/mirrors.md).
 
 ## After setup
 
