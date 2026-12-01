@@ -62,6 +62,7 @@
 - ✅ 2.4 Documentation in English: everything public is in English; the context and the review, in Italian, are private (D31)
 - ✅ 2.5 Coordinated deploy of the English version: migrations, merge to main, time zone, every project indexed again
 - ✅ 2.6 Plugin and template inside this repo (`plugin/`, `template/`), in English (D14); the plugin's hooks are commands of the CLI, with no Python (D26)
+- ✅ 2.7 Real projects and people out of code, documents and history; a new git history on this repo, which then becomes public (D30). Every version of every file and every message on `main` checked: no real project, person, private document or secret. The repo on GitHub was deleted and recreated with `main` alone, so the commits of the old history are no longer served (checked anonymously after the switch); public since 2026-12-01, with private vulnerability reporting, secret scanning with push protection, Dependabot, only GitHub's own actions, and a ruleset that stops force-pushes and deletion of `main`
 - ✅ 2.11 The name stays Plancia, `@plancia/*` on npm; the logo changes (D18)
 - ✅ 2.13 Landing page of the release, in English and Italian, light and dark, with `setup.md` and `llms.txt` for agents: in `site/` as static files, the same page as the artifact, served by the Vercel project `plancia-site` at https://plancia.xyz, deployed at every push
 - ✅ 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself (`/api/github`), and "Index now" does the first run (D24)

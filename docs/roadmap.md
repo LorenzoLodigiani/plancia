@@ -9,7 +9,7 @@
 |---|---|---|---|
 | [0](roadmap/phase-0.md) | Read-only web app | 🟡 | Everything built and in production, this repo included; what is left is to use it for two weeks: visits are counted since 2026-11-27 |
 | [1](roadmap/phase-1.md) | Agent side: CLI, hooks, method | 🟡 | The method's conventions are rules of core (D25), the plugin runs on them (D26); the agent is warned when an edit rests on what someone else changed (1.17); an orphan ID stops the push (1.18); `init` proposes a schema (1.9); the same hooks in Codex and Cursor (1.19); wikilinks are links (1.20); `plancia source` for `/source` (1.15) |
-| [2](roadmap/phase-2.md) | Open source release | 🟡 | Every linked repo is indexed by the GitHub App (2.14–2.16); plugin and template are in this repo (2.6); the site says self-hosted everywhere (2.29); Linear and Notion come in as mirrors (2.21); the launch list is in steps |
+| [2](roadmap/phase-2.md) | Open source release | 🟡 | Every linked repo is indexed by the GitHub App (2.14–2.16); plugin and template are in this repo (2.6); the site says self-hosted everywhere (2.29); Linear and Notion come in as mirrors (2.21); the repo is public with a clean history (2.7); the launch list is in steps |
 | [3](roadmap/phase-3.md) | Editing from the web | ⬜ | The GitHub App is installed everywhere; next it asks for write access (3.2) |
 | [4](roadmap/phase-4.md) | Dashboard and integrations | 🟡 | The history of an item is done (4.7); the rest after editing |
 
