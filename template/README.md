@@ -15,7 +15,7 @@ A starting repo for a project run together with an AI agent: the work, the produ
 | `docs/` | The context the project started from |
 | `log/` | One file per day, written by the agent, read by `/today` the next morning |
 | `.plancia/schema.yaml` | How Plancia reads all of the above |
-| `.claude/settings.json` | Turns on the Plancia plugin for Claude Code, and keeps the agent away from secrets |
+| `.claude/settings.json` | Turns on the Plancia plugin for Claude Code, and keeps the agent away from secrets. The plugin updates itself from the `main` branch of Plancia's repo (`autoUpdate`): set it to `false` to stay on the version you installed |
 
 ## First steps
 

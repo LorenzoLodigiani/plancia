@@ -45,7 +45,7 @@ npm run build:cli             # packages/cli/dist/plancia.mjs, plugin/bin/planci
 npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token (for POST /api/index; `plancia publish` is 1.13), revoke-token, list, usage
 ```
 
-Local preview, no network and no sign-in: `npm run inspect -- examples/demo --json /tmp/index.json`, then `cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev` and open `/w/preview`. Several files separated by commas become several projects.
+Local preview, no network and no sign-in: `npm run inspect -- examples/demo --json /tmp/index.json`, then `cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev -H 127.0.0.1` and open `/w/preview`. Several files separated by commas become several projects.
 
 ## Conventions
 

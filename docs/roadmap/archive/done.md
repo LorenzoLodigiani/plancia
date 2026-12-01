@@ -90,6 +90,7 @@
 - ✅ 2.32 The plugin as it ships: the skills' commands work in zsh, the template is recognized by a marker of its own, the bundle carries the licences of what it contains, one minimum Node version declared and tried
 - ✅ 2.33 The documents promise only what exists: `plancia publish` is coming (1.13), the hooks of Codex and Cursor are not tried inside those agents yet, `init` in the manual install, a command to get the template, the version, outdated phrases, one prefix for sources, the changelog in English, the demo outside this repo's history, `CLAUDE.md` without what only the maintainer needs
 - ✅ 2.34 The public message: what the benchmark measures (the layout with IDs, not the command), who Plancia is for and who not, read-only from the web today, what is left if Plancia stops, real screens, the hosting plans checked against their terms
+- ✅ 2.35 After the launch: the low findings of the pre-launch review (core and CLI edge cases, cookies, locks, limits, pagination)
 
 ## Phase 4 · Dashboard and integrations
 

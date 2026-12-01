@@ -148,7 +148,7 @@ npm run plancia -- radius D2 --root examples/demo
 # the web app on the example, without network, sign-in or keys
 cp -R examples/demo /tmp/plancia-demo           # a copy outside this repo, so it shows none of Plancia's commits
 npm run inspect -- /tmp/plancia-demo --json /tmp/index.json
-cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev    # then open /w/preview
+cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev -H 127.0.0.1    # then open /w/preview
 ```
 
 Plancia is built with its own method: its [roadmap](docs/roadmap.md) and [decisions](docs/decisions.md) are indexed by Plancia like any other project, and [CLAUDE.md](CLAUDE.md) is what the agent working on it reads first.

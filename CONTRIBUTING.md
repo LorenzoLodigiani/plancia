@@ -18,7 +18,7 @@ The web app without network or sign-in:
 ```bash
 cp -R examples/demo /tmp/plancia-demo           # outside this repo: none of Plancia's commits in its history
 npm run inspect -- /tmp/plancia-demo --json /tmp/index.json
-cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev    # then open /w/preview
+cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev -H 127.0.0.1    # then open /w/preview
 ```
 
 To see what the indexer makes of a real repo without writing into it: `npm run inspect -- <folder> --schema <file>`.
