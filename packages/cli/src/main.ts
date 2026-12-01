@@ -300,7 +300,10 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   }
 
   // The agents without the plugin call the hooks through npx: tell them how to run the command too.
-  const viaNpx = agent !== "claude" && execFileSync("sh", ["-c", "command -v plancia || true"], { encoding: "utf8" }).trim() === "";
+  // Under npx the package's own `plancia` is on PATH for the hook only: that counts as not installed.
+  const viaNpx =
+    agent !== "claude" &&
+    ((process.argv[1] ?? "").includes(`${path.sep}_npx${path.sep}`) || execFileSync("sh", ["-c", "command -v plancia || true"], { encoding: "utf8" }).trim() === "");
   console.log(contextOutput(agent, "SessionStart", [h.rules, ...(viaNpx ? [h.viaNpx] : []), ...(lines.length ? ["", h.brief, ...lines.slice(0, 8).map((l) => `- ${l}`)] : [])].join("\n")));
   return 0;
 }
