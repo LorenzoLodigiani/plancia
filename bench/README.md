@@ -82,7 +82,7 @@ Read it as: on a repo in the method's formats, finding is not the weak point. Wh
 
 ## Right answers on 84 questions (2026-12-01)
 
-`questions.ts` writes 84 read questions with their answers from `truth.json`, in five kinds: lookup by ID (22), filters and counts over many items (23), vague questions with no ID ("what is holding up the onboarding review?", 24), history (8) and traps the repo cannot answer, where the right answer is null (7). One run per question, layout and model ([results/2026-12-01-questions.md](results/2026-12-01-questions.md)). The `plancia` layout is the levelled one with its schema, the `plancia` command and the plugin's session-start hook.
+`questions.ts` writes 84 read questions with their answers from `truth.json`, in five kinds: lookup by ID (22), filters and counts over many items (23), vague questions with no ID ("what is holding up the onboarding review?", 24), history (8) and traps the repo cannot answer, where the right answer is null (7). One run per question, layout and model ([results/2026-12-01-questions.md](results/2026-12-01-questions.md)). The messy layout has no IDs: there a question names things by title and is answered with titles, and 7 questions are left out because the fact is not written there (the phase of a task, the date of an open decision). The `plancia` layout is the levelled one with its schema, the `plancia` command and the plugin's session-start hook.
 
 ```bash
 npx tsx bench/questions.ts
@@ -92,13 +92,15 @@ npx tsx bench/report-questions.ts bench/runs/<timestamp>
 
 | Model | Layout | Right | Read per question | Cost of the 84 |
 |---|---|---|---|---|
+| Sonnet | messy | 77/77 | 10.0k | $7.66 |
 | Sonnet | flat | 84/84 | 2.0k | $3.48 |
 | Sonnet | levelled | 84/84 | 1.3k | $3.04 |
 | Sonnet | levelled + `plancia` | 84/84 | 1.3k | $3.39 |
 | Opus | levelled | 84/84 | 0.9k | $6.30 |
 | Opus | levelled + `plancia` | 84/84 | 0.9k | $6.57 |
 
-- **Every answer right, in every layout and with both models** (420/420; 95% interval 96-100% for each row). On a repo whose facts are written once, in a fixed format, finding them is not where an agent fails: the benchmark is at its ceiling, and what changes between layouts is the cost of getting there (flat reads 50% more than levelled).
+- **Every answer right, in every layout and with both models** (497/497; 95% interval 95-100% for each row), the messy layout included. On these files a current model does not fail to find a fact even without IDs: the benchmark is at its ceiling, and what changes between layouts is the cost of getting there. Per question, messy reads 7.7 times what levelled reads (10.0k against 1.3k), takes 5.2 turns against 2.7 and costs 2.6 times as much ($0.099 against $0.036); flat reads 50% more than levelled.
+- **What the method buys, then, is cost, not right answers**, on data like this. The 2 wrong answers of the messy layout on 2026-11-24 (blocked tasks, the tasks citing a decision) did not come back on the same kinds of question today, with a newer Claude Code and no outer `CLAUDE.md`. Where accuracy should break is in what this generator does not make: facts that contradict each other across files, a status written in three places, prose that only implies a decision.
 - **The `plancia` command adds no accuracy here and costs 4-12% more**: the agent used it in 78 of 84 questions, and in almost all of them (Sonnet 76, Opus 78) also read the files with `grep` or `Read` to check. On these files `grep` already finds everything, because every fact has an ID and one home; where the command should earn its place is where `grep` cannot see: relations across files, registries merged from several files, a repo whose formats drift.
 - **What the runs found to fix.** The first set had two questions with more than one fair answer ("the current decision about pricing", when six decision titles speak of prices): the generator now asks only about a word that one decision uses, and those questions were asked again everywhere. And `plancia find --where "title~…"` matched nothing, since a table keeps its title under its own column: filters now read the title, and a field that does not exist gets the list of fields. The `plancia` rows are from after that fix.
 

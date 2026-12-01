@@ -15,7 +15,7 @@ if (!dirs.length) throw new Error("usage: report-questions.ts bench/runs/<timest
 
 interface Row { variant: string; task: string; rep: number; ok: boolean; answer: unknown; toolResultTokens: number; inputTotal: number; turns: number; costUsd: number; calls: Record<string, number>; error?: string }
 type Scored = Row & { model: string; group: string; expected: unknown; prompt: string; usedPlancia: boolean };
-const current = new Map((JSON.parse(readFileSync("bench/out/questions.json", "utf8")).tasks as { id: string; group: string; expected: unknown; prompt: string }[]).map((q) => [q.prompt, q]));
+const current = new Map((JSON.parse(readFileSync("bench/out/questions.json", "utf8")).tasks as { id: string; group: string; expected: unknown; prompt: string; messy?: { expected: unknown } | null }[]).map((q) => [q.prompt, q]));
 const latest = new Map<string, Scored>();
 /** Whether a tool call of the run ran the plancia command. */
 const usedPlancia = (dir: string, r: Row) => {
@@ -26,12 +26,12 @@ const usedPlancia = (dir: string, r: Row) => {
 for (const dir of dirs) {
   const config = JSON.parse(readFileSync(path.join(dir, "config.json"), "utf8"));
   const asked = existsSync(path.join(dir, "questions.json")) ? path.join(dir, "questions.json") : config.questions;
-  const qs = new Map((JSON.parse(readFileSync(asked, "utf8")).tasks as { id: string; group: string; expected: unknown; prompt: string }[]).map((q) => [q.id, q]));
+  const qs = new Map((JSON.parse(readFileSync(asked, "utf8")).tasks as { id: string; group: string; expected: unknown; prompt: string; messy?: { expected: unknown } | null }[]).map((q) => [q.id, q]));
   for (const line of readFileSync(path.join(dir, "results.jsonl"), "utf8").trim().split("\n")) {
     const r = JSON.parse(line) as Row;
     const q = current.get(qs.get(r.task)!.prompt);
     if (!q) continue; // a question since dropped from the set
-    latest.set(`${config.model}|${r.variant}|${q.prompt}`, { ...r, task: q.id, model: config.model, group: q.group, expected: q.expected, prompt: q.prompt, usedPlancia: usedPlancia(dir, r) });
+    latest.set(`${config.model}|${r.variant}|${q.prompt}`, { ...r, task: q.id, model: config.model, group: q.group, expected: r.variant === "messy" && q.messy ? q.messy.expected : q.expected, prompt: q.prompt, usedPlancia: usedPlancia(dir, r) });
   }
 }
 const all = [...latest.values()];
@@ -49,7 +49,7 @@ const wilson = (ok: number, n: number) => {
 
 const groups = [...new Set(all.map((r) => r.group))];
 const runs = [...new Set(all.map((r) => `${r.model}|${r.variant}`))];
-console.log(`# Questions: ${all.length / runs.length} per layout\n`);
+console.log(`# Questions: ${current.size}, fewer where a layout does not hold the fact (messy: no phase of a task, no date of an open decision)\n`);
 console.log(`One run per question, layout and model. Right = the answer after "ANSWER:" equals the expected one (case, punctuation and order of lists do not count). The interval is the 95% Wilson interval over the questions.\n`);
 console.log(`| Model | Layout | ${groups.join(" | ")} | All | 95% interval | Read (mean) | Turns (mean) | Used plancia | Cost |`);
 console.log(`|---|---|${groups.map(() => "---").join("|")}|---|---|---|---|---|---|`);

@@ -36,7 +36,8 @@ interface Spec {
 interface Task extends Spec {
   id: string;
   kind: "read" | "write";
-  messy?: Spec;
+  /** The question as the messy layout can answer it (by title); null when that layout does not hold the fact. */
+  messy?: Spec | null;
 }
 const QUESTIONS = opt("--questions", path.join(OUT, "tasks.json"));
 const data = JSON.parse(readFileSync(QUESTIONS, "utf8")) as { today: string; session: string[]; tasks: Task[] };
@@ -278,7 +279,7 @@ async function session(variant: string, rep: number) {
 
 const queue: (() => Promise<void>)[] = SESSION
   ? VARIANTS.flatMap((v) => Array.from({ length: REPS }, (_, r) => () => session(v, r + 1)))
-  : VARIANTS.flatMap((v) => tasks.flatMap((t) => Array.from({ length: REPS }, (_, r) => () => single(v, t, r + 1))));
+  : VARIANTS.flatMap((v) => tasks.filter((t) => !(v === "messy" && t.messy === null)).flatMap((t) => Array.from({ length: REPS }, (_, r) => () => single(v, t, r + 1))));
 console.log(`${queue.length} ${SESSION ? "sessions" : "runs"}, model ${MODEL}, ${JOBS} at a time → ${RUNS}`);
 await Promise.all(
   Array.from({ length: JOBS }, async () => {
