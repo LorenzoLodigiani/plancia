@@ -21,7 +21,6 @@
 
 ## When to stop
 
-- If after two weeks of real use `admin usage` shows that Plancia is not opened at least a few days a week, the web app stops here: the value was in the method, and the method stays.
 - If the work takes time away from the projects it serves, it pauses.
 - If writing through git produces frequent conflicts in real use, where the truth of structured data lives is decided again.
 
