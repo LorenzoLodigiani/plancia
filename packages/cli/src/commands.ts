@@ -6,6 +6,7 @@ import {
   isInProgress,
   isOpen,
   matches,
+  BUILT_IN_FIELDS,
   parseDueDate,
   parseMarkdown,
   readItems,
@@ -242,7 +243,13 @@ export function find(ix: Index, type: string | undefined, { where: filter, field
   if (!types.includes(type)) return t.noType(type, types.join(", "));
   const superseded = supersededKeys(ix);
   const list = ix.items.filter((o) => o.type === type && !superseded.has(o.key) && matches(o, filter) && (!open || !isClosed(o)));
-  if (list.length === 0) return t.noMatch(type);
+  if (list.length === 0) {
+    // A field no item of the type has matches nothing: say which fields there are, not just "no match".
+    const field = /^\s*([\p{L}\p{N}_-]+)\s*[~=]/u.exec(filter ?? "")?.[1];
+    const known = [...new Set(ix.items.filter((o) => o.type === type).flatMap((o) => Object.keys(o.fields)))];
+    if (field && !BUILT_IN_FIELDS.includes(field) && !known.includes(field)) return t.unknownField(type, field, ["status", "title", ...known.filter((k) => k !== "status" && k !== "title")].join(", "));
+    return t.noMatch(type);
+  }
   const cols = fields?.map(fieldKey);
   const rows = list.map((o) => {
     const extra = cols ? cols.map((c) => cut(plain(String(o.fields[c] ?? "—")), 50)) : [];

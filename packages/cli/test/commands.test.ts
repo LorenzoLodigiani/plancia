@@ -103,6 +103,13 @@ describe("find", () => {
     expect(find(ix, undefined)).toContain("task (4)");
     expect(find(ix, "invoice")).toContain('No items of type "invoice"');
   });
+
+  it("filters on the title it shows, and names the fields when the one asked for does not exist", () => {
+    expect(find(ix, "customer", { where: "title~café" })).toContain("central-cafe");
+    const text = find(ix, "task", { where: "assignee~luca" });
+    expect(text).toMatch(/^No task has the field "assignee"\. Fields: status, title, .*owner/);
+    expect(find(ix, "task", { where: "owner~nobody" })).toBe("No task matches.");
+  });
 });
 
 describe("check", () => {
