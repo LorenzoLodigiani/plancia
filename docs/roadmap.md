@@ -17,7 +17,6 @@
 
 | ID | What | Why it blocks |
 |---|---|---|
-| B3 | Publish `plancia-cli` (D35): `npm publish -w plancia-cli` from your own terminal, which opens the browser for the passkey | `npx plancia-cli init` on the site, the README and the guide works only once it is on npm (2.8) |
 | B4 | Launch date and channels | The posts and the video are written for them (2.24) |
 
 ## When to stop
