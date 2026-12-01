@@ -45,7 +45,7 @@ Apps that run several agents side by side (Conductor, for example) give each one
 Two things to know:
 
 - **The web app shows the branch it indexes.** Work in a worktree appears there once it is merged and pushed.
-- **The method's files are where parallel work meets.** Two agents that each close a step of the same phase touch the same lines: the phase's list and its Status section, the archive, the row of the roadmap index. Their branches conflict at merge, every time. Two agents that each take "the next free ID" for a decision both write the same ID, and a table reads two rows with one ID as two versions of one decision. Give each agent its own phase or area, close items in one branch at a time, and merge often.
+- **The method's files are where parallel work meets.** Two agents that each close a step of the same phase touch the same lines: the phase's list and its Status section, the archive, the row of the roadmap index. Their branches conflict at merge, every time. Two agents that each take "the next free ID" for a decision both write the same ID: after the merge `plancia check` reports the two rows with one ID and one date (`same-id-same-date`) and the push stops until one gets a new ID. Give each agent its own phase or area, close items in one branch at a time, and merge often.
 
 ## Without an agent
 

@@ -309,3 +309,25 @@ describe("format", () => {
     expect(ix.format).toBe(1);
   });
 });
+
+describe("the same ID taken twice", () => {
+  const schema = parseSchema(`
+project: P
+types:
+  decision: { source: decisions.md, format: table, id: 'D\\d+' }
+`);
+  const found = async (rows: string) =>
+    (await buildIndex(memorySource({ "decisions.md": `# Decisions\n\n| ID | Date | Decision |\n|---|---|---|\n${rows}` }), schema)).diagnostics.filter((d) => d.code === "same-id-same-date");
+
+  it("is a problem when two rows share ID and date but not the title: two branches took the next free ID", async () => {
+    const list = await found("| D1 | 2026-12-01 | Open on Sundays |\n| D2 | 2026-12-02 | Hire a mechanic |\n| D2 | 2026-12-02 | Sell used bikes |\n");
+    expect(list.map((d) => [d.level, d.line, d.message])).toEqual([
+      ["warning", 7, "D2 has another row dated 2026-12-02 (line 6) with another title: two items took the same ID. Give this one the next free ID; a change made the same day goes in the row itself"],
+    ]);
+  });
+
+  it("is not a problem when the date differs (a new version) or the row is the same", async () => {
+    expect(await found("| D2 | 2026-12-01 | Hire a mechanic |\n| D2 | 2026-12-02 | Hire two mechanics |\n")).toEqual([]);
+    expect(await found("| D2 | 2026-12-02 | Hire a mechanic |\n| D2 | 2026-12-02 | Hire a mechanic |\n")).toEqual([]);
+  });
+});

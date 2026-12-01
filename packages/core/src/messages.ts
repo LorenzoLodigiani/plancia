@@ -57,6 +57,10 @@ const DIAGNOSTICS: Record<DiagnosticCode, Record<Lang, (p: Params) => string>> =
     en: (p) => `${p.id}: line ${p.line} is current, superseded lines ${p.lines}`,
     it: (p) => `${p.id}: vale la riga ${p.line}, superate le righe ${p.lines}`,
   },
+  "same-id-same-date": {
+    en: (p) => `${p.id} has another row dated ${p.date} (line ${p.line}) with another title: two items took the same ID. Give this one the next free ID; a change made the same day goes in the row itself`,
+    it: (p) => `${p.id} ha un'altra riga del ${p.date} (riga ${p.line}) con un altro titolo: due elementi hanno preso lo stesso ID. Dai a questo il prossimo ID libero; una modifica dello stesso giorno va nella riga stessa`,
+  },
   "duplicate-id": {
     en: (p) => `${p.id} appears as ${p.type} in more than one file`,
     it: (p) => `${p.id} compare come ${p.type} in più di un file`,

@@ -84,7 +84,7 @@ A status that starts with one of the words and goes on (`superseded by D22`, `do
 
 - **Citations.** An ID that matches `citable_ids`, written anywhere in the indexed Markdown, is a citation of that item; so is the title of a registry item. `plancia radius <ID>` lists them with file and line. An ID cited that matches no item is reported by `check`, unless it is history (a log, an archive), struck through (`~~B3~~`) or in inline code.
 - **Links.** Markdown links between files are relations too, and a link to a file that does not exist is a problem. Wikilinks as Obsidian writes them (`[[Note]]`, `[[folder/Note#Heading|text]]`, also in the front matter) are links as well: the note is found by name, as in a vault. One that leads to no file is a note not written yet, not a problem.
-- **History.** A decision that changes gets a new row with the same ID; the row with the most recent date is current and supersedes the others. A record can also say `supersedes: D9` or `superseded_by: D12` in its front matter. `plancia show <ID>` shows the versions and what each one brought.
+- **History.** A decision that changes gets a new row with the same ID; the row with the most recent date is current and supersedes the others. Two rows with the same ID and the same date but different titles are not versions: they are two items that took the same ID, and `check` reports them; a change made the same day goes in the row itself. A record can also say `supersedes: D9` or `superseded_by: D12` in its front matter. `plancia show <ID>` shows the versions and what each one brought.
 
 ## Conventions a type can declare
 

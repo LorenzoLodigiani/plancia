@@ -85,6 +85,7 @@ export type DiagnosticCode =
   | "ambiguous-id"
   | "duplicate-id"
   | "superseded-id"
+  | "same-id-same-date"
   | "empty-source"
   | "source-not-indexed"
   | "invalid-yaml"

@@ -53,6 +53,7 @@
 - ✅ 1.18 An ID cited that matches no item stops the push, as the site shows (D33): `unresolved-citation` is a problem where the text still relies on it, a note in the log and in archives (history), when struck through (`~~B3~~`, gone on purpose) or in inline code (an example)
 - ✅ 1.19 The hooks for Codex and Cursor too (D33): `plancia hook <event> --agent codex|cursor` reads their events and answers in their formats, `plancia hooks codex|cursor --write` writes `.codex/hooks.json` or `.cursor/hooks.json`, proposed by the setup. Tried with the documented events on a copy of the demo, not inside the agents themselves
 - ✅ 1.20 Wikilinks are links (D37): `[[Note]]` found by name like a vault, in the index, `radius`, the graph and the documents of the web app; a note not written yet is not a broken link; `init` leaves out `.obsidian/` and `.trash/`. Tried on an invented vault and on the local preview
+- ✅ 1.21 Parallel agents in worktrees, tried on a clone with three branches: closing steps of one phase in two branches conflicts in the four files of the method (1.22), and a decision ID taken in two branches merged as two versions of one decision. Now two rows with the same ID and date but another title are a problem (`same-id-same-date`, D39): none on the linked repos, D18 here became one row
 
 ## Phase 2 · Open source release
 

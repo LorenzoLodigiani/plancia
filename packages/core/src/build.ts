@@ -140,6 +140,18 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   }
   for (const group of groups.values()) {
     if (group.length < 2) continue;
+    // Two rows with the same ID and the same date but another title are not a decision and its new version: they
+    // are two items that took the same ID, as two branches do when each writes the next free one (1.21).
+    const sameDay = new Map<string, ParsedItem>();
+    for (const g of group) {
+      const date = rowDate(g);
+      if (!date) continue;
+      const first = sameDay.get(date);
+      if (!first) sameDay.set(date, g);
+      else if (titleKey(first.title) !== titleKey(g.title)) {
+        diagnostics.push(diagnostic({ level: "warning", code: "same-id-same-date", params: { id: g.id ?? "", date, line: first.line }, path: g.path, line: g.line }));
+      }
+    }
     const current = pickCurrent(group);
     for (const g of group) if (g !== current) currentOf.set(g, current);
     diagnostics.push(
@@ -534,8 +546,10 @@ function citableNames(items: Item[]): { re: RegExp | null; keys: Map<string, str
  * Among rows with the same ID: the most recent if all have a date in the `date` field,
  * otherwise the last in the file (chronological tables, and "open" sections after the "taken" ones).
  */
+const rowDate = (g: ParsedItem) => /\d{4}-\d{2}-\d{2}/.exec(String(field(g.fields, "date", "data") ?? ""))?.[0];
+
 function pickCurrent(group: ParsedItem[]): ParsedItem {
-  const dates = group.map((g) => /\d{4}-\d{2}-\d{2}/.exec(String(field(g.fields, "date", "data") ?? ""))?.[0]);
+  const dates = group.map(rowDate);
   if (dates.every((d) => d !== undefined)) {
     let i = 0;
     dates.forEach((d, j) => {
