@@ -33,7 +33,7 @@ You rarely start it yourself: the [hook at the end of an answer](hooks.md#end-of
 - the items closed and the files changed but not committed yet;
 - what the log already cites (an ID, a short commit) is left out.
 
-The agent writes only the sentences in place of `<…>`: specific facts ("T3: three customers called, two in the pipeline"), not "worked on sales". `plancia log --write` appends the skeleton to the log; `--since HH:MM` starts from another time.
+The agent writes only the sentences in place of `<…>`: specific facts ("T3: the van is booked for Friday, the dealer wants a deposit"), not "worked on the van". `plancia log --write` appends the skeleton to the log; `--since HH:MM` starts from another time.
 
 ## The checks
 

@@ -14,7 +14,7 @@
 | D6 | 2026-11-13 | A dedicated Supabase project on its own account, reached from the CLI with a token loaded per command | The free plan of the main account was full, and the two must not mix |
 | D7 | 2026-11-13 | The same ID repeated in the same type and file: the most recent row is current, the others are superseded by it | Decisions get reopened; their citations must lead to the current row |
 | D8 | 2026-11-14 | Everything has an ID: items that lack one get it written in their repo, with the commit shown first | Editing from the web needs a stable identity |
-| D9 | 2026-11-14 | Integrations (mail, call transcripts) inside the web app, not only through the agent; Plancia can become CRM and pipeline. Every outcome is a commit in the repo | Seeing and matching what arrives should not need a session |
+| D9 | 2026-11-14 | Integrations (mail, call transcripts) inside the web app, not only through the agent. Every outcome is a commit in the repo | Seeing and matching what arrives should not need a session |
 | D10 | 2026-11-14 | People and companies in pages of their own, linked to everything; history as a contributions calendar | The registries are what is looked up most |
 | D11 | 2026-11-14 | A linked repo stays as it is: only the schema and the workflow are added, and any other write is declared and approved first | The projects come first; Plancia must not change how they work |
 | D12 | 2026-11-24 | Everything in English: code, schema, CLI, documentation. Italian schema keys stay accepted | To publish it; linked repos must not break |

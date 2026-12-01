@@ -59,6 +59,6 @@ Usually the user does not start it: the plugin's `Stop` hook asks for it when th
 
 ## Principles
 
-- Specific facts ("T3: three customers called, two in the pipeline"), not "worked on sales".
+- Specific facts ("T3: the van is booked for Friday, the dealer wants a deposit"), not "worked on the van".
 - The log does not repeat the detail of the phase files or of the to-do.
 - No commit: the user asks for it.
