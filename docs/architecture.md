@@ -5,8 +5,8 @@ How Plancia works, for who changes it. The rules that do not change are in [CLAU
 ```
 Claude Code ── works on the files ──▶ local repo ── push ──┐
      ▲                                                     ▼
-     │ plancia (CLI, hooks)                GitHub: the truth ── at every push ──▶ indexer (GitHub Action)
-     │ same core, local files                                                        │
+     │ plancia (CLI, hooks)                GitHub: the truth ── webhook at every push ──▶ web app's GitHub App:
+     │ same core, local files                                                        downloads the commit, indexes it
                                                                                      ▼
 Web app ◀──────────────── reads: fast, with filters and graph ◀──────────── database: the index
 ```
