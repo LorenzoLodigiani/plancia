@@ -4,7 +4,7 @@ The agent side of Plancia: the `plancia` command in every session, hooks that ke
 
 ## Install
 
-Node 20 or newer must be on the machine: the hooks and the skills run the `plancia` command the plugin ships (`bin/plancia.mjs`).
+Node 20 or newer must be on the machine: the hooks and the skills run the `plancia` command the plugin ships (`bin/plancia.mjs`), and `bin/plancia` puts it on the path of the session's shell, so the agent calls `plancia today` as it is.
 
 ```text
 /plugin marketplace add LorenzoLodigiani/plancia

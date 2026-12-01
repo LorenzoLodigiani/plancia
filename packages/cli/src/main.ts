@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { citedMirrorFiles, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { applyInside, localSource, UnsafePathError, writeInside } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
@@ -600,13 +600,20 @@ async function init(root: string, write: boolean, force: boolean, json: boolean)
   const proposal = await proposeSchema(source, path.basename(root), { exclude: ignored });
   const schema = parseSchema(proposal.yaml);
   const index = await buildIndex(localSource(root, pruner(schema)), schema);
-  const counts = proposal.found.map((f) => ({ ...f, items: f.format === "document" ? f.count : index.items.filter((i) => i.type === f.type).length }));
-  const problems = index.diagnostics.filter((d) => d.level !== "info").length;
+  const counts = proposal.found.map((f) => {
+    const items = index.items.filter((i) => i.type === f.type);
+    // A few items as the index reads them, so the agent compares them with the files before saving.
+    const examples = items.slice(0, 3).map((i) => ({ id: i.id, title: i.title, where: `${i.path}:${i.line}` }));
+    return { ...f, items: f.format === "document" ? f.count : items.length, examples };
+  });
+  const found = index.diagnostics.filter((d) => d.level !== "info");
+  const problems = found.length;
   if (write) {
     writeInside(root, ".plancia/schema.yaml", proposal.yaml);
   }
   if (json) {
-    console.log(JSON.stringify({ written: write, exists, schema: proposal.yaml, types: counts, problems }, null, 2));
+    const list = found.slice(0, 30).map((d) => ({ code: d.code, where: d.path ? `${d.path}:${d.line ?? 1}` : null, message: diagnosticText(d, lang) }));
+    console.log(JSON.stringify({ written: write, exists, schema: proposal.yaml, types: counts, problems: list, problemCount: problems }, null, 2));
     return 0;
   }
   const out: string[] = [];
@@ -615,6 +622,8 @@ async function init(root: string, write: boolean, force: boolean, json: boolean)
   const width = Math.max(4, ...counts.map((c) => c.type.length));
   for (const c of counts) out.push(`  ${c.type.padEnd(width)}  ${c.format.padEnd(15)} ${c.source.join(", ")}  ${t.initCount(c.items, c.format === "document")}`);
   out.push(t.initProblems(problems));
+  for (const d of found.slice(0, 10)) out.push(`  ${d.code}  ${d.path ? `${d.path}:${d.line ?? 1}  ` : ""}${diagnosticText(d, lang)}`);
+  if (problems > 10) out.push(`  …`);
   out.push(write ? t.initWritten : exists ? t.initExistsHint : t.initWriteHint);
   console.log(out.join("\n"));
   return 0;

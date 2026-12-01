@@ -31,7 +31,7 @@ They run on their own and say nothing when there is nothing to say.
 
 ## Codex and Cursor
 
-The same four hooks run in Codex and Cursor, through the `plancia` command: the installed one, or else the package from npm at the version that wrote the file (`npx -y plancia-cli@0.3.1`), never whatever is newest when a hook runs. Write the file again to move to a newer version. In the repo:
+The same four hooks run in Codex and Cursor, through the `plancia` command: the installed one, or else the package from npm at the version that wrote the file (`npx -y plancia-cli@<version>`), never whatever is newest when a hook runs. Write the file again to move to a newer version. In the repo:
 
 ```bash
 npx plancia-cli hooks codex --write    # .codex/hooks.json

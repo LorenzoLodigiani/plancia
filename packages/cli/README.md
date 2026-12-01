@@ -34,7 +34,7 @@ types:
 |---|---|
 | `hooks <codex \| cursor> [--write]` | The plugin's hooks for Codex (`.codex/hooks.json`) or Cursor (`.cursor/hooks.json`), merged into an existing file |
 | `init [--write] [--force] [--json]` | A first `.plancia/schema.yaml` for the files already in the repo, with what the index finds with it; `--write` saves it (the only file it writes) |
-| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; notes left in `.plancia/inbox/` |
+| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; what others changed since yesterday; notes left in `.plancia/inbox/`; mirrors not refreshed for two weeks |
 | `show <ID \| path>` | An item or a document, with its history and who cites it |
 | `radius <ID \| path>` | Everything that cites it, with file and line |
 | `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | One type as a table |
@@ -43,7 +43,9 @@ types:
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `archive [--write] [--json]` | Done items to move to their type's archive |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
+| `mirror [<tool> [--write] [--scope <text>]] < records.json` | The issues or pages your agent read from a tool's MCP server (Linear, Notion) as read-only Markdown in `.plancia/mirror/<tool>/`; without a tool, the mirrors and when each was refreshed |
 | `read` | The index as JSON, for other tools |
+| `--version` | The version of the command |
 
 Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en|it`, otherwise the language of the system.
 
