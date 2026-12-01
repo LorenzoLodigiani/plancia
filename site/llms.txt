@@ -6,6 +6,10 @@
 
 - [Set up Plancia on a repo](setup.md): step-by-step instructions for a coding agent. Start here when a person asks you to set up Plancia.
 
+## Project
+
+- [Source on GitHub](https://github.com/LorenzoLodigiani/plancia): the code, the plugin, the template and the benchmark (`bench/`), under Apache 2.0
+
 ## Commands
 
 - `plancia today`: what is due, blocked, to decide and in progress

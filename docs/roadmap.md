@@ -18,7 +18,7 @@
 | ID | What | Why it blocks |
 |---|---|---|
 | B2 | Choose and buy the domain of the site | The landing, `setup.md` and `llms.txt` need a real address (2.13) |
-| B3 | The GitHub account or organisation of the public repo, and the `@plancia` scope on npm | The new history and the release go there (2.7, 2.8) |
+| B3 | The `@plancia` scope on npm (the repo is decided, D30) | The release goes there (2.8) |
 | B4 | Launch date and channels | The posts and the video are written for them (2.24) |
 
 ## When to stop

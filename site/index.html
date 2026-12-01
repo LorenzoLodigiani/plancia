@@ -172,6 +172,14 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .theme-btn { width: 30px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; }
 .theme-btn svg { width: 14px; height: 14px; }
+.gh { display: inline-flex; align-items: stretch; height: 28px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; transition: border-color .15s ease; }
+.gh:hover { border-color: var(--ink); }
+.gh > span { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
+.gh svg { width: 14px; height: 14px; flex-shrink: 0; }
+.gh .stars { border-left: 1px solid var(--line-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.gh .stars svg { width: 12px; height: 12px; }
+.gh .stars b { font-weight: 500; }
+@media (max-width: 560px) { .gh .gh-name { display: none; } }
 @media (max-width: 1060px) { .nav-links { display: none; } .prefs { margin-left: auto; } }
 @media (max-width: 420px) { .nav .btn.sm { display: none; } }
 
@@ -180,6 +188,8 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 .hero-text { display: grid; gap: 22px; max-width: 780px; }
 .chip { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--surface); }
 .chip .dot { width: 7px; height: 7px; background: var(--ok); border-radius: 1px; }
+a.chip { text-decoration: none; transition: border-color .15s ease, color .15s ease; }
+a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: .98; letter-spacing: -.05em; font-weight: 600; }
 .lede { font-size: 19px; color: var(--ink-2); max-width: 30em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -455,6 +465,11 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 footer { border-top: 1px solid var(--line); padding-block: 36px 48px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
 footer p { font-size: 14px; color: var(--muted); }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 12px; }
+.foot-links a { color: var(--muted); text-decoration: none; }
+.foot-links a:hover { color: var(--ink); }
+.source a { color: var(--ink); }
+.by-hand a { color: var(--ink); }
 </style>
 
 <header class="nav">
@@ -469,6 +484,7 @@ footer p { font-size: 14px; color: var(--muted); }
       <a href="#agents">For agents</a>
     </nav>
     <div class="prefs">
+      <a class="gh" id="gh" href="https://github.com/LorenzoLodigiani/plancia" aria-label="Plancia on GitHub" data-umami-event="github"><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span class="gh-name">GitHub</span></span><span class="stars" hidden><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.75l1.86 3.97 4.35.53-3.2 2.98.83 4.3L8 11.4l-3.84 2.13.83-4.3-3.2-2.98 4.35-.53z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg><b></b></span></a>
       <div class="seg" role="group" aria-label="Language">
         <button type="button" id="lang-en" aria-pressed="true" lang="en">EN</button>
         <button type="button" id="lang-it" aria-pressed="false" lang="it">IT</button>
@@ -486,7 +502,7 @@ footer p { font-size: 14px; color: var(--muted); }
   <section class="hero">
     <div class="wrap">
       <div class="hero-text" data-i="hero">
-        <span class="chip label"><span class="dot"></span>Open source · Apache 2.0</span>
+        <a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>
         <h1>One shared memory for every agent on your team.</h1>
         <p class="lede">Plancia indexes the Markdown in your repo, in the structure you already use. Every agent and every teammate reads the same state.</p>
         <div class="cta">
@@ -870,7 +886,7 @@ used in  D3, work/market.md</div>
           <div class="bar"><span class="k">flat</span><span class="track"><span class="fill" style="width:65.2%"></span></span><span class="v">$1.52</span></div>
           <div class="bar win-row"><span class="k">plancia</span><span class="track"><span class="fill" style="width:52.4%"></span></span><span class="v">$1.22</span></div>
         </div>
-        <p class="source">Benchmark in <code>bench/</code>: one invented company in three layouts, Claude Sonnet, 3 sessions each, medians. Rerun it on your own repo.</p>
+        <p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: one invented company in three layouts, Claude Sonnet, 3 sessions each, medians. Rerun it on your own repo.</p>
       </div>
       <div class="win dark">
         <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>terminal</b> · plancia</span></div>
@@ -918,7 +934,7 @@ History (2 versions, oldest first):
           <li><span class="n">3</span><span>Checks it until the counts match your repo.</span></li>
           <li><span class="n">4</span><span>Shows you what it found, then asks about the plugin and the web app.</span></li>
         </ol>
-        <p class="by-hand" data-i="byHand">By hand: <code>/plugin install plancia</code> then <code>npx @plancia/cli init</code></p>
+        <p class="by-hand" data-i="byHand">By hand: <code>/plugin install plancia</code> then <code>npx @plancia/cli init</code>. The code is on <a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a>.</p>
       </div>
     </div>
   </section>
@@ -940,7 +956,8 @@ History (2 versions, oldest first):
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><svg class="mk" viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8.25 30.5V5.25H16.5a8.75 8.75 0 0 1 0 17.5H8.25" stroke-width="2.5"/><path class="sea" d="M8.25 14H25.25a8.75 8.75 0 0 1-8.75 8.75H8.25z" fill="currentColor" stroke="none"/></svg>plancia</a>
-    <p data-i="footer"><i>Plancia</i> is Italian for a ship's bridge: the place you steer from. Apache 2.0.</p>
+    <p data-i="footer"><i>Plancia</i> is Italian for a ship's bridge: the place you steer from.</p>
+    <nav class="foot-links" aria-label="Project"><a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a><a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a><a href="setup.md">setup.md</a><a href="llms.txt">llms.txt</a></nav>
   </div>
 </footer>
 
@@ -950,7 +967,7 @@ History (2 versions, oldest first):
   var IT = {
     nav: '<a href="#problem">Perché</a><a href="#fit">Il tuo repo</a><a href="#sources">Fonti</a><a href="#team">Per il team</a><a href="#proactive">Proattivo</a><a href="#agents">Per gli agenti</a>',
     navCta: 'Configura',
-    hero: '<span class="chip label"><span class="dot"></span>Open source · Apache 2.0</span>' +
+    hero: '<a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>' +
       '<h1>Una memoria condivisa per tutti gli agenti del tuo team.</h1>' +
       '<p class="lede">Plancia indicizza il Markdown del tuo repo, nella struttura che usi già. Ogni agente e ogni persona del team leggono lo stesso stato.</p>' +
       '<div class="cta"><a class="btn" href="#setup">Configuralo con il tuo agente <span class="go" aria-hidden="true">→</span></a><a class="btn ghost" href="#problem">Scopri perché</a></div>',
@@ -1062,7 +1079,7 @@ History (2 versions, oldest first):
       '<div class="bar"><span class="k">disordinato</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">$2.33</span></div>' +
       '<div class="bar"><span class="k">piatto</span><span class="track"><span class="fill" style="width:65.2%"></span></span><span class="v">$1.52</span></div>' +
       '<div class="bar win-row"><span class="k">plancia</span><span class="track"><span class="fill" style="width:52.4%"></span></span><span class="v">$1.22</span></div></div>' +
-      '<p class="source">Benchmark in <code>bench/</code>: un\'azienda inventata in tre strutture, Claude Sonnet, 3 sessioni ciascuna, mediane. Rifallo sul tuo repo.</p>',
+      '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: un\'azienda inventata in tre strutture, Claude Sonnet, 3 sessioni ciascuna, mediane. Rifallo sul tuo repo.</p>',
     agentsTerm: '<span class="p">$</span> plancia show D3\n<span class="h">D3 · decisione · presa</span> · work/decisions.md:16\nSeconda officina: Nord\nStoria (2 versioni, dalla più vecchia):\n  2026-11-02 <span class="y">aperta</span>  Nord o Sud?  <span class="d">work/decisions.md:15</span>\n  2026-11-30 <span class="g">presa</span>   Nord  <span class="d">work/decisions.md:16</span> · porta <span class="y">FT2</span>  ← questa\n\n' +
       '<span class="p">$</span> plancia radius D2\n<span class="h">decisione D2</span> Furgone per il ritiro a domicilio: <span class="y">citato 4 volte in 4 file</span>\n  log/2026-11-10.md:3\n  README.md:4\n  product/phase-2.md:10  <span class="d">passo 2.1 Scegliere il furgone usato</span>\n  work/todo.md:7         <span class="d">task T1 Comprare il furgone</span>\n\n' +
       '<span class="p">$</span> plancia check\n<span class="y">1 problema</span>  log/2026-11-27.md:8 cita B3, che non esiste più\n<span class="p">$</span> <span class="cursor" aria-hidden="true"></span>',
@@ -1073,17 +1090,17 @@ History (2 versions, oldest first):
     promptLabel: 'Prompt per il tuo agente',
     promptText: 'Configura Plancia su questo repo. Segui la guida in <span class="setup-url">setup.md</span>. Non spostare, rinominare o riscrivere nessuno dei miei file.',
     agentSteps: '<li><span class="n">1</span><span>Legge i tuoi file e trova cosa si ripete.</span></li><li><span class="n">2</span><span>Scrive <code>.plancia/schema.yaml</code>, l\'unico file nuovo.</span></li><li><span class="n">3</span><span>Lo controlla finché i conteggi tornano con il tuo repo.</span></li><li><span class="n">4</span><span>Ti mostra cosa ha trovato, poi ti chiede del plugin e della web app.</span></li>',
-    byHand: 'A mano: <code>/plugin install plancia</code> poi <code>npx @plancia/cli init</code>',
+    byHand: 'A mano: <code>/plugin install plancia</code> poi <code>npx @plancia/cli init</code>. Il codice è su <a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a>.',
     rules: '<div class="rule"><span class="label">Il repo è la verità</span><p>Il database è solo un indice. Cancellalo e il push successivo lo ricostruisce.</p></div>' +
       '<div class="rule"><span class="label">La tua struttura</span><p>Tipi, formati, ID e parole di stato vengono dal tuo schema, mai dal nostro codice.</p></div>' +
       '<div class="rule"><span class="label">Non si sposta niente</span><p>Plancia aggiunge un solo file, lo schema. Ogni altra scrittura aspetta il tuo sì.</p></div>' +
       '<div class="rule"><span class="label">La storia si ricava</span><p>Nessuno tiene un changelog. Le versioni vecchie restano nel repo e Plancia mostra come e perché è cambiata ogni decisione.</p></div>' +
       '<div class="rule"><span class="label">Misurato</span><p>Ogni affermazione sui token ha un benchmark che puoi rifare.</p></div>',
-    footer: '<i>Plancia</i> è la plancia di comando di una nave: il posto da cui si governa. Apache 2.0.'
+    footer: '<i>Plancia</i> è la plancia di comando di una nave: il posto da cui si governa.'
   };
   var UI = {
-    en: { copy: 'Copy', copied: 'Copied', selected: 'Selected', addr: { today: 'today', decision: 'decisions · D3', work: 'work', sources: 'sources' }, slug: 'aurora-bike-workshop', theme: 'Switch between light and dark' },
-    it: { copy: 'Copia', copied: 'Copiato', selected: 'Selezionato', addr: { today: 'oggi', decision: 'decisioni · D3', work: 'lavoro', sources: 'fonti' }, slug: 'ciclofficina-aurora', theme: 'Passa da chiaro a scuro' }
+    en: { copy: 'Copy', copied: 'Copied', selected: 'Selected', addr: { today: 'today', decision: 'decisions · D3', work: 'work', sources: 'sources' }, slug: 'aurora-bike-workshop', theme: 'Switch between light and dark', gh: 'Plancia on GitHub' },
+    it: { copy: 'Copia', copied: 'Copiato', selected: 'Selezionato', addr: { today: 'oggi', decision: 'decisioni · D3', work: 'lavoro', sources: 'fonti' }, slug: 'ciclofficina-aurora', theme: 'Passa da chiaro a scuro', gh: 'Plancia su GitHub' }
   };
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -1112,6 +1129,7 @@ History (2 versions, oldest first):
     document.getElementById('lang-it').setAttribute('aria-pressed', lang === 'it' ? 'true' : 'false');
     document.getElementById('copy-prompt').textContent = UI[lang].copy;
     document.getElementById('theme-btn').setAttribute('aria-label', UI[lang].theme);
+    document.getElementById('gh').setAttribute('aria-label', UI[lang].gh);
     setupUrl();
     tour(currentTab);
     store('plancia-lang', lang);
@@ -1129,6 +1147,30 @@ History (2 versions, oldest first):
   });
   var savedTheme = store('plancia-theme');
   if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
+
+  /* GitHub stars: read from the public API in the browser, cached for an hour, shown only once there are enough */
+  (function () {
+    var gh = document.getElementById('gh'), MIN = 20;
+    var m = /github\.com\/([^/]+\/[^/#?]+)/.exec(gh.href);
+    if (!m || !window.fetch) return;
+    function show(n) {
+      if (typeof n !== 'number' || n < MIN) return;
+      var s = gh.querySelector('.stars');
+      s.querySelector('b').textContent = n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(n);
+      s.hidden = false;
+    }
+    var cached = null;
+    try { cached = JSON.parse(store('plancia-stars') || 'null'); } catch (e) {}
+    if (cached && Date.now() - cached.t < 3600000) { show(cached.n); return; }
+    fetch('https://api.github.com/repos/' + m[1], { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var n = d && typeof d.stargazers_count === 'number' ? d.stargazers_count : -1; // -1: not public yet, asked again in an hour
+        store('plancia-stars', JSON.stringify({ t: Date.now(), n: n }));
+        show(n);
+      })
+      .catch(function () {});
+  })();
 
   /* Tabs of the web app tour */
   var tabs = ['tt-today', 'tt-decision', 'tt-work', 'tt-sources'].map(function (id) { return document.getElementById(id); });

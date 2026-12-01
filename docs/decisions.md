@@ -35,6 +35,7 @@
 | D27 | 2026-11-30 | The changelog is derived, not written: the steps closed and the decisions taken, by date, read from the index and from the commits that closed them. The same rule of core gives the changelog page of the site and the CHANGELOG of a release (2.8). What is not a step or a decision does not appear | It is the proactivity of D15 shown in public: the agent already closes steps and records decisions, so the changelog follows by itself; the landing already says nobody keeps one |
 | D28 | 2026-11-30 | The site's analytics is Umami Cloud on the free plan: one script, the visits, and the clicks on the GitHub button and on "Set it up" as `data-umami-event` events. No cookies, so no banner | Visits and two clicks are all that is needed; it is open source and self-hostable like Plancia, and Vercel counts custom events only on Pro |
 | D29 | 2026-11-30 | The user documentation is Markdown in this repo, readable on GitHub as it is; the site renders it at `/docs` (Astro and Starlight) and serves it raw to agents next to `llms.txt`. It has a folder of its own, not `docs/`, which is the project's memory (roadmap, decisions) | One source for GitHub, the site and agents, and no other service to run; a `docs.` subdomain only if it grows |
+| D30 | 2026-12-01 | The public repo is this one, `LorenzoLodigiani/plancia`, made public once it is put in order (2.7); no new repo elsewhere. The site already links to it | Lorenzo: the account with his name is his; the `plancia` organisation on GitHub is not |
 
 ## Decisions open
 
