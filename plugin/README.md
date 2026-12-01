@@ -23,12 +23,13 @@ Then, in the repo: `/setup`. On a repo born from the template it fills the place
 | `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
 | `/setup` | Sets a repo up: the template's placeholders, or the schema of an existing repo |
 | `/source` | Files an external document as a source card with an ID, with the facts and their page |
+| `/mirror` | Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it |
 
 ## Hooks
 
 They run on their own and say nothing when there is nothing to say.
 
-- **Session start**: a short brief of what asks for action (overdue items, problems, a missing log, git out of step).
+- **Session start**: a short brief of what asks for action (overdue items, problems, a missing log, git out of step, a mirror not refreshed for two weeks).
 - **After every edit**: what the edit touches elsewhere (the radius of the items whose status changed), done items moved to their archive, and the file noted for the log.
 - **Before `git push`**: `plancia check`; a problem stops the push, with the reason.
 - **End of an answer**: when the session closed items or changed several files without a log entry, it asks for one.

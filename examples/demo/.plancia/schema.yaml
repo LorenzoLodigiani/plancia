@@ -73,11 +73,28 @@ types:
     format: file-per-record
     label: Source
     plural: Sources
+  issue:
+    # Linear, mirrored by the agent from Linear's MCP server (`plancia mirror linear`): one read-only file per
+    # issue, with Linear's own status words. Linear stays the truth; the mirror links its issues to the rest.
+    source: ".plancia/mirror/linear/*.md"
+    format: file-per-record
+    role: task
+    label: Linear issue
+    plural: Linear issues
+    fields: [status, owner, due, url, priority, labels]
+  event:
+    # A Notion database mirrored the same way. Notion's plain pages (.plancia/mirror/notion/pages/) are documents.
+    source: ".plancia/mirror/notion/*.md"
+    format: file-per-record
+    label: Event
+    plural: Events
+    fields: [status, owner, due, url, place]
 # The log of a day: where the agent writes what was done.
 log: log/YYYY-MM-DD.md
-citable_ids: '\b([TDPS]\d{1,2})\b'
-# The project's own status names: a customer at the "quote" stage counts as in progress, a signed one as done.
-status_words: { in_progress: [quote], done: [signed, read, superseded] }
+citable_ids: '\b([TDPS]\d{1,2}|WEB-\d+|EV-\d+)\b'
+# The project's own status names: a customer at the "quote" stage counts as in progress, a signed one as done;
+# Linear's "In Review" and Notion's "Planning" are in progress, a canceled issue is closed.
+status_words: { in_progress: [quote, In Review, Planning], done: [signed, read, superseded, Canceled] }
 views:
   - { name: Suppliers, type: kanban, of: person, where: "roles~supplier", columns: stage }
   - { name: Work, type: kanban, of: [task, product-step], columns: status }

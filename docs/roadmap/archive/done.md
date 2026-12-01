@@ -65,6 +65,7 @@
 - ✅ 2.14 Linking a GitHub repo is installing the GitHub App: the web app indexes every push to the workspace's branch by itself (`/api/github`), and "Index now" does the first run (D24)
 - ✅ 2.15 The web app creates its own GitHub App from `/setup/github` (manifest flow), keys in `github_app`; `plancia-app` created and installed on every linked repo
 - ✅ 2.16 The linked repos moved from the Action to the App: workflow and secrets removed from the five linked repos and from the three that had no workspace (D21), tokens revoked, the Action deleted from this repo
+- ✅ 2.21 Linear and Notion through their MCP servers, mirrored as read-only Markdown snapshots in `.plancia/mirror/` and indexed like any type, as the site shows (D33): `plancia mirror <tool>` writes them from the agent's JSON, `/mirror` in the plugin, `init` proposes their type, the demo mirrors both, /docs/mirrors (D36)
 - ✅ 2.22 New logo: the window p, in the web app (favicon and headers), the landing and the video (D18)
 - ✅ 2.27 Analytics on the site, without cookies and without a banner: Umami Cloud on the landing and the docs, only on plancia.xyz; clicks on the GitHub button (`github`) and on "Set it up" (`setup`) as events (D28)
 - ✅ 2.28 A changelog page on the site that nobody writes (D27): https://plancia.xyz/changelog, built at every deploy from `plancia changelog --json` on the full history (`VERCEL_DEEP_CLONE` on the Vercel project); `plancia changelog` prints the same (text, `--md`, `--json`)

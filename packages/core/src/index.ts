@@ -14,3 +14,4 @@ export { planArchive, doneToArchive, statusSection, moveLinks, archivedFiles, ty
 export { changelog, changelogMarkdown, changelogPaths, closings, type ChangelogEntry, type Closing, type CommitFiles, type FileVersion, type ItemHistory } from "./changelog.ts";
 export { itemChanges, itemPaths, type CommitChange, type ItemChange } from "./changes.ts";
 export { proposeSchema, INIT_EXCLUDE, type Proposal, type Found } from "./init.ts";
+export { parseMirrorInput, planMirror, mirrorMarkdown, mirrorPath, mirrorFolder, mirrorMetaPath, isMirrorTool, isMirrorPath, citedMirrorFiles, staleMirrors, MIRROR_ROOT, MIRROR_MAX_BODY, MIRROR_STALE_DAYS, type MirrorRecord, type MirrorMeta, type MirrorPlan } from "./mirror.ts";

@@ -14,6 +14,7 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - [The schema](https://plancia.xyz/docs/schema.md): every key of `.plancia/schema.yaml`, the formats, statuses, conventions and views
 - [Commands](https://plancia.xyz/docs/commands.md): what `plancia` answers and how agents use it
 - [The Claude Code plugin](https://plancia.xyz/docs/plugin.md): hooks, skills and what they write
+- [Linear, Notion and other tools](https://plancia.xyz/docs/mirrors.md): issues and pages from outside the repo, mirrored as read-only Markdown through their MCP servers
 - [Self-hosting the web app](https://plancia.xyz/docs/self-hosting.md): Supabase, Vercel, the GitHub App, users
 - [Changelog](https://plancia.xyz/changelog/): steps closed and decisions taken, by date
 
@@ -29,3 +30,4 @@ Each page is also served as raw Markdown at the same address with `.md`.
 - `plancia radius <ID>`: everything that cites an item, with file and line
 - `plancia find <type> --where "field~text"`: one type as a table
 - `plancia check`: problems in the schema and in the repo
+- `plancia mirror <tool> --write < records.json`: issues or pages read from a tool's MCP server, written as read-only Markdown in `.plancia/mirror/<tool>/`

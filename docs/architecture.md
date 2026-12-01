@@ -115,6 +115,8 @@ Next.js 16 in `apps/web`. `proxy.ts` refreshes the session and sends who is not 
 
 **Notes for the agent.** A Markdown file in `.plancia/inbox/` is a note left for the agent (optional front matter, then the text). `plancia today` lists them first. The agent does what the note asks, or turns it into a step, and deletes the file in the same commit.
 
+**Mirrors** (2.21, D36). Work kept in another tool (Linear, Notion) comes in as read-only Markdown in `.plancia/mirror/<tool>/`: the agent reads the tool through its MCP server and hands the records to `plancia mirror <tool>` as JSON; core's `mirror.ts` decides what each file says, which files change (a record that did not change keeps its file and its `mirrored` date), and which go (a record the tool no longer returns is removed unless something outside the mirror cites it). `<tool>.json` next to the folder keeps the date of the last refresh; `today` and the session start name the mirrors older than 14 days. The files are read by an ordinary `file-per-record` type; pages of text, in `pages/`, are documents. Unknown IDs and broken links inside a mirror are quiet, like in the log: that text is not the repo's to fix.
+
 **One reader (D19).** Tools that apply a project's own conventions on top of Plancia, like the plugin's checks and its archive of done steps, read the repo through `plancia read`: one JSON with the schema, the files of every type, the items with their fields and the diagnostics. They never read the formats themselves.
 
 ## The plugin

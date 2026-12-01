@@ -1,6 +1,6 @@
 {
   "name": "plancia",
-  "description": "One shared memory for every agent on your team: the repo's Markdown indexed as Plancia reads it, hooks that keep roadmap, archive and log in step after every edit, and /today, /log, /close, /check, /setup, /source.",
+  "description": "One shared memory for every agent on your team: the repo's Markdown indexed as Plancia reads it, hooks that keep roadmap, archive and log in step after every edit, and /today, /log, /close, /check, /setup, /source, /mirror.",
   "version": "0.1.0",
   "author": {
     "name": "Lorenzo Lodigiani",

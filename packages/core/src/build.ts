@@ -5,6 +5,7 @@ import { field, ROLES, statusKind, type Role } from "./conventions.ts";
 import { idFromTitle, linesOutOfFormat, matchingTables, plainText, readItems, titleKey, type ParsedItem } from "./formats.ts";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
 import { diagnostic } from "./messages.ts";
+import { isMirrorPath } from "./mirror.ts";
 import { INDEX_FORMAT, type Diagnostic, type Document, type Index, type Item, type Location, type Relation } from "./model.ts";
 import { compile, logDate, type Schema, type TypeConfig } from "./schema.ts";
 import { summarize } from "./summary.ts";
@@ -270,8 +271,9 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       const base = { kind: "link" as const, path: p, line: c.line, resolved: true };
       if (indexed.has(target)) add({ from, to: `doc:${target}`, ...base });
       else if (indexed.has(`${target}/README.md`)) add({ from, to: `doc:${target}/README.md`, ...base });
-      // A link to a file the schema leaves out is not broken: it is just outside the index.
-      else if (!excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
+      // A link to a file the schema leaves out is not broken: it is just outside the index. A mirror's links
+      // were written for the tool it copies (2.21): they are not this repo's to fix.
+      else if (!isMirrorPath(p) && !excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
         diagnostics.push(diagnostic({ level: "warning", code: "broken-link", params: { url: c.url }, path: p, line: c.line }));
       }
     }
@@ -279,14 +281,14 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
 
   // cites: the IDs cited in the text. An ID that matches no item is a problem where the text still relies on
   // it; not in the log or in an archive (history: it existed then), not struck through (~~B3~~, gone on purpose), not in
-  // inline code (an example, `plancia show D3`).
+  // inline code (an example, `plancia show D3`), not in a mirror (2.21: text written in another tool).
   const quiet = new Set<string>();
   const archives = new Set(Object.values(schema.types).map((t) => t.archive).filter(Boolean));
   const isLog = (p: string) => archives.has(p) || logDate(schema, p) !== null || documents.find((d) => d.path === p)?.type === "log";
   if (schema.citable_ids) {
     const re = compile(schema.citable_ids, "g");
     for (const [p, parsed] of parsedFiles) {
-      const history = isLog(p);
+      const history = isLog(p) || isMirrorPath(p);
       parsed.textLines.forEach((line, i) => {
         for (const m of line.matchAll(re)) {
           const id = m[1] ?? m[0];

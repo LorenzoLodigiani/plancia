@@ -12,6 +12,7 @@
  *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
  *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
+ *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown (2.21)
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor (1.19)
  *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
@@ -20,10 +21,10 @@
  * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
+import { citedMirrorFiles, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
 import { fileHistory, recentChanges, recentCommits } from "@plancia/core/git";
 import { localSource } from "@plancia/core/local";
 import { cacheKey, readCached, writeCached } from "./cache.ts";
@@ -259,6 +260,8 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (outside) lines.push(h.outsideArchive(outside));
   const notes = inbox(root).length;
   if (notes) lines.push(h.inbox(notes));
+  const old = staleMirrors(mirrorMetas(root), today);
+  if (old.length) lines.push(h.staleMirrors(listShort(old.map((m) => `${m.tool} (${m.refreshed})`), 4, h.more), agent === "claude"));
   // What others changed since yesterday, so the session starts on the same state as theirs (1.17).
   const since = Date.now() - 2 * 86_400_000;
   const seen = new Set<string>();
@@ -320,6 +323,8 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
   let loaded = await load(root);
   if (!loaded) return [];
   const parts: string[] = [];
+  // A mirror is written by `plancia mirror` only: an edit by hand is lost at the next refresh (2.21).
+  if (isMirrorPath(rel) && rel.endsWith(".md")) parts.push(t.hook.mirrorEdited(rel.split("/")[2] ?? "the tool"));
 
   if (Object.values(loaded.schema.types).some((ty) => ty.archive)) {
     const plan = await planArchive(localSource(root, pruner(loaded.schema)), loaded.schema, { title: t.archiveTitle });
@@ -458,6 +463,7 @@ async function main(): Promise<number> {
 
   const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
   if (command === "init") return init(root, flag("--write"), flag("--force"), flag("--json"));
+  if (command === "mirror") return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), { write: flag("--write"), json: flag("--json"), scope: option("--scope"), date: option("--date") });
   if (command === "impact") {
     const file = args[0];
     if (!file) return usage("plancia impact <path>");
@@ -476,7 +482,7 @@ async function main(): Promise<number> {
   switch (command) {
     case "today": {
       const days = Number(option("--days") ?? 14);
-      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), changes: othersChanges(root, loaded.schema, 2), lang }));
+      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), changes: othersChanges(root, loaded.schema, 2), mirrors: staleMirrors(mirrorMetas(root), localDay()), lang }));
       return 0;
     }
     case "show": {
@@ -605,6 +611,84 @@ async function init(root: string, write: boolean, force: boolean, json: boolean)
   for (const c of counts) out.push(`  ${c.type.padEnd(width)}  ${c.format.padEnd(15)} ${c.source.join(", ")}  ${t.initCount(c.items, c.format === "document")}`);
   out.push(t.initProblems(problems));
   out.push(write ? t.initWritten : exists ? t.initExistsHint : t.initWriteHint);
+  console.log(out.join("\n"));
+  return 0;
+}
+
+/** The meta files of the mirrors, `.plancia/mirror/<tool>.json`: when each was last refreshed. */
+function mirrorMetas(root: string): { path: string; content: string }[] {
+  const dir = path.join(root, MIRROR_ROOT);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => ({ path: `${MIRROR_ROOT}/${f}`, content: readFileSync(path.join(dir, f), "utf8") }));
+}
+
+/** Every file under a folder, as paths relative to the root. */
+function filesUnder(root: string, rel: string): string[] {
+  const abs = path.join(root, rel);
+  if (!existsSync(abs)) return [];
+  return readdirSync(abs, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(root, `${rel}/${e.name}`) : e.isFile() ? [`${rel}/${e.name}`] : []));
+}
+
+/**
+ * `plancia mirror <tool>` (2.21): the records the agent read from a tool's MCP server, on stdin as JSON,
+ * become one read-only Markdown file each in `.plancia/mirror/<tool>/`. Without `--write` it says what
+ * would change. Without a tool it lists the mirrors and when they were refreshed.
+ */
+async function mirror(root: string, schemaFile: string | undefined, tool: string | undefined, o: { write: boolean; json: boolean; scope?: string; date?: string }): Promise<number> {
+  if (!tool) {
+    const metas = mirrorMetas(root).flatMap((m) => {
+      try {
+        return [JSON.parse(m.content) as { tool: string; refreshed: string; items?: number; pages?: number; scope?: string }];
+      } catch {
+        return [];
+      }
+    });
+    if (o.json) console.log(JSON.stringify({ mirrors: metas }, null, 2));
+    else console.log(metas.length ? [t.mirrorList(metas.length), ...metas.map((m) => t.mirrorRow(m.tool, m.refreshed, m.items ?? 0, m.pages ?? 0, m.scope))].join("\n") : t.mirrorNone);
+    return 0;
+  }
+  if (!isMirrorTool(tool) || (o.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(o.date))) return usage(t.mirrorUsage);
+  let input: unknown;
+  try {
+    input = JSON.parse(readFileSync(0, "utf8"));
+  } catch (e) {
+    console.error(t.mirrorBadJson((e as Error).message));
+    return 2;
+  }
+  const { records, scope, errors } = parseMirrorInput(input);
+  const folder = `${MIRROR_ROOT}/${tool}`;
+  const existing = new Map<string, string>();
+  for (const p of [...filesUnder(root, folder), `${folder}.json`]) if (existsSync(path.join(root, p))) existing.set(p, readFileSync(path.join(root, p), "utf8"));
+  // What the rest of the repo cites survives a refresh that no longer returns it.
+  const loaded = await load(root, schemaFile);
+  const cited = loaded ? citedMirrorFiles(loaded.index, tool) : new Set<string>();
+  const plan = planMirror(tool, records, existing, { date: o.date ?? localDay(), scope: o.scope ?? scope, cited: (p) => cited.has(p) });
+  const invalid = [...errors, ...plan.invalid];
+  if (invalid.length) {
+    if (o.json) console.log(JSON.stringify({ written: false, invalid }, null, 2));
+    else console.error([t.mirrorInvalid(invalid.length), ...invalid.map((e) => `  ${e}`)].join("\n"));
+    return 1;
+  }
+  if (o.write) {
+    for (const e of plan.edits) {
+      mkdirSync(path.dirname(path.join(root, e.path)), { recursive: true });
+      writeFileSync(path.join(root, e.path), e.after);
+    }
+    for (const p of plan.removed) rmSync(path.join(root, p), { force: true });
+  }
+  const files = plan.edits.filter((e) => e.path.endsWith(".md"));
+  if (o.json) {
+    console.log(JSON.stringify({ written: o.write, tool, files: files.map((e) => ({ path: e.path, new: e.before === null })), removed: plan.removed, kept: plan.kept, unchanged: plan.unchanged }, null, 2));
+    return 0;
+  }
+  const out = [t.mirrorHead(tool, o.write), t.mirrorCounts(files.length, plan.removed.length, plan.kept.length, plan.unchanged)];
+  out.push(...files.slice(0, 20).map((e) => t.mirrorWrite(e.path, e.before === null)));
+  if (files.length > 20) out.push(t.more(files.length - 20));
+  out.push(...plan.removed.map((p) => t.mirrorRemove(p)), ...plan.kept.map((p) => t.mirrorKept(p)));
+  if (o.write) out.push(t.mirrorNext);
   console.log(out.join("\n"));
   return 0;
 }

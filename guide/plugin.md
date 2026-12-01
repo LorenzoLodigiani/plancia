@@ -24,8 +24,8 @@ They run on their own and say nothing when there is nothing to say.
 
 | When | What it does |
 |---|---|
-| Session start | A short brief of what asks for action: commits to pull or push, uncommitted files, a missing log, overdue items, done items outside their archive, notes in the inbox, what others changed since yesterday |
-| After every edit | Moves done items to their archive, notes the file for the log, and lists what the edit touches elsewhere: the radius of the items whose status changed |
+| Session start | A short brief of what asks for action: commits to pull or push, uncommitted files, a missing log, overdue items, done items outside their archive, notes in the inbox, what others changed since yesterday, mirrors not refreshed for two weeks |
+| After every edit | Moves done items to their archive, notes the file for the log, and lists what the edit touches elsewhere: the radius of the items whose status changed. An edit by hand to a mirror is pointed out: the next refresh would undo it |
 | Before `git push` | Runs `plancia check`; a problem stops the push, with the reason. `PLANCIA_PUSH_UNCHECKED=1` in the command skips it |
 | End of an answer | When the session closed items or changed several files without a log entry, it asks the agent to write one |
 
@@ -50,6 +50,7 @@ Without `--write` it prints the file. An existing file keeps its other hooks; Pl
 | `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
 | `/setup` | Sets a repo up: the schema of an existing repo, or the template's placeholders |
 | `/source` | Files an external document (a report, a regulation, a dataset) as a source card with an ID, with its facts and their page, and checks every quote word for word |
+| `/mirror` | Mirrors Linear, Notion or another tool through its MCP server into `.plancia/mirror/<tool>/`, and refreshes it ([Linear, Notion and other tools](mirrors.md)) |
 
 Two agents come with it: `critic` reads a document that leaves the repo as the person who must say yes would; `researcher` does research with a source for every number.
 

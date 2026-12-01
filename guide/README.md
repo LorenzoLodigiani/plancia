@@ -27,6 +27,7 @@ The agent side works on its own: a repo with a schema and the command is already
 - [The schema](schema.md): every key of `.plancia/schema.yaml`, the four formats, statuses and conventions.
 - [Commands](commands.md): what `plancia` answers, and how agents use it.
 - [The Claude Code plugin](plugin.md): the hooks, the skills, and what they write.
+- [Linear, Notion and other tools](mirrors.md): the work that lives outside the repo, mirrored as read-only Markdown and linked to the rest.
 - [Self-hosting the web app](self-hosting.md): Supabase, Vercel, the GitHub App and the first users.
 - [Changelog](https://plancia.xyz/changelog/): what was closed and decided, by date, derived from the repo.
 

@@ -19,7 +19,7 @@ describe("category and roles in the index", () => {
   });
 
   it("gives every type the declared role or the one of its name", () => {
-    expect(ix.roles).toEqual({ task: "task", incident: "blocker", decision: "decision" });
+    expect(ix.roles).toEqual({ task: "task", incident: "blocker", decision: "decision", issue: "task" });
   });
 
   it("without roles in the index (older indexes) the role comes from the name", () => {
@@ -48,6 +48,8 @@ describe("summary of the demo", () => {
   it("deadlines are open tasks with a date, nearest first", () => {
     expect(ix.summary!.deadlines.map((v) => [v.key, v.due])).toEqual([
       ["task:T1", "2026-12-01"],
+      ["issue:WEB-15", "2026-12-05"],
+      ["issue:WEB-12", "2026-12-10"],
       ["task:T3", "2027-03-01"],
     ]);
     expect(ix.summary!.deadlines[0]!.owner).toBe("Marta");

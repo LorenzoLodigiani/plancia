@@ -20,7 +20,6 @@
 
 ### Launch
 
-- ⬜ 2.21 Linear and Notion through their MCP servers, mirrored as read-only Markdown snapshots in `.plancia/mirror/` and indexed like any type, as the site shows (D33)
 - 🟡 2.23 Launch video: a 57-second cut in 4:5 and 16:9, English and Italian, rendered from HTML; the music, and the benchmark numbers checked against `bench/` (D17), before release
 - ⬜ 2.24 Launch: the date, the channels (LinkedIn, Hacker News, Claude Code community) and the posts (B4)
 - 🟡 2.26 A GitHub button with the stars in the nav of the site, in its style (no GitHub widget): the count read from the GitHub API in the browser and hidden while it is small; built in `site/` with the links to the repo in the hero, the benchmark, the setup and the footer, pointing to `LorenzoLodigiani/plancia` (D30); the count appears once the repo is public (2.7)
@@ -30,4 +29,4 @@
 - The method is in this repo: `plugin/` (Node only, hooks in the CLI, D26) and `template/` (English, the demo's layout, conventions declared in its schema, D25). The linked projects still run `os-plugin` until 2.25.
 - Every linked repo is indexed by the GitHub App at each push (D24): no workflow, no secret, nothing of Plancia's in them but the schema. A repo not on GitHub will use `plancia publish` (1.13).
 - The site is Astro and Starlight: the landing as it was, the docs from `guide/` (2.17), the changelog derived at every deploy, analytics (D28); the GitHub button and the docs' links wait for the repo to be public (2.7, D30).
-- What the site shows and does not exist yet gets built, not removed (D33): Linear and Notion (2.21), editing from the web (phase 3). Plancia is self-hosted only (D32), and the site and the docs say so (2.29); `plancia-cli` is on npm (2.8), the plugin (2.19) waits for the public repo.
+- What the site shows gets built, not removed (D33): Linear and Notion are mirrors (2.21, D36); editing from the web (phase 3) is left. Plancia is self-hosted only (D32), and the site and the docs say so (2.29); `plancia-cli` is on npm (2.8), the plugin (2.19) waits for the public repo.

@@ -40,12 +40,21 @@ describe("resolveRef", () => {
 describe("today", () => {
   it("lists what is due, what blocks and what is to decide, with file and line", () => {
     const text = today(ix, { now: NOW });
-    expect(text).toContain("Due within 14 days (1, 0 overdue)");
+    expect(text).toContain("Due within 14 days (3, 0 overdue)");
     expect(text).toMatch(/T1\s+in 4d\s+Buy the van — Marta\s+work\/todo\.md:7/);
+    // An issue mirrored from Linear is a task like the others (2.21).
+    expect(text).toMatch(/WEB-15\s+in 8d\s+Price list page — Marta\s+\.plancia\/mirror\/linear\/WEB-15\.md:1/);
     expect(text).toContain("Blocked tasks and open blockers (3)");
     expect(text).toContain("Decisions to take (2)");
     // A closed task is not due.
     expect(text).not.toContain("T4");
+  });
+
+  it("names the mirrors of outside tools that have not been refreshed for a while (2.21)", () => {
+    const text = today(ix, { now: NOW, mirrors: [{ tool: "linear", refreshed: "2026-11-01", days: 26 }] });
+    expect(text).toContain("Mirrors not refreshed for 14 days or more (1): refresh them from their tool (plancia mirror <tool>)");
+    expect(text).toMatch(/linear\s+refreshed 2026-11-01, 26 days ago/);
+    expect(today(ix, { now: NOW })).not.toContain("Mirrors");
   });
 
   it("keeps only one owner's tasks when asked, and shows the notes left in the inbox first", () => {
@@ -116,7 +125,7 @@ describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
     expect(r.problems).toBe(4);
-    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 34 items, 16 documents");
+    expect(r.text.split("\n")[0]).toBe("4 problems, 5 notes · 41 items, 24 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
   });
 });
@@ -124,7 +133,7 @@ describe("check", () => {
 describe("map", () => {
   it("gives the cost of the repo by area and of its heaviest documents", () => {
     const text = map(ix);
-    expect(text).toMatch(/^Aurora Bike Workshop: 16 documents/);
+    expect(text).toMatch(/^Aurora Bike Workshop: 24 documents/);
     expect(text).toMatch(/work\s+3 docs/);
   });
 });
@@ -171,7 +180,7 @@ describe("read", () => {
     };
     expect(r.schema.types.task!.format).toBe("lines");
     expect(r.files.source).toEqual(["sources/S1-bike-shop-market-2025.md", "sources/S2-regional-cycling-survey-2026.md"]);
-    expect(r.items).toHaveLength(34);
+    expect(r.items).toHaveLength(41);
     expect(r.items.find((o) => o.id === "T1")).toMatchObject({ type: "task", status: "in progress", kind: "inProgress", path: "work/todo.md", line: 7, fields: { owner: "Marta" } });
     expect(r.items.find((o) => o.id === "S1")).toMatchObject({ superseded: true, kind: "done" });
     expect(r.items.find((o) => o.title.startsWith("Giulia Bianchi"))!.elsewhere).toMatchObject([{ path: "contacts/sponsors.md" }]);

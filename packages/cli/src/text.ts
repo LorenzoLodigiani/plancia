@@ -1,4 +1,4 @@
-import type { Lang } from "@plancia/core";
+import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
 
 /** What the `plancia` command says, in every language it speaks (D22). Commands and options stay in English. */
 
@@ -39,6 +39,21 @@ const en = {
   inDays: (d: number) => `in ${d}d`,
   more: (n: number) => `  … and ${n} more`,
   inbox: (n: number) => `Notes for you in .plancia/inbox (${n}): do them or turn them into tasks, then delete the file`,
+  staleMirrors: (n: number) => `Mirrors not refreshed for ${MIRROR_DAYS} days or more (${n}): refresh them from their tool (plancia mirror <tool>)`,
+  mirrorAge: (tool: string, refreshed: string, days: number) => `  ${tool.padEnd(10)} refreshed ${refreshed}, ${days} days ago`,
+  mirrorUsage: "plancia mirror [<tool> [--write] [--scope <text>] [--json] < records.json]",
+  mirrorNone: "No mirrors in .plancia/mirror/. To make one: read the tool through its MCP server, then plancia mirror <tool> --write < records.json (see /docs/mirrors/).",
+  mirrorList: (n: number) => `Mirrors in .plancia/mirror/ (${n})`,
+  mirrorRow: (tool: string, refreshed: string, items: number, pages: number, scope: string | undefined) => `  ${tool.padEnd(10)} ${refreshed}  ${items} ${items === 1 ? "item" : "items"}${pages ? `, ${pages} ${pages === 1 ? "page" : "pages"}` : ""}${scope ? `  · ${scope}` : ""}`,
+  mirrorBadJson: (e: string) => `The records on stdin are not JSON: ${e}`,
+  mirrorInvalid: (n: number) => `Nothing written: ${n} ${n === 1 ? "record" : "records"} to fix first`,
+  mirrorHead: (tool: string, write: boolean) => (write ? `Mirror of ${tool} refreshed:` : `Mirror of ${tool}, what would change (--write to apply):`),
+  mirrorCounts: (written: number, removed: number, kept: number, unchanged: number) =>
+    `  ${written} written, ${removed} removed, ${kept} kept because the repo cites ${kept === 1 ? "it" : "them"}, ${unchanged} unchanged`,
+  mirrorWrite: (path: string, isNew: boolean) => `  ${isNew ? "+" : "~"} ${path}`,
+  mirrorRemove: (path: string) => `  - ${path}`,
+  mirrorKept: (path: string) => `  = ${path} (no longer returned by the tool, but cited: change the citation, then refresh)`,
+  mirrorNext: "Then: plancia check, and a commit of .plancia/mirror/.",
   dueWithin: (days: number, n: number, overdue: number) => `Due within ${days} days (${n}, ${overdue} overdue)`,
   blocked: (n: number) => `Blocked tasks and open blockers (${n})`,
   decisions: (n: number) => `Decisions to take (${n})`,
@@ -105,6 +120,8 @@ const en = {
     overdue: (list: string) => `Overdue: ${list}`,
     outsideArchive: (n: number) => `${n === 1 ? "1 done item" : `${n} done items`} still outside the archive: plancia archive --write`,
     inbox: (n: number) => `${n === 1 ? "1 note" : `${n} notes`} left for you in .plancia/inbox/: plancia today`,
+    staleMirrors: (list: string, skill = true) => `Mirrors not refreshed for ${MIRROR_DAYS} days or more: ${list}. Refresh them ${skill ? "with /mirror" : "from their tool's MCP server, with plancia mirror <tool> --write"}`,
+    mirrorEdited: (tool: string) => `This file is a mirror of ${tool}: the next refresh overwrites it. Make the change in ${tool}, then refresh the mirror.`,
     othersChanged: (list: string) => `Changed by others since yesterday: ${list}. What cites them may need a look: plancia radius <ID>`,
     unlogged: (when: string, what: string, skill = true) => `Work without a log from the session of ${when}: ${what}. Rebuild it ${skill ? "with /log" : "from the commits, in the day's log"}`,
     closedIds: (ids: string) => `closed ${ids}`,
@@ -142,6 +159,7 @@ const en = {
   plancia hooks <codex | cursor> [--write]     the same hooks for Codex or Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date, from the git history
+  plancia mirror [<tool> --write] < records.json   a tool outside the repo (Linear, Notion) as read-only Markdown in .plancia/mirror/<tool>/
   plancia read                                 the index as JSON, for other tools
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   the hooks (event on stdin)
 
@@ -188,6 +206,20 @@ const it: Text = {
   inDays: (d) => `tra ${d}g`,
   more: (n) => `  … e altri ${n}`,
   inbox: (n) => `Note per te in .plancia/inbox (${n}): falle o trasformale in attività, poi cancella il file`,
+  staleMirrors: (n) => `Copie non aggiornate da ${MIRROR_DAYS} giorni o più (${n}): aggiornale dal loro strumento (plancia mirror <strumento>)`,
+  mirrorAge: (tool, refreshed, days) => `  ${tool.padEnd(10)} aggiornata il ${refreshed}, ${days} giorni fa`,
+  mirrorUsage: "plancia mirror [<strumento> [--write] [--scope <testo>] [--json] < record.json]",
+  mirrorNone: "Nessuna copia in .plancia/mirror/. Per farne una: leggi lo strumento dal suo server MCP, poi plancia mirror <strumento> --write < record.json (vedi /docs/mirrors/).",
+  mirrorList: (n) => `Copie in .plancia/mirror/ (${n})`,
+  mirrorRow: (tool, refreshed, items, pages, scope) => `  ${tool.padEnd(10)} ${refreshed}  ${items} ${items === 1 ? "elemento" : "elementi"}${pages ? `, ${pages} ${pages === 1 ? "pagina" : "pagine"}` : ""}${scope ? `  · ${scope}` : ""}`,
+  mirrorBadJson: (e) => `I record su stdin non sono JSON: ${e}`,
+  mirrorInvalid: (n) => `Niente scritto: prima ${n === 1 ? "va corretto 1 record" : `vanno corretti ${n} record`}`,
+  mirrorHead: (tool, write) => (write ? `Copia di ${tool} aggiornata:` : `Copia di ${tool}, cosa cambierebbe (--write per applicare):`),
+  mirrorCounts: (written, removed, kept, unchanged) => `  ${written} scritti, ${removed} tolti, ${kept} tenuti perché il repo li cita, ${unchanged} invariati`,
+  mirrorWrite: (path, isNew) => `  ${isNew ? "+" : "~"} ${path}`,
+  mirrorRemove: (path) => `  - ${path}`,
+  mirrorKept: (path) => `  = ${path} (lo strumento non lo restituisce più, ma è citato: cambia la citazione, poi aggiorna)`,
+  mirrorNext: "Poi: plancia check, e un commit di .plancia/mirror/.",
   dueWithin: (days, n, overdue) => `In scadenza entro ${days} giorni (${n}, ${overdue} scadute)`,
   blocked: (n) => `Attività bloccate e blocchi aperti (${n})`,
   decisions: (n) => `Decisioni da prendere (${n})`,
@@ -254,6 +286,8 @@ const it: Text = {
     overdue: (list) => `Scadute: ${list}`,
     outsideArchive: (n) => `${n === 1 ? "1 voce fatta" : `${n} voci fatte`} ancora fuori dall'archivio: plancia archive --write`,
     inbox: (n) => `${n === 1 ? "1 nota lasciata" : `${n} note lasciate`} per te in .plancia/inbox/: plancia today`,
+    staleMirrors: (list, skill = true) => `Copie non aggiornate da ${MIRROR_DAYS} giorni o più: ${list}. Aggiornale ${skill ? "con /mirror" : "dal server MCP del loro strumento, con plancia mirror <strumento> --write"}`,
+    mirrorEdited: (tool) => `Questo file è una copia di ${tool}: il prossimo aggiornamento lo sovrascrive. Fai la modifica in ${tool}, poi aggiorna la copia.`,
     othersChanged: (list) => `Cambiati da altri da ieri: ${list}. Chi li cita può aver bisogno di uno sguardo: plancia radius <ID>`,
     unlogged: (when, what, skill = true) => `Lavoro senza log dalla sessione del ${when}: ${what}. Ricostruiscilo ${skill ? "con /log" : "dai commit, nel log del giorno"}`,
     closedIds: (ids) => `chiuse ${ids}`,
@@ -291,6 +325,7 @@ const it: Text = {
   plancia hooks <codex | cursor> [--write]     gli stessi hook per Codex o Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva
   plancia changelog [--since AAAA-MM-GG] [--json | --md]   task chiuse e decisioni prese, per data, dalla storia di git
+  plancia mirror [<strumento> --write] < record.json   uno strumento fuori dal repo (Linear, Notion) come Markdown di sola lettura in .plancia/mirror/<strumento>/
   plancia read                                 l'indice come JSON, per altri strumenti
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   gli hook (evento su stdin)
 

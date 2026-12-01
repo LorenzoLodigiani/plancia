@@ -19,7 +19,7 @@ The Claude Code plugin ships the same command, so with the plugin it is already 
 | Command | What it answers |
 |---|---|
 | `init [--write [--force]] [--json]` | A proposed schema for the files already in the repo, the count of each type and the problems `check` would find; `--write` saves it |
-| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; what others changed since yesterday; notes left in `.plancia/inbox/` |
+| `today [--owner <text>] [--days 14]` | What is due, blocked, to decide and in progress; what others changed since yesterday; notes left in `.plancia/inbox/`; mirrors not refreshed for two weeks |
 | `show <ID \| path>` | One item or document: its fields, its history (the versions that superseded each other) and who cites it |
 | `radius <ID \| path>` | Everything that cites it, with file and line: what to review when it changes |
 | `find [<type>] [--where "field~text"] [--fields a,b] [--open]` | One type as a table, filtered |
@@ -28,6 +28,7 @@ The Claude Code plugin ships the same command, so with the plugin it is already 
 | `impact <path>` | What an edit to the file touches elsewhere |
 | `archive [--write] [--json]` | Done items to move to their type's archive; `--write` moves them |
 | `changelog [--since YYYY-MM-DD] [--json \| --md]` | Tasks closed and decisions taken, by date, from the git history |
+| `mirror [<tool> [--write] [--scope <text>]] < records.json` | Writes the issues or pages your agent read from a tool's MCP server as read-only Markdown in `.plancia/mirror/<tool>/`; without `--write` it says what would change, without a tool it lists the mirrors ([Linear, Notion and other tools](mirrors.md)) |
 | `read` | The whole index as JSON, for other tools |
 
 Every command takes `--root <folder>` (default: the git repo you are in) and `--schema <file>`. Answers are in English or Italian: `PLANCIA_LANG=en` or `it`, otherwise the language of the system.

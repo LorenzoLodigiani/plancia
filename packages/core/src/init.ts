@@ -2,6 +2,7 @@ import path from "node:path/posix";
 import picomatch from "picomatch";
 import { stringify } from "yaml";
 import { parseMarkdown, type ParsedMarkdown } from "./markdown.ts";
+import { isMirrorPath } from "./mirror.ts";
 import type { Source } from "./source.ts";
 
 /**
@@ -27,8 +28,11 @@ export interface Proposal {
   log: string | null;
 }
 
-/** Folders never worth reading for a project's state. */
-export const INIT_EXCLUDE = ["node_modules/**", "**/node_modules/**", "dist/**", "build/**", "out/**", "vendor/**", ".next/**", "coverage/**", ".plancia/**", ".github/**"];
+/**
+ * Folders never worth reading for a project's state. Of `.plancia/` only the notes for the agent: the mirrors of
+ * outside tools (`.plancia/mirror/`) are items like any other.
+ */
+export const INIT_EXCLUDE = ["node_modules/**", "**/node_modules/**", "dist/**", "build/**", "out/**", "vendor/**", ".next/**", "coverage/**", ".plancia/inbox/**", ".github/**"];
 
 const MD = /\.md$/i;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -132,6 +136,10 @@ function mergeSiblings<G extends { files: string[] }>(groups: Map<string, G>, me
 /** Drafts and templates are not where the work is. */
 const isTemplate = (file: string) => /^_|template/iu.test(path.basename(file));
 
+/** `.plancia/mirror/<tool>`: the snapshot of an outside tool (2.21); its pages of text are documents. */
+const isMirror = (dir: string) => /^\.plancia\/mirror\/[^/]+$/u.test(dir);
+const MIRROR_PAGES = /^\.plancia\/mirror\/[^/]+\/pages\//u;
+
 const isArchiveName = (file: string) => /(^|[/_-])(done|archive|archivio|completed|chiuse|fatti)(\.md$|[/_-])/iu.test(file);
 
 // ---------------------------------------------------------------- tables
@@ -191,7 +199,8 @@ export async function proposeSchema(source: Source, project: string, { exclude =
   // Lines: files with at least a few lines of the same family, grouped by name (phase-1, phase-2…).
   const byName = new Map<string, { family: Family; files: string[]; hits: LineHit[] }>();
   for (const [p, md] of parsed) {
-    if (claimed.has(p) || isTemplate(p)) continue;
+    // A mirror's text comes from another tool: its checklists are not this repo's tasks.
+    if (claimed.has(p) || isTemplate(p) || isMirrorPath(p)) continue;
     const hits = lineHits(md);
     for (const family of ["checkbox", "emoji"] as const) {
       const mine = hits.filter((h) => h.family === family);
@@ -238,7 +247,7 @@ export async function proposeSchema(source: Source, project: string, { exclude =
   // IDs for different things (B3 in the roadmap and B3 in an audit): then each keeps its own type.
   const perFile = new Map<string, Map<string, { ids: Set<string>; sections: Set<string>; rows: number }>>();
   for (const [p, md] of parsed) {
-    if (isTemplate(p)) continue;
+    if (isTemplate(p) || isMirrorPath(p)) continue;
     for (const t of md.tables) {
       const cells = t.rows.map((r) => r.cells[0]?.trim().replace(/\*\*/g, "") ?? "");
       const ids = cells.map((c) => TABLE_ID.exec(c)?.[1]).filter((x): x is string => Boolean(x));
@@ -304,7 +313,7 @@ export async function proposeSchema(source: Source, project: string, { exclude =
   // Folders of records: at least a few files with front matter, most of them sharing keys. Folders whose
   // records have the same keys are one type, read from their common folder down.
   const records: { dir: string; files: string[]; keys: string[] }[] = [];
-  for (const [dir, ps] of byDir(all.filter((p) => !claimed.has(p) && path.dirname(p) !== "."))) {
+  for (const [dir, ps] of byDir(all.filter((p) => !claimed.has(p) && path.dirname(p) !== "." && !MIRROR_PAGES.test(p)))) {
     const fm = ps.filter((p) => parsed.get(p)!.frontMatter && !/^(readme|index)\.md$/iu.test(path.basename(p)) && !isTemplate(p));
     if (fm.length < MIN_RECORDS || fm.length < ps.length * 0.6) continue;
     const keys = new Map<string, number>();
@@ -317,7 +326,9 @@ export async function proposeSchema(source: Source, project: string, { exclude =
   // Folders whose keys mostly agree (two thirds in common) hold the same kind of record.
   const clusters: { keys: string[]; members: typeof records }[] = [];
   for (const r of records.sort((a, b) => b.files.length - a.files.length)) {
-    const c = clusters.find((x) => {
+    // The mirror of each tool is a type of its own, named after the tool (`linear`), never merged with another.
+    const c = isMirror(r.dir) ? undefined : clusters.find((x) => {
+      if (x.members.some((m) => isMirror(m.dir))) return false;
       const shared = x.keys.filter((k) => r.keys.includes(k)).length;
       return shared / new Set([...x.keys, ...r.keys]).size >= 2 / 3;
     });

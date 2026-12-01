@@ -175,10 +175,12 @@ export interface TodayOptions {
   inbox?: { path: string; text: string }[];
   /** Items changed by other people, newest first (1.17). */
   changes?: ItemChange[];
+  /** Mirrors of outside tools not refreshed for a while (2.21). */
+  mirrors?: { tool: string; refreshed: string; days: number }[];
   lang?: Lang;
 }
 
-export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], changes = [], lang }: TodayOptions = {}): string {
+export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], changes = [], mirrors = [], lang }: TodayOptions = {}): string {
   const t = textOf(lang);
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
@@ -203,6 +205,7 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
     if (list.length > max) out.push(t.more(list.length - max));
   };
   section(t.inbox(inbox.length), inbox.map((n) => `  ${n.path}  ${cut(n.text, 100)}`));
+  section(t.staleMirrors(mirrors.length), mirrors.map((m) => t.mirrorAge(m.tool, m.refreshed, m.days)));
   section(
     t.dueWithin(days, due.length, due.filter((x) => x.days < 0).length),
     due.map((x) => `  ${(x.o.id ?? "·").padEnd(6)} ${dueLabel(x.days).padEnd(12)} ${cut(plain(x.o.title), 70)}${typeof x.o.fields.owner === "string" ? ` — ${x.o.fields.owner}` : ""}  ${where(x.o)}`),
