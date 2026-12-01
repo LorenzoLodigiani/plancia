@@ -12,7 +12,7 @@
 - ⬜ 2.10 The benchmark on real repos, before and after adopting the method
 - 🟡 2.12 Screens, CLI and hook in English and Italian (D22): done and tried on the local preview; it reaches production with the push of `main`
 - ⬜ 2.17 Documentation for users: getting started, the schema reference, self-hosting (Supabase project, migrations, Vercel, environment, admin script) with a deploy button; who installs what: the agent side needs nothing, the GitHub App only the web app (created once by whoever hosts it, installed once per repo, nothing for the team); where they live and how they are served is D29
-- ⬜ 2.18 Community files: CI on pull requests, issue and PR templates, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY
+- 🟡 2.18 Community files: CI on pull requests, issue and PR templates, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY. All written; reports go to hello@plancia.xyz, which needs its forwarding at Porkbun, and to GitHub's private vulnerability reporting, to turn on when the repo is public
 - 🟡 2.19 The plugin installs with `/plugin marketplace add LorenzoLodigiani/plancia` and `/plugin install plancia@plancia`: manifests validated and installed from a local copy; it works for others once the repo is public (2.7)
 - ⬜ 2.20 A public read-only demo instance on the invented workspace of `examples/demo`
 

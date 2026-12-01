@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/LorenzoLodigiani/plancia/security/advisories/new
+    about: Report it privately, not in an issue. See SECURITY.md.
+  - name: Setting Plancia up on a repo
+    url: https://plancia.xyz/setup.md
+    about: The guide your agent follows; it answers most questions about the schema.

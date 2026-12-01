@@ -1,0 +1,34 @@
+name: Bug
+description: Something Plancia reads, shows or checks wrongly
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where
+      options:
+        - The plancia command
+        - The Claude Code plugin (hooks, skills)
+        - The web app or its GitHub App
+        - The schema or a format
+        - setup.md, the site or the docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: The command you ran or the screen you opened, its output, and what it should have said.
+    validations:
+      required: true
+  - type: textarea
+    id: schema
+    attributes:
+      label: The part of the schema and a line that shows it
+      description: The type from `.plancia/schema.yaml` and one line or row of your files that is read wrongly. Replace anything private with invented text that still reproduces it.
+      render: yaml
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "The version of @plancia/cli or of the plugin, Node (`node --version`), and the agent if it matters (Claude Code, Codex, Cursor)"

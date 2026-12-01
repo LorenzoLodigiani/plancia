@@ -1,0 +1,20 @@
+name: Idea
+description: Something Plancia should read, show or do
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you or your agent are trying to do, and where Plancia gets in the way or falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: repo
+    attributes:
+      label: How your repo keeps it
+      description: The files and an example line, if the idea is about reading something new. Plancia adapts to the repo through the schema, so the shape of your files matters more than the feature.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
