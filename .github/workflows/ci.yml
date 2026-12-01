@@ -25,6 +25,8 @@ jobs:
       - run: npm run build:cli
       # The plugin ships the same bundle: it must be the one the source builds.
       - run: git diff --exit-code -- plugin/bin plugin/THIRD-PARTY-NOTICES.md
+      # The plugin is installed alone, without the root of the repo: it carries the licence.
+      - run: cmp LICENSE plugin/LICENSE
       - run: npx next build
         working-directory: apps/web
         env:

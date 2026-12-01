@@ -1,6 +1,6 @@
 {
   "name": "plancia-cli",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "The plancia command: a project's Markdown (tasks, decisions, roadmap, people) indexed as Plancia reads it, answered in compact tables for coding agents. Local files, no network.",
   "license": "Apache-2.0",
   "type": "module",
@@ -30,7 +30,8 @@
     "dist/plancia.mjs",
     "dist/THIRD-PARTY-NOTICES.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=20"
@@ -40,8 +41,8 @@
     "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/plancia.mjs --minify --legal-comments=none --metafile=dist/meta.json --banner:js=\"#!/usr/bin/env node\nimport{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);\" && mkdir -p ../../plugin/bin && cp dist/plancia.mjs ../../plugin/bin/plancia.mjs && node scripts/notices.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "prepack": "npm run build && cp ../../LICENSE LICENSE",
-    "postpack": "rm -f LICENSE"
+    "prepack": "npm run build && cp ../../LICENSE LICENSE && cp ../../NOTICE NOTICE",
+    "postpack": "rm -f LICENSE NOTICE"
   },
   "devDependencies": {
     "@plancia/core": "*",

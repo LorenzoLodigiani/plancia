@@ -42,6 +42,7 @@ npm run typecheck
 npm run plancia -- today      # this repo as Plancia reads it; also show <ID>, radius <ID>, find, check, map
 npm run inspect -- <folder> [--schema <file>] [--json <file>]   # the indexer on any folder, read-only
 npm run build:cli             # packages/cli/dist/plancia.mjs, plugin/bin/plancia.mjs and plugin/THIRD-PARTY-NOTICES.md: after every change to core or to the CLI, commit the plugin's copies
+                              # a release bumps packages/cli/package.json and plugin/.claude-plugin/plugin.json together: the plugin updates only when its version changes
 npm run admin -w @plancia/web -- <command>   # link, create-user, grant-access, create-token (for POST /api/index; `plancia publish` is 1.13), revoke-token, list, usage
 ```
 
