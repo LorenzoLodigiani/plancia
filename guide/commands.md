@@ -8,8 +8,8 @@ sidebar:
 `plancia` reads the repo as the schema describes it and answers in compact text, with file and line, so an agent asks the index instead of reading whole files. It works on the local files, uncommitted changes included, with no network and no account.
 
 ```bash
-npx @plancia/cli today          # with Node 20 or later, nothing to install
-npm install -g @plancia/cli     # or once, then: plancia today
+npx plancia-cli today          # with Node 20 or later, nothing to install
+npm install -g plancia-cli     # or once, then: plancia today
 ```
 
 The Claude Code plugin ships the same command, so with the plugin it is already there.

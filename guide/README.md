@@ -15,7 +15,7 @@ These pages are Markdown in the [`guide/`](https://github.com/LorenzoLodigiani/p
 | Part | Who needs it | What it takes |
 |---|---|---|
 | `.plancia/schema.yaml` | Every repo that uses Plancia | One file, written by your agent. Nothing else in the repo moves |
-| The `plancia` command | Anyone whose agent works on the repo | Nothing to set up: `npx @plancia/cli`, Node 20 or later, no account, no network |
+| The `plancia` command | Anyone whose agent works on the repo | Nothing to set up: `npx plancia-cli`, Node 20 or later, no account, no network |
 | The Claude Code plugin | Claude Code users who want the hooks and the routines | Two commands in Claude Code |
 | The web app | Teams who want a shared screen | One person hosts it on their own Vercel and Supabase and creates its GitHub App once; each repo installs the App once; teammates only sign in |
 

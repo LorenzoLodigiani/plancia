@@ -31,4 +31,4 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: "The version of @plancia/cli or of the plugin, Node (`node --version`), and the agent if it matters (Claude Code, Codex, Cursor)"
+      description: "The version of plancia-cli or of the plugin, Node (`node --version`), and the agent if it matters (Claude Code, Codex, Cursor)"

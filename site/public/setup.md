@@ -71,9 +71,9 @@ Formats: `lines` (needs `pattern`), `table` (optional `sections`, `tables`, `tit
 ### 3. Check it
 
 ```bash
-npx @plancia/cli check      # problems in the schema and in the repo; exit 1 when there are problems
-npx @plancia/cli today      # what is due, blocked, to decide and in progress
-npx @plancia/cli find task  # one type as a table: compare the count with what you saw in step 1
+npx plancia-cli check      # problems in the schema and in the repo; exit 1 when there are problems
+npx plancia-cli today      # what is due, blocked, to decide and in progress
+npx plancia-cli find task  # one type as a table: compare the count with what you saw in step 1
 ```
 
 Adjust the patterns until the counts match the repo. A line the pattern misses is an item lost; a pattern that is too loose picks up lines that are not items.

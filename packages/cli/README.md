@@ -1,18 +1,18 @@
-# @plancia/cli
+# plancia-cli
 
 The `plancia` command: the Markdown a project already keeps (tasks, decisions, roadmap steps, people, logs) indexed as [Plancia](https://plancia.xyz) reads it, and answered in compact tables, so a coding agent asks the index instead of rereading files. It works on the local files, uncommitted changes included, with no network and no account.
 
 ```bash
-npx @plancia/cli today          # what is due, blocked, to decide and in progress
-npx @plancia/cli show D3        # one item: its fields, its history and who cites it
-npx @plancia/cli check          # problems in the schema and in the repo; exit 1 when there are any
+npx plancia-cli today          # what is due, blocked, to decide and in progress
+npx plancia-cli show D3        # one item: its fields, its history and who cites it
+npx plancia-cli check          # problems in the schema and in the repo; exit 1 when there are any
 ```
 
-Or install it once: `npm install -g @plancia/cli`, then `plancia <command>`. It needs Node 20 or later.
+Or install it once: `npm install -g plancia-cli`, then `plancia <command>`. It needs Node 20 or later.
 
 ## The schema
 
-Plancia reads a repo through one file, `.plancia/schema.yaml`: where each kind of item lives and in which format (lines, tables, one file per record). Nothing in the repo moves. `npx @plancia/cli init` proposes one for the files already there, and `--write` saves it; your agent can refine it following the [setup guide](https://plancia.xyz/setup.md).
+Plancia reads a repo through one file, `.plancia/schema.yaml`: where each kind of item lives and in which format (lines, tables, one file per record). Nothing in the repo moves. `npx plancia-cli init` proposes one for the files already there, and `--write` saves it; your agent can refine it following the [setup guide](https://plancia.xyz/setup.md).
 
 ```yaml
 project: My project

@@ -28,9 +28,9 @@ The agent follows [setup.md](https://plancia.xyz/setup.md), a guide written for 
 The command needs Node 20 or later and nothing else:
 
 ```bash
-npx @plancia/cli check      # problems in the schema and in the repo
-npx @plancia/cli today      # what is due, blocked, to decide and in progress
-npx @plancia/cli find task  # one type as a table
+npx plancia-cli check      # problems in the schema and in the repo
+npx plancia-cli today      # what is due, blocked, to decide and in progress
+npx plancia-cli find task  # one type as a table
 ```
 
 Write the schema starting from a small one, and grow it until `check` is clean and the counts are right. [The schema](schema.md) has every key; [examples/demo/.plancia/schema.yaml](../examples/demo/.plancia/schema.yaml) is a commented example on an invented workspace.

@@ -30,8 +30,8 @@ By hand:
 /plugin install plancia@plancia
 
 # Any agent, or you: the command alone (Node 20 or later)
-npx @plancia/cli check
-npx @plancia/cli today
+npx plancia-cli check
+npx plancia-cli today
 ```
 
 ## How it works

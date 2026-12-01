@@ -11,7 +11,7 @@ Say what is affected, how to reproduce it and what an attacker could do with it.
 
 ## What is supported
 
-The latest release of `@plancia/cli` and of the plugin, and the web app on `main`. There are no maintained older versions yet.
+The latest release of `plancia-cli` and of the plugin, and the web app on `main`. There are no maintained older versions yet.
 
 ## Where to look
 
