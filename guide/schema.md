@@ -92,7 +92,7 @@ A status that starts with one of the words and goes on (`superseded by D22`, `do
 So that the method's rules hold on any layout:
 
 - `archive` (`lines`): the file where done items go, each under a heading equal to the title of the file it left. `plancia archive --write` moves them; a done item still outside is reported until it moves, as a note. Items keep their sub-items and code blocks; what the archive already holds is never reordered or dropped.
-- `auto_archive: true` (with `archive`): the plugin's post-edit hook moves the done items by itself, and one left outside is a problem that stops a push. Without it nothing moves until someone runs `plancia archive --write`. `plancia init` never proposes it (D43).
+- `auto_archive: true` (with `archive`): the plugin's post-edit hook moves the done items by itself, and one left outside is a problem that stops a push. Without it nothing moves until someone runs `plancia archive --write`. `plancia init` never proposes it.
 - `status_section` and `status_max_kb`: the heading of the section where a file says how it stands, and the size beyond which it is reported: it is rewritten, not lengthened.
 
 ## Views

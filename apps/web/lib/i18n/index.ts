@@ -3,7 +3,7 @@ import { en, type Dict } from "./en";
 import { it } from "./it";
 
 /**
- * The language of the screens (D22): the viewer's choice in a cookie, otherwise the browser's language,
+ * The language of the screens: the viewer's choice in a cookie, otherwise the browser's language,
  * otherwise English. Pure, so client components import it too; the server side is in `lib/lang.ts`.
  */
 export { DEFAULT_LANG, isLang, LANGS, LOCALE, pickLang, type Lang, type Dict };

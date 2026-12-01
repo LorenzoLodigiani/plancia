@@ -7,7 +7,7 @@ import type { FileEdit } from "./archive.ts";
 import type { Source } from "./source.ts";
 
 /**
- * Rollups (1.30): the rows of an index that say where each file of a type stands (a roadmap's phases), written
+ * Rollups: the rows of an index that say where each file of a type stands (a roadmap's phases), written
  * by code instead of by the agent. A block between two comments is rewritten from the items:
  *
  *   <!-- plancia:rollup step -->
@@ -16,7 +16,7 @@ import type { Source } from "./source.ts";
  *   <!-- /plancia:rollup -->
  *
  * Optional: `columns="Phase,Status,Done,Next"` names the four columns in the repo's language. Nothing is
- * written outside the block, and only where someone put one (D11).
+ * written outside the block, and only where someone put one.
  */
 
 export const ROLLUP_START = /^\s*<!--\s*plancia:rollup\s+([\w-]+)((?:\s+[\w-]+="[^"]*")*)\s*-->\s*$/;

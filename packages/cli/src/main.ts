@@ -10,20 +10,20 @@
  *   plancia map                                    the repo with the cost of every part
  *   plancia impact <path>                          what an edit to the file touches elsewhere
  *   plancia archive [--write] [--json]             done items to move to their type's archive; --write moves them
- *   plancia ids [<type>] [--prefix <text>] [--write] [--json]   IDs for the items that have none (1.29)
- *   plancia rollup [--write]                       the rollups of the repo (where each file of a type stands), rewritten (1.30)
- *   plancia log [--since HH:MM] [--write]          the skeleton of today's log entry, from git (1.31)
- *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there (1.9)
- *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date (D27)
- *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown (2.21)
- *   plancia source [add <file>... | text <ID | file> | check [<ID>...] | index]   the mechanical work of sources (1.15)
+ *   plancia ids [<type>] [--prefix <text>] [--write] [--json]   IDs for the items that have none
+ *   plancia rollup [--write]                       the rollups of the repo (where each file of a type stands), rewritten
+ *   plancia log [--since HH:MM] [--write]          the skeleton of today's log entry, from git
+ *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there
+ *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date
+ *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown
+ *   plancia source [add <file>... | text <ID | file> | check [<ID>...] | index]   the mechanical work of sources
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
- *   plancia publish [--ref <rev>] [--url <address>] [--dry-run]   a commit's index sent to Plancia, for repos not on GitHub (1.13)
- *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor (1.19)
+ *   plancia publish [--ref <rev>] [--url <address>] [--dry-run]   a commit's index sent to Plancia, for repos not on GitHub
+ *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor
  *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
  *
  * Options for every command: --root <folder> (default: the git repo you are in), --schema <file>.
- * Language of the answers (D22): PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
+ * Language of the answers: PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -93,7 +93,7 @@ function rootOf(start: string): string {
 }
 
 /**
- * Whether this checkout is a parallel worktree (1.22): a linked git worktree, whose git folder is not the
+ * Whether this checkout is a parallel worktree: a linked git worktree, whose git folder is not the
  * repo's common one. There an agent closes items in `.plancia/closing/<branch>.md`, not in their files.
  * PLANCIA_PARALLEL=1 or 0 decides instead.
  */
@@ -135,7 +135,7 @@ async function load(root: string, schemaFile?: string): Promise<Loaded | null> {
   if (!existsSync(file)) return null;
   const schemaText = await readFile(file, "utf8");
   const schema = parseSchema(schemaText);
-  // The closing files count even where the schema leaves `.plancia/` out: they make items done (1.22).
+  // The closing files count even where the schema leaves `.plancia/` out: they make items done.
   const source = withClosings(root, schema);
   const files = await source.list();
   // The hooks call the command several times after one edit: the same state is built once (cache.ts).
@@ -174,7 +174,7 @@ function inbox(root: string): { path: string; text: string }[] {
 }
 
 /**
- * The items other people changed in the last `days` (1.17), newest first: the commits of the branch and of
+ * The items other people changed in the last `days`, newest first: the commits of the branch and of
  * its upstream not pulled yet, read with the schema. Without a git user name there is no "other".
  */
 function othersChanges(root: string, schema: Schema, days: number): ItemChange[] {
@@ -229,7 +229,7 @@ async function impactOf(root: string, file: string, schemaFile: string | undefin
   return impactText(rel, once ? onlyNew(root, rel, result) : result, 8, lang);
 }
 
-// ---------------------------------------------------------------- hooks of the plugin (D26)
+// ---------------------------------------------------------------- hooks of the plugin
 
 /** The repo a hook works on: the agent's project folder, otherwise the event's folder. */
 function hookRoot(event: HookEvent): string | null {
@@ -288,7 +288,7 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (dirty) lines.push(h.uncommitted(dirty));
   const days = (git(root, "log", "--since=30 days ago", "--format=%cd", "--date=format:%Y-%m-%d") ?? "").split("\n").filter((d) => d && d < today).sort();
   const lastDay = days[days.length - 1];
-  // A repo whose schema declares no log is never asked for one (1.25).
+  // A repo whose schema declares no log is never asked for one.
   if (lastDay && schema.log) {
     const logFile = logPath(schema, lastDay);
     if (logFile && !existsSync(path.join(root, logFile))) lines.push(h.missingLog(lastDay, logFile, agent === "claude"));
@@ -309,7 +309,7 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (notes) lines.push(h.inbox(notes));
   const old = staleMirrors(mirrorMetas(root), today);
   if (old.length) lines.push(h.staleMirrors(listShort(old.map((m) => `${m.tool} (${m.refreshed})`), 4, h.more), agent === "claude"));
-  // What others changed since yesterday, so the session starts on the same state as theirs (1.17).
+  // What others changed since yesterday, so the session starts on the same state as theirs.
   const since = Date.now() - 2 * 86_400_000;
   const seen = new Set<string>();
   const others = othersChanges(root, schema, 2)
@@ -373,7 +373,7 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
   let loaded = await load(root);
   if (!loaded) return [];
   const parts: string[] = [];
-  // A mirror is written by `plancia mirror` only: an edit by hand is lost at the next refresh (2.21).
+  // A mirror is written by `plancia mirror` only: an edit by hand is lost at the next refresh.
   if (isMirrorPath(rel) && rel.endsWith(".md")) parts.push(t.hook.mirrorEdited(rel.split("/")[2] ?? "the tool"));
 
   const parallel = parallelWorktree(root);
@@ -381,7 +381,7 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
     const closed = newlyDone(loaded.schema, rel, git(root, "show", `HEAD:${rel}`), readFileSync(abs, "utf8"));
     if (closed.length) parts.push(t.hook.parallelClosed(closed.join(", "), rel));
   }
-  // Only the types that ask for it move by themselves (D43); for the others the edit is only told what could move.
+  // Only the types that ask for it move by themselves; for the others the edit is only told what could move.
   const auto = Object.entries(loaded.schema.types).filter(([, ty]) => ty.archive && ty.auto_archive).map(([name]) => name);
   if (!parallel) {
     const waiting = loaded.index.diagnostics.find((d) => d.code === "done-outside-archive" && d.level === "info" && d.path === rel);
@@ -401,7 +401,7 @@ async function editedFile(event: HookEvent, file: string): Promise<string[]> {
     }
   }
 
-  // The rollups say where each file stands: rewritten after the edit, so nobody writes those rows (1.30).
+  // The rollups say where each file stands: rewritten after the edit, so nobody writes those rows.
   if (!parallel) {
     try {
       const written = await refreshRollups(root);
@@ -730,7 +730,7 @@ async function main(): Promise<number> {
         console.error(t.ids.unknownType(type));
         return 1;
       }
-      // IDs taken in two branches at once collide at the merge (D39): they are written on the main checkout.
+      // IDs taken in two branches at once collide at the merge: they are written on the main checkout.
       if (write && parallelWorktree(root)) {
         console.error(t.ids.notHere);
         return 1;
@@ -789,7 +789,7 @@ async function main(): Promise<number> {
   }
 }
 
-/** The rollups of the repo rewritten after a write that moved or closed items (1.30); none in a parallel worktree. */
+/** The rollups of the repo rewritten after a write that moved or closed items; none in a parallel worktree. */
 async function refreshRollups(root: string, schemaFile?: string): Promise<string[]> {
   if (parallelWorktree(root)) return [];
   const loaded = await load(root, schemaFile);
@@ -800,7 +800,7 @@ async function refreshRollups(root: string, schemaFile?: string): Promise<string
 }
 
 /**
- * What the author did, for the log (1.31): their commits since a time (by author date: a rewritten history
+ * What the author did, for the log: their commits since a time (by author date: a rewritten history
  * keeps it), each with the items it closed, and the items closed in the files not committed yet. The log file
  * itself is not work to log.
  */
@@ -847,7 +847,7 @@ function hasMarkdown(dir: string, budget = { left: 5000 }): boolean {
 }
 
 /**
- * `plancia init` (1.9): the schema proposed for the files already in the repo, and what the index finds
+ * `plancia init`: the schema proposed for the files already in the repo, and what the index finds
  * with it. `--write` saves it as `.plancia/schema.yaml`, the only file it writes, and never over an existing
  * one without `--force`.
  */
@@ -917,7 +917,7 @@ function filesUnder(root: string, rel: string): string[] {
 }
 
 /**
- * `plancia mirror <tool>` (2.21): the records the agent read from a tool's MCP server, on stdin as JSON,
+ * `plancia mirror <tool>`: the records the agent read from a tool's MCP server, on stdin as JSON,
  * become one read-only Markdown file each in `.plancia/mirror/<tool>/`. Without `--write` it says what
  * would change. Without a tool it lists the mirrors and when they were refreshed.
  */
@@ -974,7 +974,7 @@ async function mirror(root: string, schemaFile: string | undefined, tool: string
 }
 
 /**
- * `plancia source` (1.15): the mechanical work of the `/source` skill. Bare, the sources type and the next
+ * `plancia source`: the mechanical work of the `/source` skill. Bare, the sources type and the next
  * free ID; `add` checks an original (checksum, duplicates) and writes a new card; `text` prints the original's
  * text by page; `check` finds a card's quotes word for word in its original; `index` rewrites the table of the
  * folder's README. Reading the original stays on this disk: `pdftotext` for PDFs, or the text on `--text`.
@@ -1203,7 +1203,7 @@ async function source(root: string, schemaFile: string | undefined): Promise<num
 }
 
 /**
- * `plancia publish` (1.13): the index of the commit on the remote, sent to the instance. The token comes only
+ * `plancia publish`: the index of the commit on the remote, sent to the instance. The token comes only
  * from PLANCIA_TOKEN, never from an argument: an argument stays in the shell's history and in the CI's log.
  */
 async function publishCommand(root: string, schemaFile: string | undefined): Promise<number> {

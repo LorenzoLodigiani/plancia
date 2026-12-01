@@ -37,7 +37,7 @@ export const MAX_ENTRIES = 50;
  */
 export function summarize(items: Item[], roles: Record<string, Role>, types?: string[], superseded: Set<string> = new Set()): Summary {
   const role = (o: Item) => roleOf(o.type, roles);
-  // A version a newer one replaced is history: it is not to decide, due or blocking any more (1.27).
+  // A version a newer one replaced is history: it is not to decide, due or blocking any more.
   const current = (o: Item) => !superseded.has(o.key);
   const order = types ?? [];
   const position = (t: string) => (order.includes(t) ? order.indexOf(t) : order.length);

@@ -294,7 +294,7 @@ describe("visits", () => {
   });
 });
 
-describe("the GitHub App (D24)", () => {
+describe("the GitHub App", () => {
   const row = "(1, 42, 'plancia-x', 'Plancia x', 'https://github.com/apps/plancia-x', 'acme', 'Iv1.x', 'cs', 'whs', '-----BEGIN RSA PRIVATE KEY-----')";
   it("only the server reads and writes its keys", async () => {
     await as("service_role", null, () => db.exec(`delete from public.github_app; insert into public.github_app (id, app_id, slug, name, html_url, owner, client_id, client_secret, webhook_secret, private_key) values ${row}`));

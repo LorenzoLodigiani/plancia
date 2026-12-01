@@ -28,10 +28,10 @@ To see what the indexer makes of a real repo without writing into it: `npm run i
 - **The repo is the truth, the database is only an index.** Anything the web app knows must be rebuildable from the repo.
 - **Agnostic.** Nothing of a real project in code, tests, examples or defaults. What is specific to a project lives in its `.plancia/schema.yaml`. Fixtures are invented and live in `examples/demo/`.
 - **One implementation.** Reading the formats, indexing and editing live only in `packages/core`; the CLI, the hooks and the web app import it. `core` does not read the disk: it goes through a `Source`.
-- **Documents are read-only** from the interface; only structured fields are edited.
+- **The web app reads only**: every write goes through the agents working on the repo.
 - **Light for the agent.** Answers of the command are compact; mechanical work goes in scripts, not in prompts.
 
-[docs/architecture.md](docs/architecture.md) explains how the parts fit; [docs/decisions.md](docs/decisions.md) says why they are the way they are.
+[docs/architecture.md](docs/architecture.md) explains how the parts fit and why.
 
 ## A pull request
 
@@ -41,11 +41,11 @@ To see what the indexer makes of a real repo without writing into it: `npm run i
 - **Design** of the web app: technical and minimal, light theme, cool neutrals, black accent, no purple; statuses in four colours (green done, yellow in progress, red blocked, grey to do).
 - **Database**: migrations in `supabase/migrations/`, every table with its `grant`, no write policy for users.
 - `npm run plancia -- check` must report no problems: Plancia reads its own repo, so a broken link or a duplicated ID in the documents fails CI.
-- Everything written in the repo (code, comments, commit messages, documents) is in English. Commit messages say what changed and why, with the roadmap step or decision they belong to when there is one, e.g. `History of an item (4.7, D23): ...`.
+- Everything written in the repo (code, comments, commit messages, documents) is in English. Commit messages say what changed and why, e.g. `History of an item: the versions linked by supersedes`.
 
 ## How the work is tracked
 
-This repo follows its own method. Steps have an ID and live in [docs/roadmap/](docs/roadmap/); decisions have an ID in [docs/decisions.md](docs/decisions.md). If your change closes a step or takes a decision, say so in the pull request and the maintainer will record it.
+The maintainer keeps the roadmap and the decisions in a repo of their own. Say in the pull request what your change does and why, and open an issue first for a larger change.
 
 ## Licence
 

@@ -5,7 +5,7 @@ import { parseMarkdown } from "./markdown.ts";
 import type { Schema } from "./schema.ts";
 
 /**
- * The skeleton of a log entry (1.31): what the session closed and committed, from git, so the agent writes
+ * The skeleton of a log entry: what the session closed and committed, from git, so the agent writes
  * only the sentences. `plancia log` gathers the versions of the files; the rules are here.
  */
 

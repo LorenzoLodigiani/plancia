@@ -66,10 +66,10 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const tablesFound = new Set<string>();
   for (const p of paths) {
     // A NUL byte (a file saved as UTF-16, a character pasted from a PDF) is not text: Postgres refuses it, and
-    // one such file would stop the web index of the whole project (1.28).
+    // one such file would stop the web index of the whole project.
     const content = (await source.read(p)).replace(/\u0000/g, "");
     // One file that cannot be read (a line nested thousands of times, a value of an unexpected kind) is a
-    // problem of that file, never the end of the index (1.26).
+    // problem of that file, never the end of the index.
     let parsed: ParsedMarkdown;
     try {
       parsed = parseMarkdown(content);
@@ -133,7 +133,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
         const done = doneToArchive(raw.filter((g) => g.type === t.name && g.path === p), schema.status_words);
         if (done.length) {
           const which = done.slice(0, 5).map((g) => g.id ?? `${g.line}`).join(", ") + (done.length > 5 ? "…" : "");
-          // A problem only where the plugin moves them by itself (D43): elsewhere the move waits for a yes.
+          // A problem only where the plugin moves them by itself: elsewhere the move waits for a yes.
           diagnostics.push(diagnostic({ level: t.cfg.auto_archive ? "warning" : "info", code: "done-outside-archive", params: { type: t.cfg.label ?? t.name, count: done.length, items: which, archive }, path: p, line: done[0]!.line }));
         }
       }
@@ -163,7 +163,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     // Two rows with the same ID and the same date but another title are not a decision and its new version: they
-    // are two items that took the same ID, as two branches do when each writes the next free one (1.21).
+    // are two items that took the same ID, as two branches do when each writes the next free one.
     const sameDay = new Map<string, ParsedItem>();
     for (const g of group) {
       const date = rowDate(g);
@@ -240,7 +240,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
   const byFile = new Map<string, Item[]>();
   for (const o of items) byFile.set(o.path, [...(byFile.get(o.path) ?? []), o]);
 
-  // Closings written in a parallel worktree (1.22): the item is done, though its file says so only once
+  // Closings written in a parallel worktree: the item is done, though its file says so only once
   // `plancia closing --write` runs on the main checkout.
   for (const p of all.filter(isClosingPath).sort()) {
     const closed: string[] = [];
@@ -327,7 +327,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       if (indexed.has(target)) add({ from, to: `doc:${target}`, ...base });
       else if (indexed.has(`${target}/README.md`)) add({ from, to: `doc:${target}/README.md`, ...base });
       // A link to a file the schema leaves out is not broken: it is just outside the index. A mirror's links
-      // were written for the tool it copies (2.21): they are not this repo's to fix.
+      // were written for the tool it copies: they are not this repo's to fix.
       else if (!isMirrorPath(p) && !excluded(target) && !excluded(`${target}/x.md`) && !existing.has(target) && !folders.has(target)) {
         diagnostics.push(diagnostic({ level: "warning", code: "broken-link", params: { url: c.url }, path: p, line: c.line }));
       }
@@ -346,7 +346,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
 
   // cites: the IDs cited in the text. An ID that matches no item is a problem where the text still relies on
   // it; not in the log or in an archive (history: it existed then), not struck through (~~B3~~, gone on purpose), not in
-  // inline code (an example, `plancia show D3`), not in a mirror (2.21: text written in another tool).
+  // inline code (an example, `plancia show D3`), not in a mirror (text written in another tool).
   const quiet = new Set<string>();
   const archives = new Set(Object.values(schema.types).map((t) => t.archive).filter(Boolean));
   const isLog = (p: string) => archives.has(p) || logDate(schema, p) !== null || documents.find((d) => d.path === p)?.type === "log";
@@ -472,7 +472,7 @@ export async function buildIndex(source: Source, schema: Schema): Promise<Index>
       .filter(([, t]) => t.label)
       .map(([name, t]) => [name, { singular: t.label!, plural: t.plural ?? t.label! }]),
   );
-  // Rollups written by code (1.30): one that no longer says what the items say is rewritten by `plancia rollup --write`.
+  // Rollups written by code: one that no longer says what the items say is rewritten by `plancia rollup --write`.
   for (const d of documents) {
     if (!d.content.includes("plancia:rollup")) continue;
     const blocks = rollupBlocks(d.content);

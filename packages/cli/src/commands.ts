@@ -174,9 +174,9 @@ export interface TodayOptions {
   commits?: Commit[];
   /** Notes left for the agent in `.plancia/inbox/`: path and first line. */
   inbox?: { path: string; text: string }[];
-  /** Items changed by other people, newest first (1.17). */
+  /** Items changed by other people, newest first. */
   changes?: ItemChange[];
-  /** Mirrors of outside tools not refreshed for a while (2.21). */
+  /** Mirrors of outside tools not refreshed for a while. */
   mirrors?: { tool: string; refreshed: string; days: number }[];
   lang?: Lang;
 }
@@ -186,7 +186,7 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
   const mine = (o: Item) => !owner || String(o.fields.owner ?? "").toLowerCase().includes(owner.toLowerCase());
-  // Days on the local clock, like the session start: at 00:30 in Rome it is already tomorrow (1.27).
+  // Days on the local clock, like the session start: at 00:30 in Rome it is already tomorrow.
   const midnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   // A version a newer one replaced is history, not work: not due, not blocking, not to decide.
@@ -320,7 +320,7 @@ export interface Impact {
   unresolved: { id: string; line: number }[];
   problems: Diagnostic[];
   /**
-   * Items this edit touches that cite something another person changed recently (1.17): the work in
+   * Items this edit touches that cite something another person changed recently: the work in
    * front of the agent may rest on a version that no longer holds.
    */
   others: { item: string; cited: string; change: ItemChange }[];
@@ -443,7 +443,7 @@ export function impactText(path: string, i: Impact, max = 8, lang?: Lang, now = 
 /**
  * The index as JSON, for the tools that apply a project's own conventions on top of Plancia (the plugin's
  * checks, the archive of done steps): the schema, the files of every type, the items with their fields and
- * the diagnostics. They read the formats through this, never with a reader of their own (D19).
+ * the diagnostics. They read the formats through this, never with a reader of their own.
  */
 export function readJson(ix: Index, schema: Schema, lang?: Lang): string {
   const superseded = supersededKeys(ix);

@@ -95,7 +95,7 @@ describe("planClosings", () => {
     expect(plan.edits.find((e) => e.path === ".plancia/closing/a.md")?.after).toBe("- 7.7\n- D1 · Taken\n");
   });
 
-  it("writes the archive before the phase, keeps CRLF, and never writes a status the pattern refuses (1.28)", async () => {
+  it("writes the archive before the phase, keeps CRLF, and never writes a status the pattern refuses", async () => {
     const src = repo({ "plan/phase-1.md": "# Phase 1 · Oven\r\n\r\n- ⬜ 1.2 Light the oven\r\n- ⬜ 1.4 Sell\r\n", ".plancia/closing/a.md": "- 1.2\n" });
     const plan = await planClosings(src, schema, await readClosings(src));
     expect(plan.applied.map((a) => a.id)).toEqual(["1.2"]);

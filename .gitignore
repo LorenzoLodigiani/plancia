@@ -20,7 +20,7 @@ supabase/.temp
 .env.supabase.local
 .claude/worktrees/
 
-# The private documents of this repo (log, operations, context, review): a git repo of their own, not public (D31)
+# The private documents of this repo (log, operations, context, review): a git repo of their own, not public
 /private/
 
 # Astro

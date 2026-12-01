@@ -3,7 +3,7 @@ import type { DiagnosticCode, RelationKind } from "@plancia/core";
 
 /**
  * Every text the web app shows, in English. `it.ts` has the same keys (the type checks it).
- * Functions for what has numbers or names inside. Code and data stay in English whatever the language (D22).
+ * Functions for what has numbers or names inside. Code and data stay in English whatever the language.
  */
 export const en = {
   app: {

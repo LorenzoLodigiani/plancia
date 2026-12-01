@@ -7,7 +7,7 @@ import type { Index, Item } from "./model.ts";
 import type { Schema } from "./schema.ts";
 
 /**
- * The changelog (D27): the tasks closed and the decisions taken, by date. Nobody writes it: the agent already
+ * The changelog: the tasks closed and the decisions taken, by date. Nobody writes it: the agent already
  * closes steps and records decisions, and the history of their files says when. The same rule gives the
  * changelog page of a site, the CHANGELOG of a release and `plancia changelog`.
  */
@@ -168,7 +168,7 @@ export function changelogMarkdown(entries: ChangelogEntry[], { title = "Changelo
       day = e.date;
       out.push("", `## ${day ?? undated}`, "");
     }
-    // A step's ID (1.9) reads like a version on its own: it says it is a step.
+    // A step's ID reads like a version on its own: it says it is a step.
     const label = e.id ? (/^\d+(?:\.\d+)+$/.test(e.id) ? `Step ${e.id}` : e.id) : null;
     out.push(`- ${label ? `**${label}** ` : ""}${e.title}`);
   }

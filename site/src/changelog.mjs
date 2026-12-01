@@ -1,6 +1,6 @@
 // Reads the changelog with the plancia command the plugin ships (one file, no dependencies), so the
-// site uses the same rule of core as `plancia changelog` and the CHANGELOG of a release (D27). It starts on
-// the day of the launch, `config.changelogSince` of the root package.json (D46); until that is set, it is empty.
+// site uses the same rule of core as `plancia changelog` and the CHANGELOG of a release. It starts on
+// the day of the launch, `config.changelogSince` of the root package.json; until that is set, it is empty.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";

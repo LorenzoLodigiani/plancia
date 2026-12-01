@@ -11,7 +11,7 @@ import { CreateAppForm, IndexNowForm } from "./forms";
 
 export const generateMetadata = () => titled((t) => t.titles.github);
 
-/** The GitHub App of this Plancia (D24): created here with one click, then installed repo by repo. */
+/** The GitHub App of this Plancia: created here with one click, then installed repo by repo. */
 export default async function GitHubSetup({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { user } = await requireSession();
   const { t } = await getText();

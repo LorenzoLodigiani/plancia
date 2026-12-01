@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /**
- * The originals of sources on the local disk (1.15): their checksum and their text, by page. No library
- * reads PDFs here (D38): `pdftotext` (poppler) is used when it is installed; otherwise, and for formats it
+ * The originals of sources on the local disk: their checksum and their text, by page. No library
+ * reads PDFs here: `pdftotext` (poppler) is used when it is installed; otherwise, and for formats it
  * does not read, the agent passes the text in (`--text`). Text formats are read as they are.
  */
 

@@ -1,5 +1,5 @@
 // The site: the landing (public/index.html, served as it is), the user documentation at /docs rendered
-// from the repo's guide/ folder (D29), and the changelog derived from the git history (D27).
+// from the repo's guide/ folder, and the changelog derived from the git history.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { guideLinks, guideSlug, rawMarkdown } from "./src/guide.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const guide = path.resolve(here, "../guide");
 
-/** The guide's Markdown, raw, next to each page (/docs/schema.md), for agents (D29). */
+/** The guide's Markdown, raw, next to each page (/docs/schema.md), for agents. */
 const rawGuide = {
   name: "plancia-raw-guide",
   hooks: {
@@ -40,11 +40,13 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/LorenzoLodigiani/plancia" }],
       editLink: { baseUrl: "https://github.com/LorenzoLodigiani/plancia/edit/main/guide/" },
       customCss: ["./src/styles/theme.css"],
+      // The landing's bar on every page: Docs, Changelog, GitHub, theme, "Set it up".
+      components: { Header: "./src/components/Header.astro" },
       head: [
         { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.googleapis.com" } },
         { tag: "link", attrs: { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" } },
         { tag: "link", attrs: { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" } },
-        // Visits, no cookies (D28); only on the real domain, not on previews.
+        // Visits, no cookies; only on the real domain, not on previews.
         { tag: "script", attrs: { defer: true, src: "https://cloud.umami.is/script.js", "data-website-id": "ebc4776c-6d16-4006-bf0f-46c3116c3562", "data-domains": "plancia.xyz,www.plancia.xyz" } },
       ],
       sidebar: [
@@ -57,9 +59,9 @@ export default defineConfig({
           label: "The Claude Code plugin",
           items: ["docs/plugin", "docs/hooks", "docs/skill-setup", "docs/skill-today", "docs/skill-log", "docs/skill-close", "docs/skill-check", "docs/skill-source"],
         },
-        { label: "Experimental", items: ["docs/mirrors"] },
+        { label: "Experimental", items: ["docs/mirrors", "docs/publish"] },
+        // Also in the header, which Starlight hides on small screens: here it stays reachable from the menu.
         { label: "Changelog", link: "/changelog/" },
-        { label: "Home", link: "/" },
       ],
       credits: false,
     }),

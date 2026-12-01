@@ -12,7 +12,7 @@ export const maxDuration = 60;
 const MAX_WEBHOOK = 25 * 1024 * 1024;
 
 /**
- * The webhook of the GitHub App (D24). GitHub waits ten seconds at most: the answer goes back at once,
+ * The webhook of the GitHub App. GitHub waits ten seconds at most: the answer goes back at once,
  * and the push is indexed after it. Only what is signed with the App's secret is read.
  */
 

@@ -6,7 +6,7 @@ import type { Index, Item } from "./model.ts";
 import type { Schema } from "./schema.ts";
 
 /**
- * Sources (1.15): one card per external document (report, regulation, dataset, deck received), a
+ * Sources: one card per external document (report, regulation, dataset, deck received), a
  * `file-per-record` type of the schema. The mechanical work of the `/source` skill lives here once: which
  * type holds the cards, the next free ID, duplicates by checksum, the quotes of a card found word for word in
  * the original, the index table of the folder's README. Reading the originals (checksum, text of a PDF) is

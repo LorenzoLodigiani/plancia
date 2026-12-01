@@ -3,7 +3,7 @@ import type { FileEdit } from "./archive.ts";
 import type { Index } from "./model.ts";
 
 /**
- * Mirrors of tools outside the repo (2.21, D36): Linear issues, Notion pages, read through the tool's MCP
+ * Mirrors of tools outside the repo: Linear issues, Notion pages, read through the tool's MCP
  * server by the agent and written here as read-only Markdown snapshots, one file per issue or page, in
  * `.plancia/mirror/<tool>/`. The tool stays the truth for those items; the mirror only lets the index link
  * them to the rest. A schema type reads them like any `file-per-record`; pages of text, without a status,

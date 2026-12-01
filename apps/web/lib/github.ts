@@ -1,5 +1,5 @@
 /**
- * Plancia's GitHub App (D24): the client of GitHub's API the web app needs, and the checks on what GitHub
+ * Plancia's GitHub App: the client of GitHub's API the web app needs, and the checks on what GitHub
  * sends. Server side only. Kept apart from the routes so it can be tested with a fake `fetch`.
  */
 import { createHmac, createSign, timingSafeEqual } from "node:crypto";
@@ -50,7 +50,7 @@ export function manifest(baseUrl: string, name: string) {
     setup_url: `${url}/setup/github`,
     setup_on_update: true,
     public: false,
-    // Indexing reads, and the web app never writes (D2).
+    // Indexing reads, and the web app never writes.
     default_permissions: { contents: "read", metadata: "read" },
     default_events: ["push"],
   };

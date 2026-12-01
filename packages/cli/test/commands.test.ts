@@ -42,7 +42,7 @@ describe("today", () => {
     const text = today(ix, { now: NOW });
     expect(text).toContain("Due within 14 days (3, 0 overdue)");
     expect(text).toMatch(/T1\s+in 4d\s+Buy the van — Marta\s+work\/todo\.md:7/);
-    // An issue mirrored from Linear is a task like the others (2.21).
+    // An issue mirrored from Linear is a task like the others.
     expect(text).toMatch(/WEB-15\s+in 8d\s+Price list page — Marta\s+\.plancia\/mirror\/linear\/WEB-15\.md:1/);
     expect(text).toContain("Blocked tasks and open blockers (3)");
     expect(text).toContain("Decisions to take (2)");
@@ -50,7 +50,7 @@ describe("today", () => {
     expect(text).not.toContain("T4");
   });
 
-  it("names the mirrors of outside tools that have not been refreshed for a while (2.21)", () => {
+  it("names the mirrors of outside tools that have not been refreshed for a while", () => {
     const text = today(ix, { now: NOW, mirrors: [{ tool: "linear", refreshed: "2026-11-01", days: 26 }] });
     expect(text).toContain("Mirrors not refreshed for 14 days or more (1): refresh them from their tool (plancia mirror <tool>)");
     expect(text).toMatch(/linear\s+refreshed 2026-11-01, 26 days ago/);
@@ -124,7 +124,7 @@ describe("find", () => {
 describe("check", () => {
   it("counts the problems apart from the notes", () => {
     const r = check(ix);
-    // 1.1 left in its phase is a note: the demo's archive is moved by hand (D43).
+    // 1.1 left in its phase is a note: the demo's archive is moved by hand.
     expect(r.problems).toBe(3);
     expect(r.text.split("\n")[0]).toBe("3 problems, 7 notes · 41 items, 26 documents");
     expect(check(ix, { file: "README.md" })).toMatchObject({ problems: 1 });
@@ -189,7 +189,7 @@ describe("read", () => {
   });
 });
 
-describe("in Italian (D22)", () => {
+describe("in Italian", () => {
   it("says the same things, with the same IDs and places", () => {
     const en = today(ix, { now: NOW });
     const it_ = today(ix, { now: NOW, lang: "it" });
@@ -237,7 +237,7 @@ describe("changelog", () => {
   });
 });
 
-describe("changes by others (1.17)", () => {
+describe("changes by others", () => {
   const change = (over: Partial<ItemChange> = {}): ItemChange => ({
     type: "decision", id: "D3", title: "Second workshop: North", before: "open", after: "taken", added: false, removed: false,
     sha: "abc", author: "Marta", date: "2026-11-27T09:00:00Z", message: "D3 taken", pulled: false, ...over,
@@ -265,7 +265,7 @@ describe("changes by others (1.17)", () => {
   });
 });
 
-describe("today on the local day, without superseded versions (1.27)", () => {
+describe("today on the local day, without superseded versions", () => {
   const SCHEMA = `project: T
 types:
   task:

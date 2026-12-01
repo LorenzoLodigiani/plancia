@@ -6,7 +6,7 @@ import { isMirrorPath } from "./mirror.ts";
 import type { Source } from "./source.ts";
 
 /**
- * `plancia init` (1.9): reads a repo that has no schema yet and proposes `.plancia/schema.yaml` for the files
+ * `plancia init`: reads a repo that has no schema yet and proposes `.plancia/schema.yaml` for the files
  * already there. It looks for what repeats: lines with a status (checklists, status emoji), tables whose
  * first column is an ID, folders of files with front matter, daily logs. Nothing in the repo moves: the
  * proposal describes it as it is, and the person (or the agent) adjusts it.
@@ -136,7 +136,7 @@ function mergeSiblings<G extends { files: string[] }>(groups: Map<string, G>, me
 /** Drafts and templates are not where the work is. */
 const isTemplate = (file: string) => /^_|template/iu.test(path.basename(file));
 
-/** `.plancia/mirror/<tool>`: the snapshot of an outside tool (2.21); its pages of text are documents. */
+/** `.plancia/mirror/<tool>`: the snapshot of an outside tool; its pages of text are documents. */
 const isMirror = (dir: string) => /^\.plancia\/mirror\/[^/]+$/u.test(dir);
 const MIRROR_PAGES = /^\.plancia\/mirror\/[^/]+\/pages\//u;
 

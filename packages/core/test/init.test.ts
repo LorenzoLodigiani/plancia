@@ -22,7 +22,7 @@ describe("proposeSchema on the demo", () => {
     ]);
     expect(schema.types.decision).toMatchObject({ sections: { "Decisions taken": "taken", "Decisions open": "open" } });
     expect(schema.types.step).toMatchObject({ archive: "product/done.md", role: "task", statuses: { "✅": "done", "⬜": "to do" } });
-    // The archive is proposed, never the move after every edit: that waits for a yes (D43).
+    // The archive is proposed, never the move after every edit: that waits for a yes.
     expect(Object.values(schema.types).some((t) => t.auto_archive)).toBe(false);
     const ix = await buildIndex(memorySource(Object.fromEntries(await Promise.all((await source.list()).map(async (f) => [f, await source.read(f)])))), schema);
     for (const f of p.found.filter((x) => x.format !== "document")) expect([f.type, ix.items.filter((i) => i.type === f.type).length]).toEqual([f.type, f.count]);
@@ -73,7 +73,7 @@ describe("proposeSchema rules", () => {
   });
 });
 
-describe("init on a file it cannot parse (1.28)", () => {
+describe("init on a file it cannot parse", () => {
   it("proposes from the other files instead of stopping", async () => {
     const src = memorySource({ "todo.md": "# To do\n\n- [ ] T1 One\n- [x] T2 Two\n- [ ] T3 Three\n", "notes.md": `${">".repeat(20000)}\n` });
     const p = await proposeSchema(src, "P");
@@ -81,7 +81,7 @@ describe("init on a file it cannot parse (1.28)", () => {
   });
 });
 
-describe("ADRs as adr-tools writes them (2.37)", () => {
+describe("ADRs as adr-tools writes them", () => {
   it("proposes a decision type: the number of the file is the ID, the line under Status the status", async () => {
     const src = memorySource({
       "TODO.md": "# TODO\n\n- [ ] Ship the API, see ADR-0002\n- [x] Pick a database\n- [ ] Write docs\n",

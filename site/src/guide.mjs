@@ -1,4 +1,4 @@
-// The guide is Markdown readable on GitHub as it is (D29): its links point to files (schema.md,
+// The guide is Markdown readable on GitHub as it is: its links point to files (schema.md,
 // ../apps/web). On the site they become pages (/docs/schema/) and links to the repo on GitHub.
 import path from "node:path";
 

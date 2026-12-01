@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What changes, and the problem it solves. Link the issue or the roadmap step (e.g. 2.18) if there is one. -->
+<!-- What changes, and the problem it solves. Link the issue if there is one. -->
 
 ## Checks
 

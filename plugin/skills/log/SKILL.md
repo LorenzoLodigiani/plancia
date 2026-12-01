@@ -29,7 +29,7 @@ Usually the user does not start it: the plugin's `Stop` hook asks for it when th
 
 3. **Check the updates** for every item closed, without reading whole files (`grep`, `plancia show <ID>`):
    - the item is marked done in its line;
-   - `plancia archive` shows what is left to move. Where the type has `auto_archive: true` the post-edit hook moves it, and `plancia archive --write` finishes the job. Where it does not, moving is the user's call (D43): list what would move and ask before `--write`, which moves every done item of the repo, not only this session's;
+   - `plancia archive` shows what is left to move. Where the type has `auto_archive: true` the post-edit hook moves it, and `plancia archive --write` finishes the job. Where it does not, moving is the user's call: list what would move and ask before `--write`, which moves every done item of the repo, not only this session's;
    - the Status section of the file the item came from (the schema's `status_section`) is **rewritten, not lengthened**: where we stand, what blocks, what comes next. The story goes in the log and in the commit;
    - the row of the phase in the roadmap index, unless it is a rollup (`<!-- plancia:rollup … -->`: the hook rewrites it, `plancia rollup` says if one is stale), and the panel's "Where we stand" if the state changed; "Needs you" if something now waits for a person, or no longer does;
    - a decision taken has its row, with the next free ID; a decision that changed has a new row with the same ID and today's date, and the old row is still there (if it was rewritten, put the old one back and add the new one): Plancia builds the decision's history from those rows;

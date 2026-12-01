@@ -40,7 +40,7 @@ function hook(root: string, name: string, event: Record<string, unknown>): { std
   return { stdout: r.stdout, status: r.status };
 }
 
-describe("the post-edit hook and the archive (D43)", () => {
+describe("the post-edit hook and the archive", () => {
   it("moves nothing without auto_archive: it says what could move, and check does not stop a push for it", () => {
     const root = repo(SCHEMA());
     const out = hook(root, "post-edit", { tool_input: { file_path: path.join(root, "src/a.ts") } });
@@ -62,7 +62,7 @@ describe("the post-edit hook and the archive (D43)", () => {
   }, 30_000);
 });
 
-describe("the stop hook and the log (1.25)", () => {
+describe("the stop hook and the log", () => {
   const edits = (root: string) => {
     for (const f of ["src/a.ts", "src/b.ts", "src/c.ts"]) {
       writeFileSync(path.join(root, f), "export {};\n");

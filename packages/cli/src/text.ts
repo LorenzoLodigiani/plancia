@@ -1,9 +1,9 @@
 import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
 import type { PublishFailure } from "./publish.ts";
 
-/** What the `plancia` command says, in every language it speaks (D22). Commands and options stay in English. */
+/** What the `plancia` command says, in every language it speaks. Commands and options stay in English. */
 
-/** How a repo archives its done items (D43): by the hook, by hand, or not at all. */
+/** How a repo archives its done items: by the hook, by hand, or not at all. */
 export type Archiving = "auto" | "manual" | null;
 
 const en = {

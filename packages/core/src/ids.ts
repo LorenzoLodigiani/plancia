@@ -6,7 +6,7 @@ import { compile, type Schema, type TypeConfig } from "./schema.ts";
 import type { Source } from "./source.ts";
 
 /**
- * IDs for the items that have none (1.29): which ID each would get and the line that carries it. The agent
+ * IDs for the items that have none: which ID each would get and the line that carries it. The agent
  * used to write them by hand; here the next free number and the place in the line are decided once, in code.
  * Only `lines` types: a table row or a record without ID is said, and left to whoever writes it.
  */

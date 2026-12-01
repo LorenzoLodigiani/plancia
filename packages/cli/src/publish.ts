@@ -1,5 +1,5 @@
 /**
- * `plancia publish` (1.13, D24): the index of a commit, sent to a Plancia instance. For a repo not on GitHub,
+ * `plancia publish`: the index of a commit, sent to a Plancia instance. For a repo not on GitHub,
  * where the GitHub App cannot fetch the push: run by hand after a push, or by any CI.
  *
  * It indexes a commit, never the working folder: `git archive` gives the commit's files and core reads them

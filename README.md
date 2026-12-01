@@ -160,7 +160,7 @@ examples/demo/      an invented workspace: the tests' fixture and an example of 
 bench/              the benchmark behind every claim about tokens
 site/               the site (Astro): the landing, setup.md and llms.txt, the docs and the changelog
 guide/              the user documentation, rendered at plancia.xyz/docs
-docs/               roadmap, decisions, architecture
+docs/               architecture
 ```
 
 ```bash
@@ -175,7 +175,7 @@ npm run inspect -- /tmp/plancia-demo --json /tmp/index.json
 cd apps/web && PLANCIA_PREVIEW=/tmp/index.json npx next dev -H 127.0.0.1    # then open /w/preview
 ```
 
-Plancia is built with its own method: its [roadmap](docs/roadmap.md) and [decisions](docs/decisions.md) are indexed by Plancia like any other project, and [CLAUDE.md](CLAUDE.md) is what the agent working on it reads first.
+Plancia is built with its own method: its roadmap, decisions and log are a repo of the maintainer's, indexed by Plancia like any other project, and [CLAUDE.md](CLAUDE.md) is what the agent working on it reads first.
 
 ## Licence
 

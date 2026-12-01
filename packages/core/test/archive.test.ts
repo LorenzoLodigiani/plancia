@@ -146,7 +146,7 @@ Kept here so a phase shows only what is left.
     expect(repo.get("roadmap/archive/done.md")).toBe("# Done\n\n## Phase 1 · Website\n\n- ✅ 1.1 Opening hours, again\n\n## Phase 2 · Van\n\n- ✅ 2.1 Buy it\n\n## Notes\n\nFree text.\n");
     repo.apply([{ path: "roadmap/phase-1.md", after: "# Phase 1 · Website\n\n- ✅ 1.1 Opening hours, final\n" }]);
     repo.apply((await planArchive(repo.source, parseSchema(SCHEMA))).edits);
-    // The newer text goes after the older one, which is not dropped (1.24): the index reads the last as current.
+    // The newer text goes after the older one, which is not dropped: the index reads the last as current.
     expect(repo.get("roadmap/archive/done.md")).toContain("## Phase 1 · Website\n\n- ✅ 1.1 Opening hours, again\n- ✅ 1.1 Opening hours, final\n\n## Phase 2");
     // The same text archived again is not written twice.
     repo.apply([{ path: "roadmap/phase-1.md", after: "# Phase 1 · Website\n\n- ✅ 1.1 Opening hours, final\n" }]);
@@ -154,7 +154,7 @@ Kept here so a phase shows only what is left.
     expect(repo.get("roadmap/archive/done.md")!.match(/final/g)).toHaveLength(1);
   });
 
-  it("never loses content (1.24): two items with one ID, a code block, a section edited by hand", async () => {
+  it("never loses content: two items with one ID, a code block, a section edited by hand", async () => {
     const repo = files({
       "roadmap/phase-1.md": "# Phase 1 · Website\n\n- ✅ 1.5 First thing\n- ✅ 1.5 Second thing\n- ✅ 1.6 With code\n  ```yaml\n  a: 1\n\n  b: 2\n  ```\n- ⬜ 1.7 Open\n",
       "roadmap/archive/done.md":
@@ -211,7 +211,7 @@ describe("diagnostics of the conventions", () => {
     expect(of("done-outside-archive").some((d) => d.path === "roadmap/archive/done.md")).toBe(false);
   });
 
-  it("makes a done item outside the archive a problem only where the hook moves it by itself (D43)", async () => {
+  it("makes a done item outside the archive a problem only where the hook moves it by itself", async () => {
     const level = async (text: string) => (await buildIndex(memorySource({ "roadmap/phase-1.md": PHASE_1 }), parseSchema(text))).diagnostics.find((d) => d.code === "done-outside-archive")?.level;
     expect(await level(SCHEMA)).toBe("info");
     expect(await level(SCHEMA.replace("    archive: roadmap/archive/done.md\n", "    archive: roadmap/archive/done.md\n    auto_archive: true\n"))).toBe("warning");
@@ -228,7 +228,7 @@ describe("moveLinks, the other ways to write a link", () => {
   });
 });
 
-describe("moveLinks, images inside links and reference definitions (1.28)", () => {
+describe("moveLinks, images inside links and reference definitions", () => {
   it("rewrites both targets of a linked image, and a definition", () => {
     expect(moveLinks("[![logo](../img/l.png)](../docs/b.md)", "roadmap", "roadmap/archive")).toBe("[![logo](../../img/l.png)](../../docs/b.md)");
     expect(moveLinks('[plan]: ../docs/plan.md "The plan"', "roadmap", "roadmap/archive")).toBe('[plan]: ../../docs/plan.md "The plan"');
@@ -236,7 +236,7 @@ describe("moveLinks, images inside links and reference definitions (1.28)", () =
   });
 });
 
-describe("the archive never overwritten, never turned into code (1.28)", () => {
+describe("the archive never overwritten, never turned into code", () => {
   it("reads an archive that the schema's exclude hides from the list, instead of writing it anew", async () => {
     const schema = parseSchema(SCHEMA.replace("project: Test", 'project: Test\nexclude: ["roadmap/archive/**"]'));
     const files: Record<string, string> = { "roadmap/phase-1.md": "# Phase 1 · Website\n\n- ✅ 1.2 New\n", "roadmap/archive/done.md": ARCHIVE };

@@ -54,7 +54,7 @@ export interface Item {
   /** Registries: the other rows, in other files, that describe the same item. */
   elsewhere?: Location[];
   /**
-   * Closed in a parallel worktree (1.22): the entry of `.plancia/closing/` that makes it done. Its own file
+   * Closed in a parallel worktree: the entry of `.plancia/closing/` that makes it done. Its own file
    * still has the old status until `plancia closing --write` runs on the main checkout.
    */
   closing?: { path: string; line: number; note: string | null };

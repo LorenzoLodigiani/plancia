@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The mark of Plancia (D18): a lowercase p whose bowl is the window of a ship's bridge, the sea in its
+ * The mark of Plancia: a lowercase p whose bowl is the window of a ship's bridge, the sea in its
  * lower half. Monochrome; the status colours belong to the interface, not to the mark.
  */
 export function Mark({ className }: { className?: string }) {

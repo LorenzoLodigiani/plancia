@@ -34,7 +34,7 @@ export function supabaseStore(db: SupabaseClient): Store {
   };
 }
 
-/** The GitHub App of the instance (D24) and what indexing through it needs: secret key only. */
+/** The GitHub App of the instance and what indexing through it needs: secret key only. */
 export function githubStore(db: SupabaseClient): IndexStore & { app(): Promise<GitHubApp | null>; saveApp(app: GitHubApp): Promise<void> } {
   const store = supabaseStore(db);
   return {

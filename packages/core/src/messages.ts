@@ -1,7 +1,7 @@
 import type { Diagnostic, DiagnosticCode } from "./model.ts";
 
 /**
- * The languages of what Plancia shows to people: the screens, the `plancia` command and its hook (D22).
+ * The languages of what Plancia shows to people: the screens, the `plancia` command and its hook.
  * Code, documents and the index stay in English; only the text on screen changes.
  * No Node imports here: the web app's client components use it too.
  */

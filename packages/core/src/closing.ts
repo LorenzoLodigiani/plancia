@@ -7,7 +7,7 @@ import { compile, type Schema, type TypeConfig } from "./schema.ts";
 import type { Source } from "./source.ts";
 
 /**
- * Closings (1.22, D40). Agents that work in parallel, each in its own git worktree, would all edit the same
+ * Closings. Agents that work in parallel, each in its own git worktree, would all edit the same
  * lines to close an item: its status, the archive, the Status section, the row of the index. Their branches
  * conflict at merge. So an agent in a worktree does not touch those files: it writes what it closed in a file
  * of its own branch, `.plancia/closing/<branch>.md`, one line per item (`- 1.7 · what the Status should say`).

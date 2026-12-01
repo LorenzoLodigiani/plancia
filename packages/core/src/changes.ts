@@ -6,7 +6,7 @@ import type { Schema } from "./schema.ts";
 /**
  * What recent commits changed in the items, read with each type's own format: the change of status, title or
  * fields of an item, whatever the file looked like. It is what lets the agent of one person know that the
- * agent of another changed something the work in front of it relies on (1.17).
+ * agent of another changed something the work in front of it relies on.
  */
 
 /** A commit with the files of the item types as they were before and after it. */

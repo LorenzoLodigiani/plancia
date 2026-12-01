@@ -24,7 +24,7 @@ export function StatusBadge({ status, kind, className }: { status: string | null
   );
 }
 
-/** An ID (T5, D12, 6.1) in monospace. */
+/** An ID (T5, D12) in monospace. */
 export function ItemId({ id, className }: { id: string | null; className?: string }) {
   if (!id) return null;
   return <span className={cn("rounded-sm border bg-background px-1.5 py-px font-mono text-[0.68rem] text-muted-foreground", className)}>{id}</span>;

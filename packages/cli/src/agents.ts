@@ -1,5 +1,5 @@
 /**
- * The same hooks for every agent (1.19, D33): Claude Code, Codex and Cursor call the same `plancia hook`
+ * The same hooks for every agent: Claude Code, Codex and Cursor call the same `plancia hook`
  * commands; this module reads each agent's event into one shape and writes the answer in each agent's
  * format. Pure functions, so they are tested without the agents.
  *

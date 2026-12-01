@@ -333,7 +333,7 @@ types:
   });
 });
 
-describe("one file never stops the index (1.26)", () => {
+describe("one file never stops the index", () => {
   const SCHEMA = `project: T
 types:
   task:
@@ -371,7 +371,7 @@ types:
     expect(ix.diagnostics.filter((d) => d.code === "file-not-read")).toMatchObject([{ path: "notes.md", level: "warning" }]);
   });
 
-  it("goes on when the file it cannot parse has a Status section to measure, and drops NUL bytes (1.28)", async () => {
+  it("goes on when the file it cannot parse has a Status section to measure, and drops NUL bytes", async () => {
     const schema = parseSchema(SCHEMA.replace("  person:", () => "  step:\n    source: \"phase-*.md\"\n    format: lines\n    pattern: '^- (?<status>\\w+) (?<id>\\d+\\.\\d+) (?<title>.+)$'\n    status_section: Status\n    status_max_kb: 1\n  person:"));
     const ix = await buildIndex(memorySource({ "phase-1.md": `# P\n\n- done 1.1 X\n${">".repeat(20000)}\n`, "todo.md": "- done T3 Fine\u0000\n" }), schema);
     expect(ix.diagnostics.filter((d) => d.code === "file-not-read").map((d) => d.path)).toEqual(["phase-1.md"]);

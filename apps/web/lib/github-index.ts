@@ -1,5 +1,5 @@
 /**
- * Indexing through the GitHub App (D24): a push to a workspace's branch, or a request to index it now,
+ * Indexing through the GitHub App: a push to a workspace's branch, or a request to index it now,
  * becomes a new index built from the commit's tarball, with the same core as the CLI and `plancia publish`.
  * Nothing runs in the linked repo. The database and GitHub come in as interfaces, for the tests.
  */
@@ -58,7 +58,7 @@ export async function indexCommit(
       return true; // GitHub unreachable: the failure is worth showing
     }
   };
-  // Every failure goes on the screen of the index (0.35), unless a newer push has already replaced this one.
+  // Every failure goes on the screen of the index, unless a newer push has already replaced this one.
   const fail = async (e: unknown): Promise<Outcome> => {
     const reason = (e instanceof Error ? e.message : String(e)).slice(0, 2000);
     if (!(await current())) return { status: "skipped", reason: "superseded" };

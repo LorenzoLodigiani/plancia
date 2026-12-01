@@ -1,5 +1,5 @@
 /**
- * The rules of the plugin's hooks (D26), as pure functions: what a session has done, when it should write
+ * The rules of the plugin's hooks, as pure functions: what a session has done, when it should write
  * its log, which command is a push. `main.ts` reads the event and the files and calls these.
  */
 import { isClosed, logDate, type Index, type Schema } from "@plancia/core";
@@ -54,7 +54,7 @@ export function observe(s: Session, closed: Map<string, string[]>, files: Iterab
   return { ...s, closedSeen: [...closed.keys()].sort(), closedHere: [...here].sort() };
 }
 
-/** How the repo archives its done items (D43): `auto` when some type asks the hook to, `manual` when it only has an archive. */
+/** How the repo archives its done items: `auto` when some type asks the hook to, `manual` when it only has an archive. */
 export function archiving(schema: Pick<Schema, "types">): "auto" | "manual" | null {
   const types = Object.values(schema.types);
   if (types.some((ty) => ty.archive && ty.auto_archive)) return "auto";

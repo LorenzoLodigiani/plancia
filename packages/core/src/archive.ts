@@ -45,7 +45,7 @@ export interface ArchivePlan {
 export interface ArchiveOptions {
   /** The title of an archive file that does not exist yet, from the plural label of the type. */
   title?: (label: string) => string;
-  /** Only these types (the post-edit hook moves only those with `auto_archive`, D43). All of them when absent. */
+  /** Only these types (the post-edit hook moves only those with `auto_archive`). All of them when absent. */
   types?: string[];
 }
 
@@ -131,7 +131,7 @@ function moveTarget(raw: string, from: string, to: string): string {
 /** Computes the moves of every type with an archive, as file edits. Reads through the source, writes nothing. */
 export async function planArchive(source: Source, schema: Schema, options: ArchiveOptions = {}): Promise<ArchivePlan> {
   const all = await source.list();
-  // Texts are worked on with \n and written back with the line ending of their file (1.24).
+  // Texts are worked on with \n and written back with the line ending of their file.
   const texts = new Map<string, string | null>();
   const originals = new Map<string, string | null>();
   const eols = new Map<string, string>();
@@ -142,7 +142,7 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
       else {
         // Not in the list is not "does not exist": the schema can exclude the archive's folder, and on macOS
         // or Windows the case or the accents of the path can differ from the disk. A file there is read, never
-        // overwritten as if it were new (1.28).
+        // overwritten as if it were new.
         try {
           t = await source.read(p);
         } catch {
@@ -192,7 +192,7 @@ export async function planArchive(source: Source, schema: Schema, options: Archi
         // Empty lines inside the block stay (a code block keeps its own); those at its end do not.
         while (block.length > 1 && !block[block.length - 1]!.trim()) block.pop();
         // An item indented under a bullet that is not an item would become code at the top of the archive:
-        // the block loses the indentation of its first line, its own lines keep theirs relative to it (1.28).
+        // the block loses the indentation of its first line, its own lines keep theirs relative to it.
         const cut = /^[ \t]*/.exec(block[0]!)![0];
         blocks.push(block.map((l) => (l.startsWith(cut) ? l.slice(cut.length) : l.trimStart())));
         const open = items.filter((x) => x !== o && x.line > o.line && x.line <= o.endLine && x.status !== null && statusKind(x.status, schema.status_words) !== "done");
@@ -260,7 +260,7 @@ interface Incoming {
  * is never moved or dropped (free text, subheadings, code written by hand stay where they are): each block
  * goes after the last item whose ID comes before its own, or after the last item when it has no ID. A block
  * equal to one already there is not added twice; the same ID with another text is added too, as a newer
- * version, so nothing is lost (1.24). A new section goes in the order of the files.
+ * version, so nothing is lost. A new section goes in the order of the files.
  */
 function intoArchive(text: string, incoming: Map<string, Incoming>, cfg: TypeConfig, titles: Map<string, number>): string {
   const sections: Section[] = [{ name: null, lines: [] }];

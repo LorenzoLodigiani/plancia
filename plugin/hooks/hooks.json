@@ -1,5 +1,5 @@
 {
-  "description": "Plancia's hooks (D26): all of them are commands of the bundled CLI, and need Node 20 or later. Without Node, or in a repo without .plancia/schema.yaml, they say nothing.",
+  "description": "Plancia's hooks: all of them are commands of the bundled CLI, and need Node 20 or later. Without Node, or in a repo without .plancia/schema.yaml, they say nothing.",
   "hooks": {
     "SessionStart": [
       {

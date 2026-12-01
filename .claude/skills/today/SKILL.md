@@ -10,11 +10,11 @@ Read-only. The repo is tracked with its own method: the answers come from the `p
 ## Procedure
 
 1. **In one go**, in parallel:
-   - `npm run -s plancia -- today` (deadlines, blockers, decisions to take, steps in progress, notes in `.plancia/inbox/`, problems to fix);
+   - `npm run -s plancia -- today --root private` (deadlines, blockers, decisions to take, steps in progress, notes in `.plancia/inbox/`, problems to fix);
    - the last entry of the most recent `private/log/*.md` (`ls private/log | tail -1`, then only from its last `## HH:MM`): its "Next steps" have priority. No `private/log/` (a contributor's clone): skip it;
    - `git status -sb` and `git log --oneline -3`; the branch, and whether `main` is behind or ahead of GitHub.
 
-2. **Read the index only**: `docs/roadmap.md` ("Where we stand" and "Needs you"). Do not open the phase files: for one step, `npm run -s plancia -- show <ID>`.
+2. **Read the index only**: `private/roadmap.md` ("Where we stand" and "Needs you"). Do not open the phase files: for one step, `npm run -s plancia -- show <ID> --root private`.
 
 3. **Cross-check**: a "Next step" of the log that the roadmap does not have, a blocker that is no longer one, a decision open that the log says was taken. Report contradictions, do not pick one.
 
@@ -39,4 +39,4 @@ Read-only. The repo is tracked with its own method: the answers come from the `p
 ## Principles
 
 - Every proposed action comes from the log, the roadmap or `plancia today`. If they give two, propose two.
-- New ideas are not today's work: they go to `docs/decisions.md` (open) or to the phase they belong to.
+- New ideas are not today's work: they go to `private/decisions.md` (open) or to the phase they belong to.

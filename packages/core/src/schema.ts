@@ -63,7 +63,7 @@ const TypeSchema = z
      */
     archive: z.string().min(1).optional(),
     /**
-     * `lines` with an `archive`: the plugin's post-edit hook moves the done items there by itself (D43).
+     * `lines` with an `archive`: the plugin's post-edit hook moves the done items there by itself.
      * Without it nothing moves until `plancia archive --write`, and a done item outside is only a note.
      */
     auto_archive: z.boolean().optional(),
