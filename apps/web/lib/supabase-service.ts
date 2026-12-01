@@ -1,10 +1,13 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { GitHubApp } from "./github";
+import { previewActive } from "./preview";
 import type { IndexStore } from "./github-index";
 import type { Store } from "./receive";
 
 /** Client with the secret key: server side only. It bypasses row level security. */
 export function serviceClient(): SupabaseClient {
+  // The local preview never touches a real database, even with a key in `.env.local`.
+  if (previewActive()) throw new Error("The secret key is not used in the local preview (PLANCIA_PREVIEW)");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY is missing");

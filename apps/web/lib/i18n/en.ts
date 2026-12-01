@@ -59,6 +59,7 @@ export const en = {
     mismatch: "The two passwords do not match.",
     failed: (msg: string) => `Password not changed: ${msg}`,
     changed: "Password changed.",
+    preview: "Not available in the local preview: it has no database.",
   },
   github: {
     title: "GitHub App",

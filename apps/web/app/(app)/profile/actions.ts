@@ -16,6 +16,7 @@ export async function changePassword(_previous: Outcome | null, form: FormData):
   if (password !== confirm) return { ok: false, message: t.profile.mismatch };
 
   const { db } = await requireSession();
+  if (!db) return { ok: false, message: t.profile.preview };
   const { error } = await db.auth.updateUser({ password });
   if (error) return { ok: false, message: t.profile.failed(error.message) };
   return { ok: true, message: t.profile.changed };

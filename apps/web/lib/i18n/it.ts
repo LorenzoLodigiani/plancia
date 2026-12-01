@@ -55,6 +55,7 @@ export const it: Dict = {
     mismatch: "Le due password non coincidono.",
     failed: (msg) => `Password non cambiata: ${msg}`,
     changed: "Password cambiata.",
+    preview: "Non disponibile nell'anteprima locale: non ha un database.",
   },
   github: {
     title: "GitHub App",

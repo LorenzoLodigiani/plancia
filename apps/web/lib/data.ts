@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { summarize as computeSummary, type Commit, type Diagnostic, type Document, type Index, type Item, type Label, type Relation, type Role, type Summary, type View } from "@plancia/core";
 import { cache } from "react";
+import { ilikeAny } from "./search";
 import { previewActive, userClient } from "./supabase";
 import { plain } from "./view";
 
@@ -133,12 +134,11 @@ async function supabaseSource(): Promise<DataSource> {
     },
     relations: (id) => all<Relation>((from, to) => db.from("relation").select("from, to, kind, path, line, resolved").eq("workspace_id", id).range(from, to)),
     async searchDocuments(id, text) {
-      const safe = text.replace(/[%_\\,()]/g, (c) => `\\${c}`);
       const { data, error } = await db
         .from("document")
         .select(`${DOC_COLUMNS}, content`)
         .eq("workspace_id", id)
-        .or(`content.ilike.%${safe}%,title.ilike.%${safe}%`)
+        .or(ilikeAny(["content", "title"], text))
         .limit(50);
       if (error) throw new Error(error.message);
       return data as Document[];

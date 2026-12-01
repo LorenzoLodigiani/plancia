@@ -1,6 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { previewActive } from "./preview";
+
+export { previewActive };
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -30,19 +33,18 @@ export interface Session {
 }
 
 /**
- * Local preview: pages read the index from a JSON file (PLANCIA_PREVIEW), without sign-in or network.
- * Never in production nor on Vercel.
+ * The user of the local preview. Not an administrator: `next dev` answers the whole local network, and the
+ * screens of an administrator would reach the real database with the secret key when `.env.local` has one.
  */
-export function previewActive(): boolean {
-  return Boolean(process.env.PLANCIA_PREVIEW) && process.env.NODE_ENV !== "production" && !process.env.VERCEL;
-}
+const PREVIEW_USER: Session = { id: "preview", email: "preview@example.com", name: "Preview", isAdmin: false };
 
-const PREVIEW_USER: Session = { id: "preview", email: "preview@example.com", name: "Preview", isAdmin: true };
-
-/** The signed-in user, or a redirect to the sign-in page. */
-export async function requireSession(): Promise<{ db: Awaited<ReturnType<typeof userClient>>; user: Session }> {
+/**
+ * The signed-in user, or a redirect to the sign-in page. In the local preview there is no database client
+ * (`db` is null): a fresh clone has no keys, and the preview reads only its JSON file.
+ */
+export async function requireSession(): Promise<{ db: Awaited<ReturnType<typeof userClient>> | null; user: Session }> {
+  if (previewActive()) return { db: null, user: PREVIEW_USER };
   const db = await userClient();
-  if (previewActive()) return { db, user: PREVIEW_USER };
   const { data } = await db.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) redirect("/sign-in");

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { previewActive } from "./lib/preview";
 
 /**
  * Refreshes the session on every request and sends whoever is not signed in to the sign-in page.
@@ -8,7 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export async function proxy(request: NextRequest) {
   // Local preview (PLANCIA_PREVIEW, development only): no sign-in.
-  if (process.env.PLANCIA_PREVIEW && process.env.NODE_ENV !== "production" && !process.env.VERCEL) return NextResponse.next();
+  if (previewActive()) return NextResponse.next();
   let response = NextResponse.next({ request });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     cookies: {
