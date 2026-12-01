@@ -30,7 +30,7 @@ Each entry of `types` is a kind of item, with a `source` (a file, a glob, or a l
 |---|---|---|
 | `lines` | Line that matches `pattern` | A regular expression with named groups: `id`, `status`, `title`, and any other field (`owner`, `due`). Indented lines below an item belong to it |
 | `table` | Row of a Markdown table | The ID in the first cell (or at the start of another), the title from `title_column`, the status from `status_from` or from the section |
-| `file-per-record` | File | The fields of the YAML front matter; the title from `name` or `title`, otherwise the first heading, otherwise the file name |
+| `file-per-record` | File | The fields of the YAML front matter; the ID from `id` (or the file name, see `id_from_name`); the title from `name` or `title`, otherwise the first heading, otherwise the file name |
 | `document` | Nothing | Gives the type to the files (logs, notes); they are indexed as documents |
 
 A `lines` type, for a to-do like `- [~] **T5 · Align the deck** — owner: Ana · due: 2026-12-04`:
@@ -65,6 +65,7 @@ decision:
 | `fields` | `file-per-record` | The front-matter fields to keep, in order |
 | `label`, `plural` | all | The type's name on screen |
 | `role` | all | `task`, `decision` or `blocker`: what the screens treat it as, whatever it is called |
+| `id_from_name`, `id_prefix`, `status_heading` | `file-per-record` | For records without front matter, as ADRs are written: a regular expression on the file name whose first group is the ID, after the prefix (`'^(\d+)-'` and `ADR-` make `0007-postgres.md` the item `ADR-0007`), and the heading whose first line is the status (`Status`). `plancia init` proposes them for a folder of numbered files with a Status heading |
 | `registry` | `table`, `file-per-record` | People and companies: the ID comes from the title when missing (`Jane Doe` → `jane-doe`), rows with the same ID in different files are one item, and the title counts as a citation when written in the text |
 
 ## Statuses

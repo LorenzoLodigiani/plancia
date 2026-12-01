@@ -41,10 +41,11 @@ export interface StatusWords {
 const NEXT = String.raw`(?![\p{L}\p{N}])`;
 const BUILT_IN: [StatusKind, RegExp][] = [
   // The words of the usual tools too (Linear, Jira, GitHub): "Completed" or "Cancelled" mirrored from them is not open work.
-  ["done", new RegExp(`^(done|closed|taken|archived|resolved|solved|superseded|replaced|completed?|finished|cancell?ed|won'?t (?:do|fix)|duplicate|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa]|superat[oa]|sostituit[oa])${NEXT}`, "iu")],
+  ["done", new RegExp(`^(done|closed|taken|archived|resolved|solved|superseded|replaced|completed?|finished|cancell?ed|won'?t (?:do|fix)|duplicate|accepted|approved|rejected|deprecated|fatt[oa]|chius[oa]|pres[oa]|archiviat[oa]|risolt[oa]|superat[oa]|sostituit[oa])${NEXT}`, "iu")],
   ["blocked", new RegExp(`^(blocked|bloccat[oa])${NEXT}`, "iu")],
   ["inProgress", new RegExp(`^(in[ _-]progress|doing|started|in review|wip|in corso)${NEXT}`, "iu")],
-  ["open", new RegExp(`^(open|apert[oa])${NEXT}`, "iu")],
+  // "Proposed" is how ADRs say a decision is still to take.
+  ["open", new RegExp(`^(open|proposed|apert[oa]|propost[oa])${NEXT}`, "iu")],
 ];
 const startsWithWord = (s: string, word: string) => {
   const w = word.trim().toLowerCase();

@@ -38,6 +38,8 @@
 - **Step 2.33** The documents promise only what exists: `plancia publish` is coming (1.13), the hooks of Codex and Cursor are not tried inside those agents yet, `init` in the manual install, a command to get the template, the version, outdated phrases, one prefix for sources, the changelog in English, the demo outside this repo's history, `CLAUDE.md` without what only the maintainer needs
 - **Step 2.34** The public message: what the benchmark measures (the layout with IDs, not the command), who Plancia is for and who not, read-only from the web today, what is left if Plancia stops, real screens, the hosting plans checked against their terms
 - **Step 2.35** After the launch: the low findings of the pre-launch review (core and CLI edge cases, cookies, locks, limits, pagination)
+- **Step 2.37** The pages after the review run again: who it is for first, what each part is worth today and how tried it is, the cost of hosting it for a company, the changelog without the operations diary
+- **Step 2.38** The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published
 - **D30** The public repo is this one, LorenzoLodigiani/plancia, made public once it is put in order (2.7); no new repo elsewhere. The site already links to it
 - **D31** What is public is the code, the roadmap, the decisions and the architecture. The daily log, operations (our instance), the first context and the review live in private/, a git repo of their own that this one ignores; the history of this repo is rewritten without them and without the names of real projects and people (2.7)
 - **D32** Plancia is self-hosted only: no instance run by us. The web app and its GitHub App run on the team's own Vercel and Supabase; the site, setup.md and the docs say so. The agent side (plancia, the plugin) needs no instance at all
@@ -148,5 +150,3 @@
 - **Step 2.1** English: core, Action, database, web app, admin script (D12)
 - **Step 2.2** CI: types, tests, web build, and the Action bundle in step with its source
 - **Step 2.3** Version of the index format, checked by the API
-- **Step 2.37** The pages after the review run again: who it is for first, what each part is worth today and how tried it is, the cost of hosting it for a company, the changelog without the operations diary
-- **Step 2.38** The benchmark's headline from the clean runs, with the dispersion of the sessions and the tool calls of every run published

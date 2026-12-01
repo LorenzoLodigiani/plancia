@@ -39,6 +39,15 @@ const TypeSchema = z
     /** `table` and `file-per-record`: the column or field the status is read from, if not called "status". */
     status_from: z.string().optional(),
     /**
+     * `file-per-record` without an `id` in the front matter: a regular expression on the file name (no `.md`)
+     * whose first group, or group `id`, is the ID, after `id_prefix`. ADRs: `'^(\d+)-'` and `ADR-` make
+     * `0007-postgres.md` the item `ADR-0007`.
+     */
+    id_from_name: z.string().optional(),
+    id_prefix: z.string().optional(),
+    /** `file-per-record` without a status in the front matter: the first line under this heading ("Status", as ADRs write it). */
+    status_heading: globs.optional(),
+    /**
      * A registry (people, companies…): the ID, when missing, comes from the title ("Jane Doe" → `jane-doe`);
      * rows with the same title in different files are the same item; the title is cited by name in the text.
      */
@@ -180,6 +189,7 @@ export function parseSchema(text: string): Schema {
   for (const [name, type] of Object.entries(schema.types)) {
     check(`types.${name}.pattern`, type.pattern);
     check(`types.${name}.id`, type.id);
+    check(`types.${name}.id_from_name`, type.id_from_name);
     if (type.format === "lines" && !type.pattern) problems.push(`types.${name}: the lines format needs a pattern`);
     if (type.auto_archive && type.archive === undefined) problems.push(`types.${name}.auto_archive: needs an archive`);
     if (type.archive !== undefined) {

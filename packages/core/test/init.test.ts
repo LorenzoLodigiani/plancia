@@ -80,3 +80,20 @@ describe("init on a file it cannot parse (1.28)", () => {
     expect(p.yaml).toContain("todo.md");
   });
 });
+
+describe("ADRs as adr-tools writes them (2.37)", () => {
+  it("proposes a decision type: the number of the file is the ID, the line under Status the status", async () => {
+    const src = memorySource({
+      "TODO.md": "# TODO\n\n- [ ] Ship the API, see ADR-0002\n- [x] Pick a database\n- [ ] Write docs\n",
+      "docs/adr/0001-record-decisions.md": "# 1. Record decisions\n\n## Status\n\nAccepted\n",
+      "docs/adr/0002-async-fetch.md": "# 2. Use async fetch\n\n## Status\n\nProposed\n",
+      "docs/adr/0003-postgres.md": "# 3. Postgres\n\n## Status\n\n**Accepted**\n",
+    });
+    const p = await proposeSchema(src, "P");
+    expect(p.found.find((f) => f.type === "adr")).toMatchObject({ format: "file-per-record", count: 3 });
+    const ix = await buildIndex(src, parseSchema(p.yaml));
+    const adrs = ix.items.filter((i) => i.type === "adr").map((i) => [i.id, i.status, i.kind]);
+    expect(adrs).toEqual([["ADR-0001", "Accepted", "done"], ["ADR-0002", "Proposed", "open"], ["ADR-0003", "Accepted", "done"]]);
+    expect(ix.relations.some((r) => r.kind === "cites" && r.to === "adr:ADR-0002" && r.path === "TODO.md")).toBe(true);
+  });
+});

@@ -317,6 +317,20 @@ export async function proposeSchema(source: Source, project: string, { exclude =
     found.push({ type: name, format: "table", source: files, count: e.rows });
   }
 
+  // ADRs: a folder of numbered records (`0007-use-postgres.md`) with a Status heading or field, as adr-tools
+  // and most teams write them. The number is the ID (`ADR-0007`), the line under "Status" the status.
+  const numbered = all.filter((p) => !claimed.has(p) && path.dirname(p) !== "." && /^\d{3,4}-.+\.md$/iu.test(path.basename(p)));
+  for (const [dir, ps] of byDir(numbered)) {
+    const decided = ps.filter((p) => parsed.get(p)!.headings.some((h) => /^status\b/iu.test(h.text)) || parsed.get(p)!.frontMatter?.["status"] !== undefined);
+    if (ps.length < 2 || decided.length < ps.length * 0.6) continue;
+    const name = typeName(/adr|decision/iu.test(dir) ? "adr" : singular(path.basename(dir)), taken);
+    const source = `${dir}/[0-9]*.md`;
+    types[name] = { source, format: "file-per-record", role: "decision", id_from_name: "^(\\d+)-", id_prefix: "ADR-", status_heading: "Status" };
+    letters.add("ADR");
+    found.push({ type: name, format: "file-per-record", source: [source], count: ps.length });
+    for (const p of ps) claimed.add(p);
+  }
+
   // Folders of records: at least a few files with front matter, most of them sharing keys. Folders whose
   // records have the same keys are one type, read from their common folder down.
   const records: { dir: string; files: string[]; keys: string[] }[] = [];

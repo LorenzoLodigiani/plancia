@@ -179,11 +179,14 @@ function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
   const fields = { ...(parsed.frontMatter ?? {}) };
   const fileName = path.split("/").pop()!.replace(/\.md$/i, "");
   const title = [fields["name"], fields["title"], fields["nome"], fields["titolo"], parsed.title].find((v) => typeof v === "string" && v.trim());
+  const fromName = cfg.id_from_name ? compile(cfg.id_from_name).exec(fileName) : null;
+  const named = fromName ? (fromName.groups?.["id"] ?? fromName[1] ?? fromName[0]) : null;
+  const rawStatus = cfg.status_from ? fields[cfg.status_from] : field(fields, ...STATUS);
   return {
     type,
-    id: recordId(fields["id"], parsed.frontMatterText),
+    id: recordId(fields["id"], parsed.frontMatterText) ?? (named ? `${cfg.id_prefix ?? ""}${named}` : null),
     title: (title as string | undefined) ?? fileName,
-    status: statusFrom(cfg.status_from ? fields[cfg.status_from] : field(fields, ...STATUS), cfg),
+    status: statusFrom(rawStatus ?? (cfg.status_heading ? underHeading(parsed, cfg.status_heading) : undefined), cfg),
     fields,
     path,
     line: 1,
@@ -191,6 +194,20 @@ function readRecord(type: string, cfg: TypeConfig, path: string, parsed: ParsedM
     section: null,
     indent: 0,
   };
+}
+
+/** The first line of text under a heading ("## Status" then "Accepted"), without Markdown marks. */
+function underHeading(parsed: ParsedMarkdown, names: string[]): string | undefined {
+  const keys = names.map((n) => normalize(n));
+  const i = parsed.headings.findIndex((h) => keys.some((k) => normalize(h.text).startsWith(k)));
+  if (i < 0) return undefined;
+  const h = parsed.headings[i]!;
+  const end = parsed.headings[i + 1]?.line ?? parsed.textLines.length + 1;
+  for (let l = h.line; l < end - 1; l++) {
+    const text = plainText(parsed.textLines[l] ?? "").replace(/^[-*+>]\s*/, "").trim();
+    if (text) return text;
+  }
+  return undefined;
 }
 
 /**
