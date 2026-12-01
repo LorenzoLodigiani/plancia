@@ -218,7 +218,9 @@ web3 = 30
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
-enable_signup = false
+# Kept true: the CLI reads false as "email provider off", and then nobody can sign in with a password.
+# Sign-ups stay closed through `enable_signup = false` under [auth]: users are created by the admin script.
+enable_signup = true
 # If enabled, a user will be required to confirm any email change on both the old, and new email
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true

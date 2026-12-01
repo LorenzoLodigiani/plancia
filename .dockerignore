@@ -1,0 +1,13 @@
+# What the image of the web app is built from (apps/web/Dockerfile): only these, never a key or a local build.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages/core/
+!packages/cli/package.json
+!apps/web/
+**/node_modules
+**/.next
+**/.env*
+**/*.tsbuildinfo
+**/test

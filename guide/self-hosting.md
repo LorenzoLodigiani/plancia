@@ -12,7 +12,7 @@ One person sets it up once. After that, linking a repo is installing a GitHub Ap
 ## What you need
 
 - A [Supabase](https://supabase.com) project: the database (an index, which can always be rebuilt from the repos) and the sign-in.
-- A [Vercel](https://vercel.com) project: the web app, Next.js.
+- A [Vercel](https://vercel.com) project: the web app, Next.js. Or any host that runs Node or a container: see [Other hosts](#other-hosts).
 - A GitHub account or organisation that owns the repos you want to index.
 - On your machine: Node 22 or later, a clone of this repo and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
 
@@ -44,6 +44,29 @@ Create a Vercel project from your fork or clone of the repo, with **root directo
 Or start from the button, which asks for the same variables:
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLorenzoLodigiani%2Fplancia&root-directory=apps%2Fweb&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,SUPABASE_SECRET_KEY&envDescription=The%20URL%20and%20keys%20of%20your%20Supabase%20project&project-name=plancia)
+
+## Other hosts
+
+Vercel is where the project runs and tries every release. The web app is a plain Next.js server, so it runs elsewhere too; what decides a host is the GitHub webhook. GitHub waits ten seconds for an answer, so the web app answers at once and indexes the push after answering: it downloads the commit as a tarball, reads it in memory and writes the index. The host must let that work go on for up to a minute after the response, with a few hundred MB of memory for a large repo.
+
+| Host | State | Why |
+|---|---|---|
+| Vercel | Tried | The steps above |
+| Any server with Node 22, or Docker | Tried with a local container and a local Supabase | The process stays up: the work after the response has no limit |
+| Railway, Fly.io, Render and other container hosts | Should work, not tried | The Docker image below. Keep one instance always running: one that stops when idle misses pushes (Render's free plan sleeps after 15 minutes and takes about a minute to wake) |
+| Netlify | Should work, not tried | Its Next.js runtime runs the work after the response; a function stops at 60 seconds, the same limit Plancia sets on Vercel |
+| Cloudflare Workers | Not supported | 128 MB of memory and 30 seconds after the response are not enough to index a repo from its tarball; the free plan gives 10 ms of CPU |
+
+With Docker, build the image from the root of your clone. No key goes into it: the variables of the table above are read when the container starts.
+
+```bash
+docker build -f apps/web/Dockerfile -t plancia-web .
+docker run -d --restart unless-stopped -p 3000:3000 --env-file apps/web/.env.local plancia-web
+```
+
+Without Docker, on a server with Node 22: `npm ci`, `npm run build -w @plancia/web`, then `npm run start -w @plancia/web` with the variables in `apps/web/.env.local` or in the environment (port 3000, or `PORT`), kept running by systemd, pm2 or the like.
+
+Either way, serve it over HTTPS. The GitHub App gets its webhook address from the request that creates it (step 4), so a reverse proxy in front must pass `Host` (or `X-Forwarded-Host`) and `X-Forwarded-Proto`. To update, pull, rebuild and restart, after `supabase db push` when a release adds migrations.
 
 ## 3. The first administrator
 
