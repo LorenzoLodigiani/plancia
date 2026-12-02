@@ -1263,13 +1263,26 @@ async function accountCommand(): Promise<number> {
   }
   const url = option("--url");
   const today = flag("--today") ? true : flag("--no-today") ? false : undefined;
+  // Read as a stream: from a pipe whose writer is still working (`create-personal-token … | plancia account`)
+  // a synchronous read finds nothing yet and fails.
   let token: string | undefined;
   if (!process.stdin.isTTY) {
-    try {
-      token = readFileSync(0, "utf8").trim() || undefined;
-    } catch {
-      // No stdin to read (closed, or not ready): no token given.
-    }
+    // A stdin left open with nothing to say (an agent's shell) gives no token after a few seconds, not a hang.
+    token = await new Promise<string | undefined>((resolve) => {
+      const chunks: Buffer[] = [];
+      const done = () => {
+        clearTimeout(idle);
+        process.stdin.pause();
+        resolve(Buffer.concat(chunks).toString("utf8").trim() || undefined);
+      };
+      const idle = setTimeout(done, 3_000);
+      process.stdin.on("data", (c: Buffer) => {
+        chunks.push(c);
+        idle.refresh();
+      });
+      process.stdin.on("end", done);
+      process.stdin.on("error", done);
+    });
   }
   if (token && !token.startsWith("plcu_")) {
     console.error(a.notPersonal);
