@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Plancia · one shared memory for every agent on your team</title>
 <meta property="og:title" content="Plancia · one shared memory for every agent on your team">
 <meta property="og:description" content="Plancia indexes the Markdown in your git repo, in the structure you already use, so every coding agent and every teammate reads the same state. Open source, Apache 2.0.">
@@ -15,8 +15,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <!-- Visits and two clicks, no cookies -->
 <script defer src="https://cloud.umami.is/script.js" data-website-id="ebc4776c-6d16-4006-bf0f-46c3116c3562" data-domains="plancia.xyz,www.plancia.xyz"></script>
-</head><body>
 <style>
+/* Hallmark · checked: 2026-12-02 · genre: modern-minimal (inferred)
+ * floor: 5 FAIL open by decision (63 on verbatim plancia show output; 67 on the app's own labels inside its mocks) · reflex: 64 open, same decision · fixed: 7a, 18, 19, 34, 40, 41, 47a, 48, 54, 62, 63, 67 (page labels), 73, 75, 11, 12, 26b, F1, F21
+ * structural: printed (8, 9, 42, 44c, 47c, 58, 59, 79, 84, 85)
+ * finish-review: subagent · fix · 5 findings · 5 resolved (overlap restored, caption key, chip as link, footer and bar labels in the body face)
+ * built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · waive 39b · nav controls at 32px in a 56px bar, the actions at 44px · the nav holds GitHub, language, theme and Set it up side by side */
+/* Hallmark · dismissed 41 · .srccard, .col and .card sit on --surface and --bg and their text on --ink, which swaps with them in dark mode */
+/* Hallmark · answered F4 · See why is .btn.ghost, transparent with a grey border, so the hero has one filled action */
+/* Hallmark · reworded "Second workshop: North", the decision head, whose id D3 now sits in the label above it · 63 names the dot string and 38iii the set-apart id */
+/* Hallmark · answered F24 · the hero's three windows overlap, the hairline holds each edge on the grey ground and the shadow separates the layers */
+/* Hallmark · answered F20 · the rule, hook and check legend wraps by the length of its three sentences */
+/* Hallmark · dropped the eight section eyebrows (Why, Who it is for, Your repo, Sources, For the team, A proactive agent, For agents, Set it up) · 54 names them and each heading already says it */
+/* Hallmark · reworded "Open source · Apache 2.0 ↗" to "Open source, Apache 2.0" · 63 names the dot and the arrow */
+/* Hallmark · reworded "Set it up with your agent →" to "Set it up with your agent" · 63 names the arrow glued to the label */
+/* Hallmark · reworded "64 pages · read once" to "64 pages, read once" and "Marta · tomorrow" to "Marta, tomorrow" · 63 names the dot strings */
+/* Hallmark · reworded "—" to "none" in the sources table · 19 names the dash */
 /* Layout: short thesis, then a layered scene of product mockups (two agents + the web app) that the page unpacks section by section:
    problem → fit → sources → team view → proactive agent → agent view → setup. Cool neutrals, black accent (white in dark), statuses in four colours.
    Terminals stay dark in both themes. */
@@ -52,6 +67,8 @@
   --stop-bg: #fbe8e8;
   --todo-bg: #eef0f3;
   --wip-text: #8a6700;
+  --ok-text: #16733d;
+  --stop-text: #b02a2a;
   --t-ok: #5fd08f;
   --t-wip: #f0c24b;
   --t-stop: #ff7b72;
@@ -71,7 +88,7 @@
     --accent: #eef1f4; --accent-2: #d3d8de; --on-accent: #0b0d10;
     --term: #14161a; --term-2: #1a1d21; --term-border: #3b4048;
     --ok: #46c27f; --wip: #e2b53f; --stop: #ff6b62;
-    --ok-bg: #1f3a2b; --wip-bg: #403418; --stop-bg: #472425; --todo-bg: #32373e; --wip-text: #ecc75f;
+    --ok-bg: #1f3a2b; --wip-bg: #403418; --stop-bg: #472425; --todo-bg: #32373e; --wip-text: #ecc75f; --ok-text: #5fd08f; --stop-text: #ff8a82;
     --shadow: rgba(0, 0, 0, .45);
   }
 }
@@ -83,10 +100,16 @@
   --accent: #eef1f4; --accent-2: #d3d8de; --on-accent: #0b0d10;
   --term: #14161a; --term-2: #1a1d21; --term-border: #3b4048;
   --ok: #46c27f; --wip: #e2b53f; --stop: #ff6b62;
-  --ok-bg: #1f3a2b; --wip-bg: #403418; --stop-bg: #472425; --todo-bg: #32373e; --wip-text: #ecc75f;
+  --ok-bg: #1f3a2b; --wip-bg: #403418; --stop-bg: #472425; --todo-bg: #32373e; --wip-text: #ecc75f; --ok-text: #5fd08f; --stop-text: #ff8a82;
   --shadow: rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+html, body { overflow-x: clip; }
+body { margin: 0; }
+img { max-width: 100%; }
+button:disabled { opacity: .55; cursor: not-allowed; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -95,7 +118,10 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.label { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.label { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); }
+/* The web app's own label voice, only inside the mocks of the app */
+.app .label { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.notes2 .label, .notes3 .label, .rule .label, .lane-head .label { font-size: 15px; font-weight: 600; color: var(--ink); }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 h2 { font-size: clamp(28px, 4vw, 42px); line-height: 1.08; letter-spacing: -.03em; font-weight: 600; }
 h3 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
@@ -103,15 +129,15 @@ p { margin: 0; }
 code, .mono { font-family: var(--font-mono); font-size: .92em; }
 
 /* shared bits */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--r); font-size: 14.5px; font-weight: 500; text-decoration: none; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: var(--r); font-size: 14.5px; font-weight: 500; text-decoration: none; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
 .btn:hover { background: var(--accent-2); }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line-2); }
 .btn.ghost:hover { border-color: var(--ink); background: var(--surface); }
 .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
-.badge { display: inline-block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; white-space: nowrap; line-height: 1.5; }
-.b-ok { background: var(--ok-bg); color: var(--ok); }
+.badge { display: inline-block; font-family: var(--font-mono); font-size: 11.5px; padding: 2px 6px; border-radius: 2px; white-space: nowrap; line-height: 1.5; }
+.b-ok { background: var(--ok-bg); color: var(--ok-text); }
 .b-wip { background: var(--wip-bg); color: var(--wip-text); }
-.b-stop { background: var(--stop-bg); color: var(--stop); }
+.b-stop { background: var(--stop-bg); color: var(--stop-text); }
 .b-todo { background: var(--todo-bg); color: var(--muted); }
 .b-ink { background: var(--accent); color: var(--on-accent); }
 .b-rule { background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); }
@@ -124,12 +150,12 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 /* window mockups */
 .win { background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 30px 60px -30px var(--shadow); min-width: 0; }
 .win-bar { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
-.win-bar .lights { display: flex; gap: 5px; }
-.win-bar .lights i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
-.win-bar .addr { flex: 1; min-width: 0; height: 22px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.win.dark { background: var(--term); border-color: var(--term-border); }
-.win.dark .win-bar { background: var(--term-2); border-bottom-color: var(--term-border); }
-.win.dark .win-bar .lights i { background: var(--term-btn); }
+.win-bar .addr { flex: 1; min-width: 0; display: flex; align-items: center; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+/* Meta in columns divided by hairlines, never joined by dots (63) */
+.parts > * + * { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line-2); }
+.win.dark .parts > * + *, .snip.dark .parts > * + * { border-left-color: var(--term-border); }
+.win.dark { background: var(--term); border-color: var(--term-border); color: var(--term-fg); }
+.win.dark .win-bar { background: var(--term-2); border-bottom-color: var(--term-border); color: var(--term-dim); }
 .win.dark .win-bar .who { font-family: var(--font-mono); font-size: 11px; color: var(--term-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .win.dark .win-bar .who b { color: var(--term-fg); font-weight: 500; }
 .term { color: var(--term-fg); font-family: var(--font-mono); font-size: 12px; line-height: 1.7; padding: 14px 16px 16px; overflow-x: auto; white-space: pre; }
@@ -151,7 +177,7 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 .side span.nav-i.on { background: var(--surface); color: var(--ink); font-weight: 500; box-shadow: inset 0 0 0 1px var(--line); }
 .main { padding: 18px 20px 20px; display: grid; gap: 16px; align-content: start; min-width: 0; }
 .main-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.main-head h3 { font-size: 20px; letter-spacing: -.02em; }
+.main-head h3, .main-head .h3 { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; font-family: var(--font-display); }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tile { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 2px; }
 .tile .n { font-family: var(--font-display); font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -175,12 +201,13 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 .nav-links a:hover { color: var(--ink); }
 .prefs { display: flex; gap: 8px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
-.seg button { border: 0; background: var(--surface); color: var(--muted); font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; padding: 5px 8px; cursor: pointer; }
+.seg button { border: 0; height: 30px; background: var(--surface); color: var(--muted); font-family: var(--font-body); font-size: 12.5px; font-weight: 500; padding: 0 10px; cursor: pointer; }
+.seg button:hover { color: var(--ink); }
 .seg button + button { border-left: 1px solid var(--line-2); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.theme-btn { width: 30px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; }
+.theme-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); cursor: pointer; }
 .theme-btn svg { width: 14px; height: 14px; }
-.gh { display: inline-flex; align-items: stretch; height: 28px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; overflow: hidden; transition: border-color .15s ease; }
+.gh { display: inline-flex; align-items: stretch; height: 32px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); text-decoration: none; font-family: var(--font-body); font-size: 13px; font-weight: 500; overflow: hidden; transition: border-color .15s ease; }
 .gh:hover { border-color: var(--ink); }
 .gh > span { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; }
 .gh svg { width: 14px; height: 14px; flex-shrink: 0; }
@@ -196,21 +223,29 @@ section.block { padding-block: 96px; border-top: 1px solid var(--line); }
 /* hero */
 .hero { padding-block: 72px 24px; overflow: hidden; }
 .hero-text { display: grid; gap: 22px; max-width: 780px; }
-.chip { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--surface); }
-.chip .dot { width: 7px; height: 7px; background: var(--ok); border-radius: 1px; }
-a.chip { text-decoration: none; transition: border-color .15s ease, color .15s ease; }
-a.chip:hover { border-color: var(--ink); color: var(--ink); }
+.chip { justify-self: start; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+a.chip { transition: color .15s ease, text-decoration-color .15s ease; }
+a.chip:hover { color: var(--ink); text-decoration-color: var(--ink); }
 .hero h1 { font-size: clamp(40px, 6.4vw, 76px); line-height: .98; letter-spacing: -.05em; font-weight: 600; }
 .lede { font-size: 19px; color: var(--ink-2); max-width: 30em; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; }
-.scene { position: relative; margin-top: 56px; padding-block: 56px 96px; }
+.scene { position: relative; margin-top: 56px; padding-block: 56px 118px; }
+.scene .web .main { padding-bottom: 56px; }
 .scene .web { width: min(820px, 76%); margin: 0 auto; position: relative; z-index: 1; }
 .scene .t-a { position: absolute; left: 0; bottom: 0; width: min(420px, 44%); z-index: 2; }
-.scene .t-b { position: absolute; right: 0; top: 0; width: min(400px, 40%); z-index: 2; }
-.scene-cap { display: flex; justify-content: center; gap: 10px 28px; flex-wrap: wrap; margin-top: 8px; }
-.scene-cap span { display: inline-flex; gap: 8px; align-items: center; }
-.scene-cap i { width: 8px; height: 8px; display: inline-block; }
-@media (max-width: 900px) {
+.scene .t-b { position: absolute; right: 0; top: -40px; width: min(400px, 40%); z-index: 2; }
+.scene-cap { display: flex; justify-content: center; align-items: center; gap: 12px 28px; flex-wrap: wrap; margin-top: 8px; }
+.scene-cap .label { display: flex; justify-content: center; gap: 6px 28px; flex-wrap: wrap; margin: 0; }
+.scene-cap .label > span { display: inline-flex; align-items: center; gap: 8px; }
+.key { width: 10px; height: 10px; display: inline-block; flex-shrink: 0; }
+.key-term { background: var(--term); }
+.key-index { background: var(--ok); }
+.key-app { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); }
+.loop-btn { height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--ink); font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; transition: border-color .15s ease; }
+.loop-btn:hover { border-color: var(--ink); }
+.loop-btn:active { transform: translateY(1px); }
+.tour .loop-btn { vertical-align: top; margin-left: 8px; height: 36px; }@media (max-width: 900px) {
+  .scene .web .main { padding-bottom: 20px; }
   .scene { padding-block: 0; display: grid; gap: 14px; margin-top: 40px; }
   .scene .web, .scene .t-a, .scene .t-b { position: static; width: 100%; }
   .scene .t-b { order: -1; }
@@ -245,14 +280,14 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 520px) { .sources { grid-template-columns: minmax(0, 1fr); } }
 .src { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.src .ex { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65; color: var(--muted); white-space: pre; overflow-x: auto; }
+.src .ex { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
 .src .ex b { color: var(--ink); font-weight: 500; }
 .src.ext { border-style: dashed; border-color: var(--line-2); }
 .yaml { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); overflow: hidden; min-width: 0; }
-.yaml .cap { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.yaml .cap { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); font-family: var(--font-mono); font-size: 12px; }
 .yaml pre { margin: 0; padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7; overflow-x: auto; color: var(--ink-2); }
 .yaml .k { color: var(--ink); font-weight: 500; }
-.yaml .c { color: var(--faint); }
+.yaml .c { color: var(--muted); }
 .index-box { background: var(--term); border: 1px solid var(--term-border); color: var(--term-hi); border-radius: 6px; padding: 18px; display: grid; gap: 12px; }
 .index-box .label { color: var(--term-sub); }
 .index-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
@@ -278,6 +313,7 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .pdf .front .chart-mini { height: 44px; display: flex; align-items: flex-end; gap: 4px; margin-top: 4px; }
 .pdf .front .chart-mini i { flex: 1; background: var(--line-2); }
 .pdf-cap { text-align: center; margin-top: 18px; display: grid; gap: 2px; }
+.pdf-cap code { font-size: 12px; color: var(--ink-2); }
 .srccard { border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); overflow: hidden; min-width: 0; box-shadow: 0 1px 0 var(--line), 0 24px 48px -28px var(--shadow); }
 .srccard .fm { margin: 0; padding: 12px 14px; background: var(--bg); border-bottom: 1px solid var(--line); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.65; color: var(--muted); overflow-x: auto; white-space: pre; }
 .srccard .fm b { color: var(--ink); font-weight: 500; }
@@ -296,7 +332,8 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 
 /* tour */
 .tour-tabs { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; margin-bottom: 16px; background: var(--surface); max-width: 100%; overflow-x: auto; }
-.tour-tabs button { border: 0; background: transparent; padding: 8px 14px; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tour-tabs button { border: 0; background: transparent; height: 34px; padding: 0 14px; font-family: var(--font-body); font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tour-tabs button:hover { color: var(--ink); }
 .tour-tabs button + button { border-left: 1px solid var(--line-2); }
 .tour-tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 .tour .win { min-height: 420px; }
@@ -315,7 +352,7 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .card small { color: var(--muted); font-size: 11.5px; }
 .reg-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); }
 .reg { width: 100%; border-collapse: collapse; font-size: 13px; }
-.reg th { text-align: left; font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--bg); white-space: nowrap; }
+.reg th { text-align: left; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--bg); white-space: nowrap; }
 .reg td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .reg tr:last-child td { border-bottom: 0; }
 .reg td.id, .reg td.u { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
@@ -330,11 +367,11 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .tl .pt { width: 9px; height: 9px; margin-top: 6px; background: var(--line-2); position: relative; z-index: 1; }
 .tl .pt.on { background: var(--ink); }
 .tl-b { display: grid; gap: 5px; min-width: 0; }
-.tl-b > small { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.tl-b > code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .tl-h, .brought { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
 .tl-h .id, .brought .id { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
 .tl-h .t, .brought .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.tl-h .cur { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); flex-shrink: 0; }
+.tl-h .cur { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); flex-shrink: 0; }
 .brought { padding: 6px 8px; border: 1px dashed var(--line-2); border-radius: var(--r); background: var(--bg); }
 .brought small { color: var(--muted); font-size: 12px; }
 
@@ -355,7 +392,7 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
   .changes .what { grid-column: 1 / -1; grid-row: 2; }
 }
 .keys { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 4px; }
-.keys span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.keys > span { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 
 /* agents */
 .agent-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
@@ -367,8 +404,8 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .stat .n { font-family: var(--font-display); font-size: clamp(34px, 4.2vw, 48px); line-height: 1; letter-spacing: -.045em; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stat p { color: var(--muted); font-size: 13px; }
 .bars { display: grid; gap: 8px; margin-top: 18px; }
-.bar { display: grid; grid-template-columns: 70px minmax(0, 1fr) 54px; gap: 12px; align-items: center; }
-.bar .k { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.bar { display: grid; grid-template-columns: 92px minmax(0, 1fr) 54px; gap: 12px; align-items: center; }
+.bar .k { font-size: 13px; color: var(--muted); }
 .bar .track { height: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
 .bar .fill { display: block; height: 100%; background: var(--line-2); }
 .bar.win-row .fill { background: var(--ink); }
@@ -383,7 +420,9 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .prompt { border: 1px solid var(--accent); border-radius: 8px; overflow: hidden; background: var(--surface); min-width: 0; }
 .prompt-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px 8px 14px; background: var(--term); }
 .prompt-bar .label { color: var(--term-sub); }
-.prompt-bar button { border: 1px solid var(--term-btn); background: transparent; color: var(--term-hi); border-radius: var(--r); padding: 5px 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+.prompt-bar button { border: 1px solid var(--term-btn); background: transparent; color: var(--term-hi); border-radius: var(--r); height: 32px; padding: 0 12px; font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; }
+.prompt-bar button:active { transform: translateY(1px); }
+.prompt-bar button:focus-visible { outline-color: var(--term-hi); }
 .prompt-bar button:hover { background: var(--term-btn-hover); }
 .prompt-text { padding: 18px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.7; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-steps { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); overflow: hidden; }
@@ -405,15 +444,11 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 
 /* Motion. Short and fast (150–500 ms, expo-out), cuts rather than fades, many small moments.
    At rest everything is visible: these classes exist only while a moment plays, and never with reduced motion. */
-:root { --ease: cubic-bezier(.16, 1, .3, 1); --pop: cubic-bezier(.34, 1.56, .64, 1); --snap: cubic-bezier(.7, 0, .2, 1); }
+:root { --ease: cubic-bezier(.16, 1, .3, 1); --pop: cubic-bezier(.16, 1, .3, 1); --snap: cubic-bezier(.7, 0, .2, 1); }
 .nav-links a { transition: color .15s ease; }
 .btn { transition: transform .12s var(--ease), background-color .12s ease, border-color .12s ease; }
 .btn:active { transform: translateY(1px) scale(.98); }
-.btn .go { display: inline-block; transition: transform .18s var(--ease); }
-.btn:hover .go { transform: translateX(4px); }
-.src, .cite, .rule, .stat, .lane, .card, .tile, .files a, .row { transition: border-color .15s ease, transform .18s var(--ease), box-shadow .18s ease; }
-.src:hover, .cite:hover, .lane:hover, .tile:hover { border-color: var(--line-2); }
-.card:hover { transform: translateY(-2px); border-color: var(--line-2); box-shadow: 0 8px 16px -12px var(--shadow); }
+.files a { transition: border-color .15s ease; }
 .tour-tabs button { position: relative; transition: background-color .15s ease, color .15s ease; }
 .tour-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--on-accent); opacity: .55; transform: scaleX(0); transform-origin: 0 50%; }
 .tour.auto .tour-tabs button[aria-selected="true"]::after { animation: m-grow var(--tour, 3600ms) linear both; }
@@ -422,11 +457,11 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 .ln { display: block; }
 .term .ln:empty::before { content: " "; }
 
-.m-pre [data-m] { opacity: 0; }
-.m-pre [data-m="wipe"], .m-pre [data-m="type"] { opacity: 1; clip-path: inset(0 100% 0 0); }
-.m-pre [data-m="grow"] { opacity: 1; transform: scaleX(0); }
-.m-pre [data-m="count"] { opacity: 1; }
-.m-pre .wd > i { transform: translateY(110%); }
+.motion .m-pre [data-m] { opacity: 0; }
+.motion .m-pre [data-m="wipe"], .motion .m-pre [data-m="type"] { opacity: 1; clip-path: inset(0 100% 0 0); }
+.motion .m-pre [data-m="grow"] { opacity: 1; transform: scaleX(0); }
+.motion .m-pre [data-m="count"] { opacity: 1; }
+.motion .m-pre .wd > i { transform: translateY(110%); }
 .m-go [data-m] { animation: m-up .44s var(--ease) both; }
 .m-go [data-m="left"] { animation: m-left .44s var(--ease) both; }
 .m-go [data-m="right"] { animation: m-right .44s var(--ease) both; }
@@ -449,11 +484,12 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 
 /* Hero loop: Marta records D3, the index updates, the team's screen changes, Luca's agent is warned. */
 .scene [data-step="1"] { display: inline-block; }
-.scene.playing [data-step] { visibility: hidden; }
+.motion .scene.playing [data-step] { visibility: hidden; }
 .scene.playing [data-step].on { visibility: visible; animation: m-in-x .22s var(--ease) both; }
 .scene.playing [data-step="1"].on { animation: m-wipe .5s steps(26, end) both; }
 .scene.playing .row[data-step].on { animation: m-wipe .3s var(--snap) both, m-flash 1.4s ease .1s both; }
-.scene.playing.fade [data-step].on { opacity: 0; transition: opacity .18s ease; }
+.scene.playing.fade [data-step].on { animation: m-out .18s ease both; }
+@keyframes m-out { to { opacity: 0; } }
 @keyframes m-in-x { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
 @keyframes m-flash { 0%, 45% { background-color: var(--wip-bg); } 100% { background-color: var(--surface); } }
 .scene .web .addr { position: relative; }
@@ -471,12 +507,14 @@ a.chip:hover { border-color: var(--ink); color: var(--ink); }
 footer { border-top: 1px solid var(--line); padding-block: 36px 48px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
 footer p { font-size: 14px; color: var(--muted); }
-.foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--font-mono); font-size: 12px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; }
+.foot-links a[href$=".md"], .foot-links a[href$=".txt"] { font-family: var(--font-mono); font-size: 12px; }
 .foot-links a { color: var(--muted); text-decoration: none; }
 .foot-links a:hover { color: var(--ink); }
 .source a { color: var(--ink); }
 .by-hand a { color: var(--ink); }
 </style>
+</head><body>
 
 <header class="nav">
   <div class="wrap">
@@ -504,18 +542,18 @@ footer p { font-size: 14px; color: var(--muted); }
   <section class="hero">
     <div class="wrap">
       <div class="hero-text" data-i="hero">
-        <a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>
+        <a class="chip label" href="https://github.com/LorenzoLodigiani/plancia">Open source, Apache 2.0</a>
         <h1>One shared memory for every agent on your team.</h1>
         <p class="lede">Plancia reads the plans, tasks and decisions already in your repo, as you keep them. Every agent and every teammate works on the same, current picture.</p>
         <div class="cta">
-          <a class="btn" href="#setup" data-umami-event="setup">Set it up with your agent <span class="go" aria-hidden="true">→</span></a>
+          <a class="btn" href="#setup" data-umami-event="setup">Set it up with your agent</a>
           <a class="btn ghost" href="#problem">See why</a>
         </div>
       </div>
 
-      <div class="scene" aria-label="Two agents and the team's web app reading the same repo">
+      <div class="scene" role="img" aria-label="Two agents and the team’s web app reading the same repo">
         <div class="win dark t-b">
-          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>luca</b> · claude code · vs code · work/todo.md</span></div>
+          <div class="win-bar"><span class="who parts"><b>luca</b><span>claude code</span><span>vs code</span><span>work/todo.md</span></span></div>
           <div class="term" data-i="heroHook"><span data-step="6"><span class="y">plancia</span> T3 cites D3, changed today by marta
   D3  Second workshop: <span class="h">North</span>  <span class="d">was: open</span>
   T3  Open the second workshop  <span class="d">work/todo.md:11</span>
@@ -523,14 +561,14 @@ footer p { font-size: 14px; color: var(--muted); }
         </div>
 
         <div class="win web">
-          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="addr" data-i="heroAddr">plancia · aurora-bike-workshop · today</span></div>
+          <div class="win-bar"><span class="addr parts" data-i="heroAddr"><span>plancia</span><span>aurora-bike-workshop</span><span>today</span></span></div>
           <div class="app">
             <div class="side" aria-hidden="true" data-i="heroSide">
               <span class="proj"><i></i>Aurora Bike</span>
               <span class="nav-i on">Today</span><span class="nav-i">Work</span><span class="nav-i">Roadmap</span><span class="nav-i">Decisions</span><span class="nav-i">Documents</span><span class="nav-i">Graph</span>
             </div>
             <div class="main" data-i="heroMain">
-              <div class="main-head"><h3>Today</h3><span class="label">Mon 30 Nov</span></div>
+              <div class="main-head"><span class="h3">Today</span><span class="label">Mon 30 Nov</span></div>
               <div class="tiles">
                 <div class="tile"><span class="label">Due</span><span class="n">1</span></div>
                 <div class="tile stop"><span class="label">Blocked</span><span class="n">3</span></div>
@@ -551,7 +589,7 @@ footer p { font-size: 14px; color: var(--muted); }
         </div>
 
         <div class="win dark t-a">
-          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>marta</b> · claude code</span></div>
+          <div class="win-bar"><span class="who parts"><b>marta</b><span>claude code</span></span></div>
           <div class="term" data-i="heroMarta"><span data-step="1"><span class="p">&gt;</span> D3: we go North. Record it.</span>
 <span data-step="2">  <span class="g">✓</span> work/decisions.md  D3 <span class="h">taken: North</span></span>
 <span data-step="3">  <span class="g">✓</span> radius  T3, 1.4, T6 cite D3</span>
@@ -559,10 +597,9 @@ footer p { font-size: 14px; color: var(--muted); }
 <span class="p">&gt;</span> <span class="cursor" aria-hidden="true"></span></div>
         </div>
       </div>
-      <div class="scene-cap label" aria-hidden="true" data-i="sceneCap">
-        <span><i style="background: var(--ink)"></i>Two agents, two editors</span>
-        <span><i style="background: var(--ok)"></i>One repo, one index</span>
-        <span><i style="background: var(--line-2)"></i>One screen for the team</span>
+      <div class="scene-cap">
+        <p class="label" data-i="sceneCap"><span><i class="key key-term" aria-hidden="true"></i>Two agents, two editors</span><span><i class="key key-index" aria-hidden="true"></i>One repo, one index</span><span><i class="key key-app" aria-hidden="true"></i>One screen for the team</span></p>
+        <button type="button" class="loop-btn" id="hero-pause" hidden>Pause</button>
       </div>
     </div>
   </section>
@@ -571,7 +608,6 @@ footer p { font-size: 14px; color: var(--muted); }
   <section class="block" id="problem">
     <div class="wrap">
       <div class="sec-head" data-i="problemHead">
-        <span class="label">Why</span>
         <h2>Everyone has an agent. Nobody has the same picture.</h2>
         <p>Each person works with their own agent, in their own session, on their own files. A decision changes in one of them and the others keep working on the old version.</p>
       </div>
@@ -579,8 +615,8 @@ footer p { font-size: 14px; color: var(--muted); }
         <div class="lane" data-i="laneWithout">
           <div class="lane-head"><span class="label">Without Plancia</span><span class="badge b-stop">drift</span></div>
           <ol class="events">
-            <li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who"><b>Marta</b>'s agent decides</span><div class="snip">| D3 | Second workshop: North | taken |</div></div></li>
-            <li><time>15:40</time><span class="pt stop"></span><div class="ev"><span class="who"><b>Luca</b>'s agent plans from last week's notes</span><div class="snip">- [~] T3 · Book the lease viewing in the South</div></div></li>
+            <li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who"><b>Marta</b>’s agent decides</span><div class="snip">| D3 | Second workshop: North | taken |</div></div></li>
+            <li><time>15:40</time><span class="pt stop"></span><div class="ev"><span class="who"><b>Luca</b>’s agent plans from last week’s notes</span><div class="snip">- [~] T3 · Book the lease viewing in the South</div></div></li>
             <li><time>Fri</time><span class="pt stop"></span><div class="ev"><span class="who">Someone notices, in a meeting</span></div></li>
           </ol>
           <div class="outcome"><span class="badge b-stop">✕</span>Two plans for one workshop</div>
@@ -588,8 +624,8 @@ footer p { font-size: 14px; color: var(--muted); }
         <div class="lane" data-i="laneWith">
           <div class="lane-head"><span class="label">With Plancia</span><span class="badge b-ok">aligned</span></div>
           <ol class="events">
-            <li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who"><b>Marta</b>'s agent decides and pushes</span><div class="snip">| D3 | Second workshop: North | taken |</div></div></li>
-            <li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who"><b>Luca</b>'s session fetches and opens on the same state</span><div class="snip dark">/today · git fetch · <span class="y">D3 changed by marta</span></div></div></li>
+            <li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who"><b>Marta</b>’s agent decides and pushes</span><div class="snip">| D3 | Second workshop: North | taken |</div></div></li>
+            <li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who"><b>Luca</b>’s session fetches and opens on the same state</span><div class="snip dark"><span class="parts"><span>/today</span><span>git fetch</span><span class="y">D3 changed by marta</span></span></div></div></li>
             <li><time>15:40</time><span class="pt ok"></span><div class="ev"><span class="who">Touching T3, his agent is warned</span><div class="snip dark">T3 cites D3, which changed. <span class="d">Review T3.</span></div></div></li>
           </ol>
           <div class="outcome"><span class="badge b-ok">✓</span>One plan, before anyone asks</div>
@@ -602,7 +638,6 @@ footer p { font-size: 14px; color: var(--muted); }
   <section class="block" id="for">
     <div class="wrap" data-i="forBlock">
       <div class="sec-head">
-        <span class="label">Who it is for</span>
         <h2>For teams whose work already lives in a git repo.</h2>
         <p>Plancia reads the Markdown in your repo: plans, tasks, decisions, notes. It works for a software project and for the rest of a business alike.</p>
       </div>
@@ -618,9 +653,8 @@ footer p { font-size: 14px; color: var(--muted); }
   <section class="block" id="fit">
     <div class="wrap">
       <div class="sec-head" data-i="fitHead">
-        <span class="label">Your repo</span>
         <h2>Keep your folders, your formats and your tools.</h2>
-        <p>There's no layout to adopt. One file describes where things already are, and your agent writes it. Items with an ID get the most out of it: where yours have none, the agent proposes them and waits for your yes.</p>
+        <p>There’s no layout to adopt. One file describes where things already are, and your agent writes it. Items with an ID get the most out of it: where yours have none, the agent proposes them and waits for your yes.</p>
       </div>
       <div class="fit">
         <div class="sources" data-i="fitSources">
@@ -670,7 +704,6 @@ role: owner</div></div>
   <section class="block" id="sources">
     <div class="wrap">
       <div class="sec-head" data-i="sourcesHead">
-        <span class="label">Sources</span>
         <h2>Read a document once. Cite it everywhere.</h2>
         <p>Reports, regulations, datasets and decks you receive become a source with an ID. The agent reads them once, writes down the facts with their page, and checks every quote word for word. After that, everyone reads the card instead of the PDF.</p>
       </div>
@@ -685,7 +718,7 @@ role: owner</div></div>
               <span class="ln"></span><span class="ln s"></span>
             </div>
           </div>
-          <div class="pdf-cap" data-i="pdfCap"><span class="label">cycling-survey-2026.pdf</span><span class="label" style="color: var(--faint)">64 pages · read once</span></div>
+          <div class="pdf-cap" data-i="pdfCap"><code>cycling-survey-2026.pdf</code><span class="label">64 pages, read once</span></div>
         </div>
         <div class="arrow" aria-hidden="true"><svg width="28" height="16" viewBox="0 0 28 16" fill="none"><path d="M0 8h25M19 2l6 6-6 6" stroke="currentColor" stroke-width="1.5"/></svg></div>
         <div class="srccard">
@@ -698,7 +731,7 @@ role: owner</div></div>
             <ul>
               <li><span>Adults who cycle at least once a week: 18%</span><span class="pgref">p. 9</span></li>
               <li><span>Bike commuters, North district against South: 2.1×</span><span class="pgref">tab. 4, p. 14</span></li>
-              <li><span>"Repair is the first reason to visit a bike shop"</span><span class="pgref">p. 31</span></li>
+              <li><span>“Repair is the first reason to visit a bike shop”</span><span class="pgref">p. 31</span></li>
             </ul>
           </div>
         </div>
@@ -723,9 +756,8 @@ in  cycling-survey-2026.pdf</div>
   <section class="block" id="team">
     <div class="wrap">
       <div class="sec-head" data-i="teamHead">
-        <span class="label">For the team</span>
         <h2>Your agents do the work. The whole team sees the full picture.</h2>
-        <p>A read-only web app shows what's due, who has what, where the roadmap stands, and what each decision touches and how it got there, also to the people who never open a terminal. It runs on your own accounts, and its GitHub App indexes every push without adding anything to the repo. The tour below is drawn from it.</p>
+        <p>A read-only web app shows what’s due, who has what, where the roadmap stands, and what each decision touches and how it got there, also to the people who never open a terminal. It runs on your own accounts, and its GitHub App indexes every push without adding anything to the repo. The tour below is drawn from it.</p>
       </div>
       <div class="tour">
         <div class="tour-tabs" role="tablist" aria-label="Screens of the web app">
@@ -733,9 +765,9 @@ in  cycling-survey-2026.pdf</div>
           <button type="button" role="tab" id="tt-decision" aria-selected="false" aria-controls="tp-decision" tabindex="-1" data-i="tabDecision">Decision</button>
           <button type="button" role="tab" id="tt-work" aria-selected="false" aria-controls="tp-work" tabindex="-1" data-i="tabWork">Work</button>
           <button type="button" role="tab" id="tt-sources" aria-selected="false" aria-controls="tp-sources" tabindex="-1" data-i="tabSources">Sources</button>
-        </div>
+        </div><button type="button" class="loop-btn" id="tour-pause" hidden>Pause</button>
         <div class="win">
-          <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="addr" id="tour-addr">plancia · aurora-bike-workshop · today</span></div>
+          <div class="win-bar"><span class="addr parts" id="tour-addr"><span>plancia</span><span>aurora-bike-workshop</span><span>today</span></span></div>
           <div class="app">
             <div class="side" aria-hidden="true">
               <span class="proj"><i></i>Aurora Bike</span>
@@ -751,7 +783,7 @@ in  cycling-survey-2026.pdf</div>
               </div>
               <div class="list">
                 <span class="label">Due</span>
-                <div class="row"><span class="id">T1</span><span class="t">Buy the van <small>· Marta · tomorrow</small></span><span class="badge b-wip">in progress</span></div>
+                <div class="row"><span class="id">T1</span><span class="t">Buy the van <small>· Marta, tomorrow</small></span><span class="badge b-wip">in progress</span></div>
               </div>
               <div class="list">
                 <span class="label">Blocked</span>
@@ -766,7 +798,7 @@ in  cycling-survey-2026.pdf</div>
             </div>
 
             <div class="main" id="tp-decision" role="tabpanel" aria-labelledby="tt-decision" hidden data-i="tpDecision">
-              <div class="dec-title"><span class="label">Decision · work/decisions.md</span><h3>D3 · Second workshop: North</h3></div>
+              <div class="dec-title"><span class="label">Decision D3 · work/decisions.md</span><h3>Second workshop: North</h3></div>
               <div class="kv">
                 <div><span class="label">Status</span><span><span class="badge b-ok">taken</span></span></div>
                 <div><span class="label">Date</span><span>30 Nov 2026</span></div>
@@ -785,7 +817,7 @@ in  cycling-survey-2026.pdf</div>
                     <time>2 Nov</time><span class="pt"></span>
                     <div class="tl-b">
                       <div class="tl-h"><span class="id">D3</span><span class="t">Second workshop: North or South?</span><span class="badge b-wip">open</span></div>
-                      <small>work/decisions.md:15</small>
+                      <code>work/decisions.md:15</code>
                     </div>
                   </li>
                   <li>
@@ -836,7 +868,7 @@ in  cycling-survey-2026.pdf</div>
                     <tr><td class="id">S2</td><td>Regional Cycling Survey 2026</td><td>report</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">read</span></td></tr>
                     <tr><td class="id">S3</td><td>Commercial lease rules</td><td>regulation</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">read</span></td></tr>
                     <tr><td class="id">S4</td><td>Used van listings, North</td><td>data</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">read</span></td></tr>
-                    <tr><td class="id">S5</td><td>Landlord's offer</td><td>offer</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">to read</span></td></tr>
+                    <tr><td class="id">S5</td><td>Landlord’s offer</td><td>offer</td><td>2026-11</td><td>B</td><td class="u">none</td><td><span class="badge b-wip">to read</span></td></tr>
                   </tbody>
                 </table>
               </div>
@@ -851,12 +883,11 @@ in  cycling-survey-2026.pdf</div>
   <section class="block" id="proactive">
     <div class="wrap">
       <div class="sec-head" data-i="proHead">
-        <span class="label">A proactive agent</span>
         <h2>Close a task. Your agent updates everything that depends on it.</h2>
         <p>You say what happened. The agent knows which other files that touches, where they are, and what they should say now. Plancia checks that it did it.</p>
       </div>
       <div class="win">
-        <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="addr">marta · claude code · aurora-bike-workshop</span></div>
+        <div class="win-bar"><span class="addr parts"><span>marta</span><span>claude code</span><span>aurora-bike-workshop</span></span></div>
         <div class="turn-body" data-i="proTurn">
           <div class="ask">The van is bought. €4,800, from the dealer in the North.</div>
           <div class="reply">
@@ -870,7 +901,7 @@ in  cycling-survey-2026.pdf</div>
               <li><span class="f">plancia check</span><span class="what">0 problems <small>· before the push</small></span><span class="by"><span class="badge b-ok">check</span></span></li>
             </ul>
             <div class="keys">
-              <span><span class="badge b-rule">rule</span>written in the repo's map, followed by the agent: the template has these; in your repo, the rules your CLAUDE.md gives</span>
+              <span><span class="badge b-rule">rule</span>written in the repo’s map, followed by the agent: the template has these; in your repo, the rules your CLAUDE.md gives</span>
               <span><span class="badge b-ink">hook</span>runs on its own, after every edit or answer</span>
               <span><span class="badge b-ok">check</span>stops the push if something is out of step</span>
             </div>
@@ -880,7 +911,7 @@ in  cycling-survey-2026.pdf</div>
       <div class="notes3" data-i="proNotes">
         <div><span class="label">Knows where things are</span><p>The map and the schema say which file holds what. The agent goes straight to it instead of searching.</p></div>
         <div><span class="label">Knows what depends on what</span><p>After every edit, the radius lists what cites the item it touched, so nothing that relied on it is left behind.</p></div>
-        <div><span class="label">Can't forget</span><p>Hooks ask for the log when real work was done, and the check blocks a push with a broken link or an orphan ID.</p></div>
+        <div><span class="label">Can’t forget</span><p>Hooks ask for the log when real work was done, and the check blocks a push with a broken link or an orphan ID.</p></div>
       </div>
     </div>
   </section>
@@ -890,7 +921,6 @@ in  cycling-survey-2026.pdf</div>
     <div class="wrap agent-grid">
       <div class="agent-wins" data-i="agentsWins">
         <div class="sec-head">
-          <span class="label">For agents</span>
           <h2>Your agents go straight to the fact.</h2>
           <p>With an ID on every item and one home for every fact, they open the line they need instead of rereading whole files. Plancia proposes that layout and checks it on every push, so it holds as the repo grows.</p>
         </div>
@@ -907,7 +937,7 @@ in  cycling-survey-2026.pdf</div>
         <p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 questions on one invented company written three ways with the same facts, Claude Sonnet. Every answer was right in every layout, so what changes is the cost. Every run is in the repo.</p>
       </div>
       <div class="win dark">
-        <div class="win-bar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span class="who"><b>terminal</b> · plancia</span></div>
+        <div class="win-bar"><span class="who parts"><b>terminal</b><span>plancia</span></span></div>
         <div class="term" data-i="agentsTerm"><span class="p">$</span> plancia show D3
 <span class="h">D3 · decision · taken</span> · work/decisions.md:16
 Second workshop: North
@@ -934,7 +964,6 @@ History (2 versions, oldest first):
   <section class="block" id="setup">
     <div class="wrap setup">
       <div class="sec-head">
-        <span class="label" data-i="setupLabel">Set it up</span>
         <h2 data-i="setupTitle">Point your agent here. It does the rest.</h2>
         <p data-i="setupLede">Paste this into Claude Code, Codex or Cursor, inside your repo. Your agent writes the schema, checks it, and asks before touching anything else.</p>
         <div class="files" aria-label="Machine-readable files">
@@ -945,7 +974,7 @@ History (2 versions, oldest first):
       <div>
         <div class="prompt">
           <div class="prompt-bar"><span class="label" data-i="promptLabel">Prompt for your agent</span><button type="button" id="copy-prompt">Copy</button></div>
-          <div class="prompt-text" id="prompt-text" data-i="promptText">Set up Plancia on this repo. Follow the guide at <span class="setup-url">setup.md</span>. Don't move, rename or rewrite any of my files.</div>
+          <div class="prompt-text" id="prompt-text" data-i="promptText">Set up Plancia on this repo. Follow the guide at <span class="setup-url">setup.md</span>. Don’t move, rename or rewrite any of my files.</div>
         </div>
         <ol class="agent-steps" data-i="agentSteps">
           <li><span class="n">1</span><span>Reads your files and finds what repeats.</span></li>
@@ -975,7 +1004,7 @@ History (2 versions, oldest first):
 <footer>
   <div class="wrap">
     <a class="brand" href="#top"><svg class="mk" viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><path d="M8.25 30.5V5.25H16.5a8.75 8.75 0 0 1 0 17.5H8.25" stroke-width="2.5"/><path class="sea" d="M8.25 14H25.25a8.75 8.75 0 0 1-8.75 8.75H8.25z" fill="currentColor" stroke="none"/></svg>plancia</a>
-    <p data-i="footer"><i>Plancia</i> is Italian for a ship's bridge: the place you steer from.</p>
+    <p data-i="footer"><i>Plancia</i> is Italian for a ship’s bridge: the place you steer from.</p>
     <nav class="foot-links" aria-label="Project"><a href="/docs/">Docs</a><a href="/changelog/">Changelog</a><a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a><a href="https://www.apache.org/licenses/LICENSE-2.0">Apache 2.0</a><a href="setup.md">setup.md</a><a href="llms.txt">llms.txt</a></nav>
     <p class="maintainer" data-i="maintainer">Made and maintained by Lorenzo Lodigiani. Questions and bugs: <a href="https://github.com/LorenzoLodigiani/plancia/issues">GitHub issues</a>.</p>
   </div>
@@ -986,37 +1015,37 @@ History (2 versions, oldest first):
   /* Italian text. The English is in the page itself, so agents and crawlers read it without running anything. */
   var IT = {
     navCta: 'Configura',
-    hero: '<a class="chip label" href="https://github.com/LorenzoLodigiani/plancia"><span class="dot"></span>Open source · Apache 2.0 <span aria-hidden="true">↗</span></a>' +
+    hero: '<a class="chip label" href="https://github.com/LorenzoLodigiani/plancia">Open source, Apache 2.0</a>' +
       '<h1>Una memoria condivisa per tutti gli agenti del tuo team.</h1>' +
       '<p class="lede">Plancia legge i piani, le task e le decisioni che hai già nel repo, così come li tieni. Ogni agente e ogni persona del team lavorano sullo stesso quadro, aggiornato.</p>' +
-      '<div class="cta"><a class="btn" href="#setup" data-umami-event="setup">Configuralo con il tuo agente <span class="go" aria-hidden="true">→</span></a><a class="btn ghost" href="#problem">Scopri perché</a></div>',
+      '<div class="cta"><a class="btn" href="#setup" data-umami-event="setup">Configuralo con il tuo agente</a><a class="btn ghost" href="#problem">Scopri perché</a></div>',
     heroHook: '<span data-step="6"><span class="y">plancia</span> T3 cita D3, cambiata oggi da marta\n  D3  Seconda officina: <span class="h">Nord</span>  <span class="d">prima: aperta</span>\n  T3  Aprire la seconda officina  <span class="d">work/todo.md:11</span>\n<span class="d">Rivedi T3 prima del commit.</span></span>',
-    heroAddr: 'plancia · ciclofficina-aurora · oggi',
+    heroAddr: '<span>plancia</span><span>ciclofficina-aurora</span><span>oggi</span>',
     heroSide: '<span class="proj"><i></i>Ciclofficina Aurora</span><span class="nav-i on">Oggi</span><span class="nav-i">Lavoro</span><span class="nav-i">Roadmap</span><span class="nav-i">Decisioni</span><span class="nav-i">Documenti</span><span class="nav-i">Grafo</span>',
-    heroMain: '<div class="main-head"><h3>Oggi</h3><span class="label">Lun 30 nov</span></div>' +
+    heroMain: '<div class="main-head"><span class="h3">Oggi</span><span class="label">Lun 30 nov</span></div>' +
       '<div class="tiles"><div class="tile"><span class="label">In scadenza</span><span class="n">1</span></div><div class="tile stop"><span class="label">Bloccate</span><span class="n">3</span></div><div class="tile wip"><span class="label">Da decidere</span><span class="n">1</span></div></div>' +
       '<div class="list"><span class="label">Cambiato da ieri</span>' +
       '<div class="row" data-step="5"><span class="id">D3</span><span class="t">Seconda officina: Nord <small>· marta</small></span><span class="badge b-ok">presa</span></div>' +
-      '<div class="row"><span class="id">T2</span><span class="t">Ridipingere l\'insegna <small>· luca</small></span><span class="badge b-ok">fatta</span></div></div>' +
+      '<div class="row"><span class="id">T2</span><span class="t">Ridipingere l’insegna <small>· luca</small></span><span class="badge b-ok">fatta</span></div></div>' +
       '<div class="list"><span class="label">Bloccate</span>' +
       '<div class="row"><span class="id">I1</span><span class="t">Il concessionario del furgone ha chiuso <small>· Marta</small></span><span class="badge b-stop">aperto</span></div>' +
       '<div class="row"><span class="id">T3</span><span class="t">Aprire la seconda officina <small>· Marta + Luca</small></span><span class="badge b-stop">bloccata</span></div></div>',
     heroMarta: '<span data-step="1"><span class="p">&gt;</span> D3: andiamo a Nord. Registralo.</span>\n<span data-step="2">  <span class="g">✓</span> work/decisions.md  D3 <span class="h">presa: Nord</span></span>\n<span data-step="3">  <span class="g">✓</span> raggio  T3, 1.4, T6 citano D3</span>\n<span data-step="4">  <span class="g">✓</span> push fatto · indice aggiornato</span>\n<span class="p">&gt;</span> <span class="cursor" aria-hidden="true"></span>',
-    sceneCap: '<span><i style="background: var(--ink)"></i>Due agenti, due editor</span><span><i style="background: var(--ok)"></i>Un repo, un indice</span><span><i style="background: var(--line-2)"></i>Una schermata per il team</span>',
+    sceneCap: '<span><i class="key key-term" aria-hidden="true"></i>Due agenti, due editor</span><span><i class="key key-index" aria-hidden="true"></i>Un repo, un indice</span><span><i class="key key-app" aria-hidden="true"></i>Una schermata per il team</span>',
 
-    problemHead: '<span class="label">Perché</span><h2>Tutti hanno un agente. Nessuno ha lo stesso quadro.</h2><p>Ognuno lavora con il suo agente, nella sua sessione, sui suoi file. Una decisione cambia in uno di questi, e gli altri continuano a lavorare sulla versione vecchia.</p>',
+    problemHead: '<h2>Tutti hanno un agente. Nessuno ha lo stesso quadro.</h2><p>Ognuno lavora con il suo agente, nella sua sessione, sui suoi file. Una decisione cambia in uno di questi, e gli altri continuano a lavorare sulla versione vecchia.</p>',
     laneWithout: '<div class="lane-head"><span class="label">Senza Plancia</span><span class="badge b-stop">deriva</span></div><ol class="events">' +
-      '<li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who">L\'agente di <b>Marta</b> decide</span><div class="snip">| D3 | Seconda officina: Nord | presa |</div></div></li>' +
-      '<li><time>15:40</time><span class="pt stop"></span><div class="ev"><span class="who">L\'agente di <b>Luca</b> pianifica dalle note della settimana scorsa</span><div class="snip">- [~] T3 · Prenotare la visita del locale a Sud</div></div></li>' +
+      '<li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who">L’agente di <b>Marta</b> decide</span><div class="snip">| D3 | Seconda officina: Nord | presa |</div></div></li>' +
+      '<li><time>15:40</time><span class="pt stop"></span><div class="ev"><span class="who">L’agente di <b>Luca</b> pianifica dalle note della settimana scorsa</span><div class="snip">- [~] T3 · Prenotare la visita del locale a Sud</div></div></li>' +
       '<li><time>Ven</time><span class="pt stop"></span><div class="ev"><span class="who">Qualcuno se ne accorge, in riunione</span></div></li></ol>' +
       '<div class="outcome"><span class="badge b-stop">✕</span>Due piani per una sola officina</div>',
     laneWith: '<div class="lane-head"><span class="label">Con Plancia</span><span class="badge b-ok">allineati</span></div><ol class="events">' +
-      '<li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who">L\'agente di <b>Marta</b> decide e fa push</span><div class="snip">| D3 | Seconda officina: Nord | presa |</div></div></li>' +
-      '<li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who">La sessione di <b>Luca</b> fa fetch e si apre sullo stesso stato</span><div class="snip dark">/today · git fetch · <span class="y">D3 cambiata da marta</span></div></div></li>' +
+      '<li><time>10:02</time><span class="pt"></span><div class="ev"><span class="who">L’agente di <b>Marta</b> decide e fa push</span><div class="snip">| D3 | Seconda officina: Nord | presa |</div></div></li>' +
+      '<li><time>15:38</time><span class="pt"></span><div class="ev"><span class="who">La sessione di <b>Luca</b> fa fetch e si apre sullo stesso stato</span><div class="snip dark"><span class="parts"><span>/today</span><span>git fetch</span><span class="y">D3 cambiata da marta</span></span></div></div></li>' +
       '<li><time>15:40</time><span class="pt ok"></span><div class="ev"><span class="who">Quando tocca T3, il suo agente viene avvisato</span><div class="snip dark">T3 cita D3, che è cambiata. <span class="d">Rivedi T3.</span></div></div></li></ol>' +
       '<div class="outcome"><span class="badge b-ok">✓</span>Un solo piano, prima che qualcuno lo chieda</div>',
 
-    fitHead: '<span class="label">Il tuo repo</span><h2>Tieni le tue cartelle, i tuoi formati e i tuoi strumenti.</h2><p>Non c\'è una struttura da adottare. Un file descrive dove stanno già le cose, e lo scrive il tuo agente. Gli elementi con un ID ne ricavano di più: dove i tuoi non ce l\'hanno, l\'agente li propone e aspetta il tuo sì.</p>',
+    fitHead: '<h2>Tieni le tue cartelle, i tuoi formati e i tuoi strumenti.</h2><p>Non c’è una struttura da adottare. Un file descrive dove stanno già le cose, e lo scrive il tuo agente. Gli elementi con un ID ne ricavano di più: dove i tuoi non ce l’hanno, l’agente li propone e aspetta il tuo sì.</p>',
     fitSources: '<div class="src"><span class="label">Checklist</span><div class="ex"><b>notes/todo.md</b>\n- [ ] Chiamare la banca · entro 4 dic</div></div>' +
       '<div class="src"><span class="label">ADR</span><div class="ex"><b>docs/adr/0007-postgres.md</b>\nstatus: accepted</div></div>' +
       '<div class="src"><span class="label">Tabelle</span><div class="ex"><b>risks.md</b>\n| R2 | Furgone consegnato in ritardo |</div></div>' +
@@ -1024,93 +1053,92 @@ History (2 versions, oldest first):
     yamlComment: '# le tue parole',
     indexBox: '<span class="label">Un indice</span><ul><li><span>Task</span><span>42</span></li><li><span>Decisioni</span><span>18</span></li><li><span>Persone</span><span>6</span></li><li><span>Citazioni</span><span>311</span></li></ul>',
     fitNotes: '<div><span class="label">Cosa legge</span><p>Le righe con una forma ripetuta, le tabelle e i file con i campi in intestazione diventano elementi con stato, owner e scadenza. Tutto il resto è indicizzato come documento, con link e ID citati.</p></div>' +
-      '<div><span class="label">Anche Obsidian</span><p>Un vault si legge così com\'è: i wikilink sono link, nell\'indice, nel grafo e nella web app.</p></div>',
+      '<div><span class="label">Anche Obsidian</span><p>Un vault si legge così com’è: i wikilink sono link, nell’indice, nel grafo e nella web app.</p></div>',
 
-    sourcesHead: '<span class="label">Fonti</span><h2>Leggi un documento una volta. Citalo ovunque.</h2><p>Rapporti, norme, dati e deck che ricevi diventano una fonte con un ID. L\'agente li legge una volta, annota i fatti con la loro pagina e controlla ogni citazione parola per parola. Da lì in poi tutti leggono la scheda, non il PDF.</p>',
+    sourcesHead: '<h2>Leggi un documento una volta. Citalo ovunque.</h2><p>Rapporti, norme, dati e deck che ricevi diventano una fonte con un ID. L’agente li legge una volta, annota i fatti con la loro pagina e controlla ogni citazione parola per parola. Da lì in poi tutti leggono la scheda, non il PDF.</p>',
     pdfTitle: 'Indagine regionale sulla bicicletta 2026',
-    pdfCap: '<span class="label">indagine-bici-2026.pdf</span><span class="label" style="color: var(--faint)">64 pagine · letto una volta</span>',
+    pdfCap: '<code>indagine-bici-2026.pdf</code><span class="label">64 pagine, letto una volta</span>',
     srcBody: '<h3>S2 · Indagine regionale sulla bicicletta 2026</h3><ul>' +
       '<li><span>Adulti che vanno in bici almeno una volta a settimana: 18%</span><span class="pgref">p. 9</span></li>' +
       '<li><span>Pendolari in bici, quartiere Nord rispetto a Sud: 2,1×</span><span class="pgref">tab. 4, p. 14</span></li>' +
-      '<li><span>"La riparazione è il primo motivo per entrare in un negozio di bici"</span><span class="pgref">p. 31</span></li></ul>',
+      '<li><span>“La riparazione è il primo motivo per entrare in un negozio di bici”</span><span class="pgref">p. 31</span></li></ul>',
     srcUsed: '<div class="cite"><span class="where">work/decisions.md · D3</span><span>Seconda officina: Nord. Il doppio dei pendolari in bici <mark>S2, p. 14</mark></span></div>' +
       '<div class="cite"><span class="where">work/market.md:12</span><span>Ciclisti settimanali nella zona: 18% <mark>S2, p. 9</mark></span></div>' +
       '<div class="verify"><span class="p">$</span> plancia source check S2\n<span class="g">3 citazioni su 3 trovate alla lettera</span>\nin  cycling-survey-2026.pdf</div>',
     sourcesNotes: '<div><span class="label">Ogni numero ha una pagina</span><p>Un dato in un piano cita la sua fonte e la pagina. Chiunque, persona o agente, lo controlla in pochi secondi.</p></div>' +
       '<div><span class="label">Arriva un rapporto più recente</span><p>Segni la fonte vecchia come superata e il raggio mostra ogni decisione e documento che si basava su di lei.</p></div>' +
-      '<div><span class="label">Un solo ingresso</span><p>Tutto ciò che arriva da fuori prende un ID e una scheda, ed entra nell\'indice accanto alle tue task e decisioni.</p></div>',
+      '<div><span class="label">Un solo ingresso</span><p>Tutto ciò che arriva da fuori prende un ID e una scheda, ed entra nell’indice accanto alle tue task e decisioni.</p></div>',
 
-    teamHead: '<span class="label">Per il team</span><h2>I tuoi agenti fanno il lavoro. Tutto il team vede il quadro completo.</h2><p>Una web app in sola lettura mostra cosa scade, chi ha cosa, a che punto è la roadmap e, per ogni decisione, cosa tocca e come ci si è arrivati, anche a chi non apre mai un terminale. Gira sui tuoi account, e la sua GitHub App indicizza ogni push senza aggiungere niente al repo. Il giro qui sotto è ridisegnato da lei.</p>',
+    teamHead: '<h2>I tuoi agenti fanno il lavoro. Tutto il team vede il quadro completo.</h2><p>Una web app in sola lettura mostra cosa scade, chi ha cosa, a che punto è la roadmap e, per ogni decisione, cosa tocca e come ci si è arrivati, anche a chi non apre mai un terminale. Gira sui tuoi account, e la sua GitHub App indicizza ogni push senza aggiungere niente al repo. Il giro qui sotto è ridisegnato da lei.</p>',
     tabToday: 'Oggi', tabDecision: 'Decisione', tabWork: 'Lavoro', tabSources: 'Fonti',
     sideToday: 'Oggi', sideWork: 'Lavoro', sideRoadmap: 'Roadmap', sideDecisions: 'Decisioni', sideSources: 'Fonti', sideDocs: 'Documenti', sideGraph: 'Grafo',
     tpToday: '<div class="main-head"><h3>Oggi</h3><span class="label">Lun 30 nov · tutti</span></div>' +
       '<div class="tiles"><div class="tile"><span class="label">Entro 14 giorni</span><span class="n">1</span></div><div class="tile stop"><span class="label">Bloccate</span><span class="n">3</span></div><div class="tile wip"><span class="label">Da decidere</span><span class="n">1</span></div></div>' +
-      '<div class="list"><span class="label">In scadenza</span><div class="row"><span class="id">T1</span><span class="t">Comprare il furgone <small>· Marta · domani</small></span><span class="badge b-wip">in corso</span></div></div>' +
+      '<div class="list"><span class="label">In scadenza</span><div class="row"><span class="id">T1</span><span class="t">Comprare il furgone <small>· Marta, domani</small></span><span class="badge b-wip">in corso</span></div></div>' +
       '<div class="list"><span class="label">Bloccate</span>' +
       '<div class="row"><span class="id">1.4</span><span class="t">Pagamenti online <small>· in attesa della banca</small></span><span class="badge b-stop">bloccata</span></div>' +
       '<div class="row"><span class="id">I1</span><span class="t">Il concessionario del furgone ha chiuso <small>· Marta</small></span><span class="badge b-stop">aperto</span></div>' +
       '<div class="row"><span class="id">T3</span><span class="t">Aprire la seconda officina <small>· Marta + Luca</small></span><span class="badge b-stop">bloccata</span></div></div>' +
       '<div class="list"><span class="label">Da decidere</span><div class="row"><span class="id">D5</span><span class="t">Riaprire il lunedì? <small>· scade oggi</small></span><span class="badge b-wip">aperta</span></div></div>',
-    tpDecision: '<div class="dec-title"><span class="label">Decisione · work/decisions.md</span><h3>D3 · Seconda officina: Nord</h3></div>' +
+    tpDecision: '<div class="dec-title"><span class="label">Decisione D3 · work/decisions.md</span><h3>Seconda officina: Nord</h3></div>' +
       '<div class="kv"><div><span class="label">Stato</span><span><span class="badge b-ok">presa</span></span></div><div><span class="label">Data</span><span>30 nov 2026</span></div><div><span class="label">Citata da</span><span>4 elementi</span></div></div>' +
       '<div class="list"><span class="label">Raggio · cosa rivedere se cambia</span>' +
       '<div class="row"><span class="id">T3</span><span class="t">Aprire la seconda officina <small>· work/todo.md:11</small></span><span class="badge b-stop">bloccata</span></div>' +
       '<div class="row"><span class="id">1.4</span><span class="t">Pagamenti online per la nuova sede <small>· product/phase-1.md:10</small></span><span class="badge b-todo">da fare</span></div>' +
-      '<div class="row"><span class="id">T6</span><span class="t">Firmare il contratto d\'affitto <small>· work/todo.md:15</small></span><span class="badge b-todo">da fare</span></div></div>' +
+      '<div class="row"><span class="id">T6</span><span class="t">Firmare il contratto d’affitto <small>· work/todo.md:15</small></span><span class="badge b-todo">da fare</span></div></div>' +
       '<div class="list"><span class="label">Storia · come ci si è arrivati</span><ol class="tl">' +
-      '<li><time>2 nov</time><span class="pt"></span><div class="tl-b"><div class="tl-h"><span class="id">D3</span><span class="t">Seconda officina: Nord o Sud?</span><span class="badge b-wip">aperta</span></div><small>work/decisions.md:15</small></div></li>' +
+      '<li><time>2 nov</time><span class="pt"></span><div class="tl-b"><div class="tl-h"><span class="id">D3</span><span class="t">Seconda officina: Nord o Sud?</span><span class="badge b-wip">aperta</span></div><code>work/decisions.md:15</code></div></li>' +
       '<li><time>30 nov</time><span class="pt on"></span><div class="tl-b"><div class="tl-h"><span class="id">D3</span><span class="t">Seconda officina: Nord</span><span class="badge b-ok">presa</span><span class="cur">attuale</span></div>' +
       '<div class="brought"><span class="label">Porta</span><span class="id">S2</span><span class="t">Indagine regionale sulla bicicletta 2026 <small>· tab. 4, p. 14</small></span></div></div></li></ol></div>',
     tpWork: '<div class="main-head"><h3>Lavoro</h3><span class="label">Task e passi del prodotto</span></div><div class="kanban">' +
       '<div class="col"><div class="col-head"><span class="label"><i style="background: var(--line-2)"></i>Da fare</span><span class="label">3</span></div>' +
-      '<div class="card"><span class="id">T6</span>Firmare il contratto d\'affitto<small>Marta</small></div><div class="card"><span class="id">2.2</span>Modulo per prenotare il ritiro<small>Luca</small></div><div class="card"><span class="id">T7</span>Assumere un meccanico<small>Marta</small></div></div>' +
+      '<div class="card"><span class="id">T6</span>Firmare il contratto d’affitto<small>Marta</small></div><div class="card"><span class="id">2.2</span>Modulo per prenotare il ritiro<small>Luca</small></div><div class="card"><span class="id">T7</span>Assumere un meccanico<small>Marta</small></div></div>' +
       '<div class="col"><div class="col-head"><span class="label"><i style="background: var(--wip)"></i>In corso</span><span class="label">2</span></div>' +
       '<div class="card"><span class="id">T1</span>Comprare il furgone<small>Marta · domani</small></div><div class="card"><span class="id">2.1</span>Scegliere il furgone usato<small>Luca</small></div></div>' +
       '<div class="col"><div class="col-head"><span class="label"><i style="background: var(--stop)"></i>Bloccate</span><span class="label">2</span></div>' +
       '<div class="card"><span class="id">T3</span>Aprire la seconda officina<small>Marta + Luca</small></div><div class="card"><span class="id">1.4</span>Pagamenti online<small>in attesa della banca</small></div></div>' +
       '<div class="col"><div class="col-head"><span class="label"><i style="background: var(--ok)"></i>Fatte</span><span class="label">2</span></div>' +
-      '<div class="card"><span class="id">T2</span>Ridipingere l\'insegna<small>Luca</small></div><div class="card"><span class="id">1.1</span>Listino prezzi online<small>Luca</small></div></div></div>',
+      '<div class="card"><span class="id">T2</span>Ridipingere l’insegna<small>Luca</small></div><div class="card"><span class="id">1.1</span>Listino prezzi online<small>Luca</small></div></div></div>',
     tpSources: '<div class="main-head"><h3>Fonti</h3><span class="label">5 fonti · 4 lette</span></div><div class="reg-wrap"><table class="reg">' +
       '<thead><tr><th>ID</th><th>Fonte</th><th>Tipo</th><th>Data</th><th>Aut.</th><th>Usata in</th><th>Stato</th></tr></thead><tbody>' +
       '<tr><td class="id">S1</td><td>Rapporto sul mercato dei negozi di bici</td><td>rapporto</td><td>2025-11</td><td>B</td><td class="u">market.md</td><td><span class="badge b-todo">superata</span></td></tr>' +
       '<tr><td class="id">S2</td><td>Indagine regionale sulla bicicletta 2026</td><td>rapporto</td><td>2026-09</td><td>A</td><td class="u">D3, market.md</td><td><span class="badge b-ok">letta</span></td></tr>' +
       '<tr><td class="id">S3</td><td>Norme sugli affitti commerciali</td><td>norma</td><td>2024-03</td><td>A</td><td class="u">T6</td><td><span class="badge b-ok">letta</span></td></tr>' +
       '<tr><td class="id">S4</td><td>Annunci di furgoni usati, Nord</td><td>dati</td><td>2026-11</td><td>C</td><td class="u">T1, 2.1</td><td><span class="badge b-ok">letta</span></td></tr>' +
-      '<tr><td class="id">S5</td><td>Offerta del proprietario</td><td>offerta</td><td>2026-11</td><td>B</td><td class="u">—</td><td><span class="badge b-wip">da leggere</span></td></tr>' +
+      '<tr><td class="id">S5</td><td>Offerta del proprietario</td><td>offerta</td><td>2026-11</td><td>B</td><td class="u">nessuna</td><td><span class="badge b-wip">da leggere</span></td></tr>' +
       '</tbody></table></div>',
 
-    proHead: '<span class="label">Un agente proattivo</span><h2>Chiudi una task. Il tuo agente aggiorna tutto quello che ne dipende.</h2><p>Tu dici cosa è successo. L\'agente sa quali altri file tocca, dove sono e cosa devono dire adesso. Plancia controlla che l\'abbia fatto.</p>',
+    proHead: '<h2>Chiudi una task. Il tuo agente aggiorna tutto quello che ne dipende.</h2><p>Tu dici cosa è successo. L’agente sa quali altri file tocca, dove sono e cosa devono dire adesso. Plancia controlla che l’abbia fatto.</p>',
     proTurn: '<div class="ask">Il furgone è comprato. 4.800 €, dal concessionario del Nord.</div><div class="reply"><p>Fatto. T1 è chiusa, ed ecco cosa è cambiato insieme a lei:</p><ul class="changes">' +
       '<li><span class="f">work/todo.md</span><span class="what">T1 Comprare il furgone → fatta <small>· prezzo e concessionario annotati</small></span><span class="by"><span class="badge b-rule">regola</span></span></li>' +
-      '<li><span class="f">archive/done.md</span><span class="what">T1 spostata nell\'archivio, sotto la sua fase</span><span class="by"><span class="badge b-rule">regola</span></span></li>' +
+      '<li><span class="f">archive/done.md</span><span class="what">T1 spostata nell’archivio, sotto la sua fase</span><span class="by"><span class="badge b-rule">regola</span></span></li>' +
       '<li><span class="f">product/phase-2.md</span><span class="what">2.1 Scegliere il furgone usato ✅ <small>· Stato riscritto</small></span><span class="by"><span class="badge b-rule">regola</span></span></li>' +
       '<li><span class="f">work/decisions.md</span><span class="what">D2 è citata da T1 e 2.1: regge ancora, niente da cambiare</span><span class="by"><span class="badge b-ink">hook del raggio</span></span></li>' +
       '<li><span class="f">log/2026-11-30.md</span><span class="what">Voce del giorno, con T1 e 2.1</span><span class="by"><span class="badge b-ink">hook del log</span></span></li>' +
       '<li><span class="f">plancia check</span><span class="what">0 problemi <small>· prima del push</small></span><span class="by"><span class="badge b-ok">controllo</span></span></li></ul>' +
-      '<div class="keys"><span><span class="badge b-rule">regola</span>scritta nella mappa del repo, seguita dall\'agente: il template ha queste; nel tuo repo, le regole che dà il tuo CLAUDE.md</span><span><span class="badge b-ink">hook</span>parte da solo, dopo ogni modifica o risposta</span><span><span class="badge b-ok">controllo</span>ferma il push se qualcosa non torna</span></div></div>',
-    proNotes: '<div><span class="label">Sa dove sono le cose</span><p>La mappa e lo schema dicono quale file contiene cosa. L\'agente ci va diretto invece di cercare.</p></div>' +
-      '<div><span class="label">Sa cosa dipende da cosa</span><p>Dopo ogni modifica, il raggio elenca cosa cita l\'elemento toccato, così niente di quello che ci si appoggiava resta indietro.</p></div>' +
-      '<div><span class="label">Non può dimenticarsene</span><p>Gli hook chiedono il log quando c\'è stato lavoro vero, e il controllo blocca un push con un link rotto o un ID orfano.</p></div>',
+      '<div class="keys"><span><span class="badge b-rule">regola</span>scritta nella mappa del repo, seguita dall’agente: il template ha queste; nel tuo repo, le regole che dà il tuo CLAUDE.md</span><span><span class="badge b-ink">hook</span>parte da solo, dopo ogni modifica o risposta</span><span><span class="badge b-ok">controllo</span>ferma il push se qualcosa non torna</span></div></div>',
+    proNotes: '<div><span class="label">Sa dove sono le cose</span><p>La mappa e lo schema dicono quale file contiene cosa. L’agente ci va diretto invece di cercare.</p></div>' +
+      '<div><span class="label">Sa cosa dipende da cosa</span><p>Dopo ogni modifica, il raggio elenca cosa cita l’elemento toccato, così niente di quello che ci si appoggiava resta indietro.</p></div>' +
+      '<div><span class="label">Non può dimenticarsene</span><p>Gli hook chiedono il log quando c’è stato lavoro vero, e il controllo blocca un push con un link rotto o un ID orfano.</p></div>',
 
-    agentsWins: '<div class="sec-head"><span class="label">Per gli agenti</span><h2>I tuoi agenti leggono meno.</h2><p>Con un ID su ogni elemento e un solo posto per ogni fatto, aprono la riga che serve invece di rileggere file interi. Plancia propone questa struttura e la controlla a ogni push, così regge mentre il repo cresce.</p></div>' +
+    agentsWins: '<div class="sec-head"><h2>I tuoi agenti leggono meno.</h2><p>Con un ID su ogni elemento e un solo posto per ogni fatto, aprono la riga che serve invece di rileggere file interi. Plancia propone questa struttura e la controlla a ogni push, così regge mentre il repo cresce.</p></div>' +
       '<div class="stats"><div class="stat"><span class="label">Contro un repo disordinato</span><span class="n">−64%</span><p>costo per domanda</p></div><div class="stat"><span class="label">Contro un repo disordinato</span><span class="n">−87%</span><p>token letti per domanda</p></div><div class="stat"><span class="label">Contro un repo ordinato</span><span class="n">−13%</span><p>costo per domanda</p></div></div>' +
       '<div class="bars" aria-label="Costo per domanda, Claude Sonnet">' +
       '<div class="bar"><span class="k">disordinato</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="v">$0.099</span></div>' +
       '<div class="bar"><span class="k">ordinato</span><span class="track"><span class="fill" style="width:41.8%"></span></span><span class="v">$0.041</span></div>' +
       '<div class="bar win-row"><span class="k">metodo</span><span class="track"><span class="fill" style="width:36.4%"></span></span><span class="v">$0.036</span></div></div>' +
-      '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 domande su un\'azienda inventata scritta in tre modi con gli stessi fatti, Claude Sonnet. Tutte le risposte giuste in ogni struttura, quindi cambia il costo. Ogni esecuzione è nel repo.</p>',
+      '<p class="source">Benchmark in <a href="https://github.com/LorenzoLodigiani/plancia/tree/main/bench"><code>bench/</code></a>: 84 domande su un’azienda inventata scritta in tre modi con gli stessi fatti, Claude Sonnet. Tutte le risposte giuste in ogni struttura, quindi cambia il costo. Ogni esecuzione è nel repo.</p>',
     agentsTerm: '<span class="p">$</span> plancia show D3\n<span class="h">D3 · decisione · presa</span> · work/decisions.md:16\nSeconda officina: Nord\nStoria (2 versioni, dalla più vecchia):\n  2026-11-02 <span class="y">aperta</span>  Nord o Sud?  <span class="d">work/decisions.md:15</span>\n  2026-11-30 <span class="g">presa</span>   Nord  <span class="d">work/decisions.md:16</span> · porta <span class="y">S2</span>  ← questa\n\n' +
       '<span class="p">$</span> plancia radius D2\n<span class="h">decisione D2</span> Furgone per il ritiro a domicilio: <span class="y">citato 5 volte in 5 file</span>\n  .plancia/closing/agent-van.md:5\n  log/2026-11-10.md:3\n  README.md:4\n  product/phase-2.md:10  <span class="d">passo 2.1 Scegliere il furgone usato</span>\n  work/todo.md:7         <span class="d">task T1 Comprare il furgone</span>\n\n' +
       '<span class="p">$</span> plancia check\n<span class="y">1 problema</span>  work/todo.md:9 cita B3, che non esiste più\n<span class="p">$</span> <span class="cursor" aria-hidden="true"></span>',
 
-    setupLabel: 'Configura',
     setupTitle: 'Punta qui il tuo agente. Al resto pensa lui.',
     setupLede: 'Incolla questo in Claude Code, Codex o Cursor, dentro il tuo repo. Il tuo agente scrive lo schema, lo controlla e chiede prima di toccare qualunque altra cosa.',
     promptLabel: 'Prompt per il tuo agente',
     promptText: 'Configura Plancia su questo repo. Segui la guida in <span class="setup-url">setup.md</span>. Non spostare, rinominare o riscrivere nessuno dei miei file.',
-    agentSteps: '<li><span class="n">1</span><span>Legge i tuoi file e trova cosa si ripete.</span></li><li><span class="n">2</span><span>Scrive <code>.plancia/schema.yaml</code>, l\'unico file nuovo.</span></li><li><span class="n">3</span><span>Lo controlla finché i conteggi tornano con il tuo repo.</span></li><li><span class="n">4</span><span>Ti mostra cosa ha trovato, poi ti chiede del plugin e della web app.</span></li>',
+    agentSteps: '<li><span class="n">1</span><span>Legge i tuoi file e trova cosa si ripete.</span></li><li><span class="n">2</span><span>Scrive <code>.plancia/schema.yaml</code>, l’unico file nuovo.</span></li><li><span class="n">3</span><span>Lo controlla finché i conteggi tornano con il tuo repo.</span></li><li><span class="n">4</span><span>Ti mostra cosa ha trovato, poi ti chiede del plugin e della web app.</span></li>',
     byHand: 'A mano: <code>/plugin marketplace add LorenzoLodigiani/plancia</code>, <code>/plugin install plancia@plancia</code>, poi <code>npx plancia-cli init</code>. Il codice è su <a href="https://github.com/LorenzoLodigiani/plancia">GitHub</a>.',
-    forBlock: '<div class="sec-head"><span class="label">Per chi è</span><h2>Per i team il cui lavoro vive già in un repo git.</h2><p>Plancia legge il Markdown del tuo repo: piani, task, decisioni, note. Funziona allo stesso modo per un progetto software e per il resto di un\'attività.</p></div>' +
+    forBlock: '<div class="sec-head"><h2>Per i team il cui lavoro vive già in un repo git.</h2><p>Plancia legge il Markdown del tuo repo: piani, task, decisioni, note. Funziona allo stesso modo per un progetto software e per il resto di un’attività.</p></div>' +
       '<div class="notes3"><div><span class="label">Fa per te se</span><p>Piani, task, decisioni o note sono Markdown in un repo, e ci lavora più di una persona o di un agente. Qualcuno nel team è a suo agio con un terminale.</p></div>' +
       '<div><span class="label">Non ancora per te se</span><p>Il tuo lavoro vive solo in Notion, Linear o un foglio di calcolo, o nessuno nel team usa git.</p></div>' +
       '<div><span class="label">Se Plancia si ferma</span><p>Non perdi niente. I tuoi file restano Markdown nel tuo repo, Plancia ha aggiunto solo il suo schema, e la web app gira sui tuoi account.</p></div></div>',
@@ -1123,8 +1151,8 @@ History (2 versions, oldest first):
     footer: '<i>Plancia</i> è la plancia di comando di una nave: il posto da cui si governa.'
   };
   var UI = {
-    en: { copy: 'Copy', copied: 'Copied', selected: 'Selected', addr: { today: 'today', decision: 'decisions · D3', work: 'work', sources: 'sources' }, slug: 'aurora-bike-workshop', theme: 'Switch between light and dark', gh: 'Plancia on GitHub' },
-    it: { copy: 'Copia', copied: 'Copiato', selected: 'Selezionato', addr: { today: 'oggi', decision: 'decisioni · D3', work: 'lavoro', sources: 'fonti' }, slug: 'ciclofficina-aurora', theme: 'Passa da chiaro a scuro', gh: 'Plancia su GitHub' }
+    en: { copy: 'Copy', copied: 'Copied', selected: 'Selected', pause: 'Pause', play: 'Play', addr: { today: 'today', decision: ['decisions', 'D3'], work: 'work', sources: 'sources' }, slug: 'aurora-bike-workshop', theme: 'Switch between light and dark', gh: 'Plancia on GitHub' },
+    it: { copy: 'Copia', copied: 'Copiato', selected: 'Selezionato', pause: 'Pausa', play: 'Riproduci', addr: { today: 'oggi', decision: ['decisioni', 'D3'], work: 'lavoro', sources: 'fonti' }, slug: 'ciclofficina-aurora', theme: 'Passa da chiaro a scuro', gh: 'Plancia su GitHub' }
   };
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
@@ -1154,6 +1182,7 @@ History (2 versions, oldest first):
     document.getElementById('copy-prompt').textContent = UI[lang].copy;
     document.getElementById('theme-btn').setAttribute('aria-label', UI[lang].theme);
     document.getElementById('gh').setAttribute('aria-label', UI[lang].gh);
+    loopLabels();
     setupUrl();
     tour(currentTab);
     store('plancia-lang', lang);
@@ -1207,7 +1236,7 @@ History (2 versions, oldest first):
       t.tabIndex = on ? 0 : -1;
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     });
-    addr.textContent = 'plancia · ' + UI[lang].slug + ' · ' + UI[lang].addr[key];
+    addr.innerHTML = ['plancia', UI[lang].slug].concat(UI[lang].addr[key]).map(function (p) { return '<span>' + p + '</span>'; }).join('');
     document.querySelectorAll('#team .nav-i').forEach(function (n) { n.classList.toggle('on', n.getAttribute('data-nav') === key); });
     onTour(key);
   }
@@ -1341,7 +1370,7 @@ History (2 versions, oldest first):
     if (g.after) g.after();
   }
 
-  var head = [['.sec-head > .label', 'wipe', 0, 0], ['h2', 'words', 0, 60], ['.sec-head p', 'up', 0, 180]];
+  var head = [['h2', 'words', 0, 60], ['.sec-head p', 'up', 0, 180]];
   var groups = [
     { el: document.querySelector('#problem'), spec: function () { return head.concat([
       ['.lane', 'up', 90, 120], ['.events li', 'left', 70, 260], ['.events .pt', 'pop', 70, 320], ['.lane-head .badge', 'pop', 90, 300], ['.outcome', 'wipe', 140, 620], ['.outcome .badge', 'pop', 140, 700]]); } },
@@ -1368,6 +1397,7 @@ History (2 versions, oldest first):
     booted = true;
     if (!moving) return;
     document.documentElement.classList.add('motion');
+    heroBtn.hidden = false; tourBtn.hidden = false;
     var pre = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         var g = e.target.__g;
@@ -1391,7 +1421,7 @@ History (2 versions, oldest first):
   var scene = document.querySelector('.scene');
   var heroGroup = { el: hero, span: 1400, spec: function () { return [
     ['.chip', 'wipe', 0, 0], ['h1', 'words', 0, 80], ['.lede', 'up', 0, 380], ['.cta > *', 'up', 60, 460],
-    ['.scene .web', 'up', 0, 420], ['.scene .t-a', 'left', 0, 560], ['.scene .t-b', 'right', 0, 640], ['.scene-cap > span', 'up', 60, 760]]; } };
+    ['.scene .web', 'up', 0, 420], ['.scene .t-a', 'left', 0, 560], ['.scene .t-b', 'right', 0, 640], ['.scene-cap .label > span', 'up', 60, 760]]; } };
   var timers = [], running = false, LOOP = 6800;
   function later(f, t) { timers.push(setTimeout(f, t)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -1418,28 +1448,39 @@ History (2 versions, oldest first):
   function rest() { clearTimers(); restoreTile(); scene.classList.remove('playing', 'warned', 'indexing', 'fade'); $$(scene, '.flip').forEach(function (e) { e.classList.remove('flip'); }); }
   function startHero() { if (!running) { running = true; cycle(); } }
   function stopHero() { running = false; rest(); }
+  // The loop runs only while it is seen, not held by the button, not under the pointer and not focused.
+  var heroBtn = document.getElementById('hero-pause'), heroSeen = false, heroHeld = false, heroHover = false, heroFocus = false;
+  function syncHero() { if (heroSeen && !heroHeld && !heroHover && !heroFocus && !document.hidden && inView(scene)) startHero(); else stopHero(); }
+  heroBtn.addEventListener('click', function () { heroHeld = !heroHeld; loopLabels(); syncHero(); });
+  heroBtn.addEventListener('focus', function () { heroFocus = heroBtn.matches(':focus-visible'); syncHero(); });
+  heroBtn.addEventListener('blur', function () { heroFocus = false; syncHero(); });
+  scene.addEventListener('pointerenter', function () { heroHover = true; syncHero(); });
+  scene.addEventListener('pointerleave', function () { heroHover = false; syncHero(); });
   function bootHero() {
     play(heroGroup);
-    var heroSeen = false;
-    setTimeout(function () { heroSeen = true; if (inView(scene) && !document.hidden) startHero(); }, 1500);
+    setTimeout(function () { heroSeen = true; syncHero(); }, 1500);
     new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (!heroSeen) return; if (e.isIntersecting) startHero(); else stopHero(); });
+      entries.forEach(function (e) { if (!heroSeen) return; if (e.isIntersecting) syncHero(); else stopHero(); });
     }, { threshold: 0.25 }).observe(scene);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) stopHero(); else if (heroSeen && inView(scene)) startHero(); });
+    document.addEventListener('visibilitychange', syncHero);
   }
 
   // The web app tour turns its own pages while it is on screen, until the visitor picks a tab.
-  var tourEl = document.querySelector('.tour'), order = ['today', 'decision', 'work', 'sources'], auto = null, userPicked = false, hovering = false;
+  var tourEl = document.querySelector('.tour'), order = ['today', 'decision', 'work', 'sources'], auto = null, userPicked = false, hovering = false, focused = false;
+  var tourBtn = document.getElementById('tour-pause');
   var TOUR = 3600;
   function startAuto() {
     if (!moving || userPicked || auto) return;
     tourEl.classList.add('auto');
     auto = setInterval(function () {
-      if (hovering || document.hidden || !inView(tourEl)) return;
+      if (hovering || focused || document.hidden || !inView(tourEl)) return;
       tour(order[(order.indexOf(currentTab) + 1) % order.length]);
     }, TOUR);
   }
-  stopAuto = function () { userPicked = true; if (auto) clearInterval(auto); auto = null; tourEl.classList.remove('auto'); };
+  stopAuto = function () { userPicked = true; if (auto) clearInterval(auto); auto = null; tourEl.classList.remove('auto'); loopLabels(); };
+  tourBtn.addEventListener('click', function () { if (userPicked) { userPicked = false; startAuto(); loopLabels(); } else stopAuto(); });
+  tourEl.addEventListener('focusin', function (e) { focused = e.target.matches(':focus-visible'); });
+  tourEl.addEventListener('focusout', function () { focused = false; });
   tourEl.addEventListener('mouseenter', function () { hovering = true; });
   tourEl.addEventListener('mouseleave', function () { hovering = false; });
   var panelGroup = { el: tourEl, span: 1100, spec: function () { return [
@@ -1455,9 +1496,15 @@ History (2 versions, oldest first):
   // A language change replays what is on screen with the new words.
   onLang = function () {
     if (!moving || !booted) return;
-    if (inView(hero)) { stopHero(); play({ el: hero, span: 900, spec: function () { return [['h1', 'words', 0, 0], ['.lede', 'up', 0, 120]]; } }); setTimeout(function () { if (inView(scene)) startHero(); }, 700); }
+    if (inView(hero)) { stopHero(); play({ el: hero, span: 900, spec: function () { return [['h1', 'words', 0, 0], ['.lede', 'up', 0, 120]]; } }); setTimeout(syncHero, 700); }
     groups.forEach(function (g) { if (g.el && inView(g.el)) play(g); });
   };
+
+  function loopLabels() {
+    var h = document.getElementById('hero-pause'), t = document.getElementById('tour-pause');
+    if (h) h.textContent = heroHeld ? UI[lang].play : UI[lang].pause;
+    if (t) t.textContent = userPicked ? UI[lang].play : UI[lang].pause;
+  }
 
   /* Start: #it in the address, then the saved choice, else English (the theme instead follows the system) */
   var saved = store('plancia-lang');
