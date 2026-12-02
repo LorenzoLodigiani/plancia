@@ -29,6 +29,8 @@ export interface HandoffInput {
   behind: number | null;
   /** The session's commits, oldest first, with the items each closed. */
   commits: { sha: string; subject: string; closed: ClosedItem[] }[];
+  /** Whether those are every commit of the author since the session began, those of parallel sessions included. */
+  allCommits: boolean;
   /** Items closed in files not committed yet. */
   uncommitted: ClosedItem[];
   /** Files changed and not committed. */
@@ -50,6 +52,7 @@ export interface HandoffText {
   notCommitted: string;
   closedNotCommitted: string;
   edited: string;
+  allCommits: string;
   goal: string;
   discarded: string;
   discardedLine: string;
@@ -70,28 +73,51 @@ const list = (xs: string[], n = 12) => (xs.length > n ? [...xs.slice(0, n), `+${
 export const shortId = (id: string) => id.slice(0, 8);
 
 /**
+ * The commits of the session among the author's: those that touch a file it edited. Another session open in
+ * parallel commits as the same author; its commits touch none of these files. Without the files the session
+ * edited (no record of the hooks, or nothing recorded), every commit is kept and `all` says so.
+ */
+export function sessionCommits<C extends { files: string[] }>(commits: C[], edited: string[]): { commits: C[]; all: boolean } {
+  if (!edited.length) return { commits, all: true };
+  const mine = new Set(edited);
+  return { commits: commits.filter((c) => c.files.some((f) => mine.has(f))), all: false };
+}
+
+/**
  * The note: front matter, a first line `plancia today` shows, the sections the agent writes (`<…>`), and the
  * facts the command checked. The agent deletes the sections it leaves empty.
  */
 export function handoffSkeleton(input: HandoffInput, t: HandoffText): string {
   const front = ["---", "kind: handoff", ...(input.session ? [`from: ${input.session}`] : []), ...(input.to ? [`to: ${input.to}`] : []), `written: ${input.date} ${input.time}`, "---"];
-  const out = [...front, `# ${t.title}`, "", t.opening(input.project), ""];
-  out.push(`## ${t.readOnly}`, t.readOnlyLine, "", `## ${t.whereWeStand}`, "<…>", "");
-
-  out.push(`## ${t.checked(input.time)}`);
-  if (input.branch) out.push(`- ${t.branch(input.branch, input.ahead, input.behind)}`);
+  // A blank line after every heading: Markdown wants one before the list that follows.
+  const section = (title: string, ...lines: string[]) => [`## ${title}`, "", ...lines, ""];
+  const checked: string[] = [];
+  if (input.branch) checked.push(`- ${t.branch(input.branch, input.ahead, input.behind)}`);
   for (const c of input.commits) {
     const closed = c.closed.length ? ` (${t.closedIn(c.closed.map((o) => o.id).join(", "))})` : "";
-    out.push(`- ${t.commits} \`${c.sha.slice(0, 7)}\` ${c.subject}${closed}`);
+    checked.push(`- ${t.commits} \`${c.sha.slice(0, 7)}\` ${c.subject}${closed}`);
   }
-  if (input.uncommitted.length) out.push(`- ${t.closedNotCommitted}: ${input.uncommitted.map((o) => `${o.id} ${o.title}`).join("; ")}`);
-  if (input.files.length) out.push(`- ${t.notCommitted}: ${list(input.files)}`);
-  if (input.edited.length) out.push(`- ${t.edited}: ${list(input.edited)}`);
-  out.push("");
-
-  out.push(`## ${t.goal}`, "<…>", "", `## ${t.discarded}`, t.discardedLine, "", `## ${t.userSaid}`, t.userSaidLine, "");
-  out.push(`## ${t.waiting}`, "<…>", "", `## ${t.decisions}`, "<…>", "", `## ${t.technical}`, t.technicalLine, "");
-  out.push(`## ${t.missing}`, input.session && input.searchable ? t.search(shortId(input.session)) : t.noSearch, "");
+  if (input.allCommits && input.commits.length) checked.push(`- ${t.allCommits}`);
+  if (input.uncommitted.length) checked.push(`- ${t.closedNotCommitted}: ${input.uncommitted.map((o) => `${o.id} ${o.title}`).join("; ")}`);
+  if (input.files.length) checked.push(`- ${t.notCommitted}: ${list(input.files)}`);
+  if (input.edited.length) checked.push(`- ${t.edited}: ${list(input.edited)}`);
+  const out = [
+    ...front,
+    `# ${t.title}`,
+    "",
+    t.opening(input.project),
+    "",
+    ...section(t.readOnly, t.readOnlyLine),
+    ...section(t.whereWeStand, "<…>"),
+    ...(checked.length ? section(t.checked(input.time), ...checked) : [`## ${t.checked(input.time)}`, ""]),
+    ...section(t.goal, "<…>"),
+    ...section(t.discarded, t.discardedLine),
+    ...section(t.userSaid, t.userSaidLine),
+    ...section(t.waiting, "<…>"),
+    ...section(t.decisions, "<…>"),
+    ...section(t.technical, t.technicalLine),
+    ...section(t.missing, input.session && input.searchable ? t.search(shortId(input.session)) : t.noSearch),
+  ];
   return out.join("\n");
 }
 

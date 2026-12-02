@@ -42,7 +42,7 @@ import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSessio
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
 import { accountFile, fetchOverview, readAccount, repoOfRemote, writeAccount } from "./account.ts";
 import { idsText, archiveText, changelogText, check, cut, transition, find, impact, impactText, map, overview, radius, readJson, resolveRef, show, today } from "./commands.ts";
-import { clockOf, findTranscripts, handoffPath, handoffSkeleton, INBOX, isHandoff, searchEntries, shortId, transcriptEntries, transcriptStart } from "./handoff.ts";
+import { clockOf, findTranscripts, handoffPath, handoffSkeleton, INBOX, isHandoff, searchEntries, sessionCommits, shortId, transcriptEntries, transcriptStart } from "./handoff.ts";
 import { publish } from "./publish.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
@@ -824,7 +824,7 @@ async function refreshRollups(root: string, schemaFile?: string): Promise<string
  * keeps it), each with the items it closed, and the items closed in the files not committed yet. The log file
  * itself is not work to log.
  */
-function sessionWork(root: string, schema: Schema, since: Date, logFile: string): { commits: { sha: string; subject: string; closed: ClosedItem[] }[]; uncommitted: ClosedItem[]; files: string[] } {
+function sessionWork(root: string, schema: Schema, since: Date, logFile: string): { commits: { sha: string; subject: string; closed: ClosedItem[]; files: string[] }[]; uncommitted: ClosedItem[]; files: string[] } {
   const author = git(root, "config", "user.name")?.trim();
   // Committer dates bound the walk (a commit is never committed before it is written), author dates decide.
   const raw = author ? (git(root, "log", "--reverse", `--since=${since.toISOString()}`, `--author=${author}`, "--format=%H%x09%at%x09%s") ?? "") : "";
@@ -835,10 +835,11 @@ function sessionWork(root: string, schema: Schema, since: Date, logFile: string)
     .map((l) => l.split("\t"))
     .filter(([, at]) => Number(at) * 1000 >= since.getTime())
     .map(([sha = "", , subject = ""]) => {
-      const files = (git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha) ?? "").split("\n").filter((f) => f.endsWith(".md"));
-      const before = new Map(files.map((f) => [f, show(`${sha}^:${f}`)] as const));
-      const after = new Map(files.map((f) => [f, show(`${sha}:${f}`)] as const));
-      return { sha, subject, closed: closedBetween(schema, before, after) };
+      const files = (git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha) ?? "").split("\n").filter(Boolean);
+      const md = files.filter((f) => f.endsWith(".md"));
+      const before = new Map(md.map((f) => [f, show(`${sha}^:${f}`)] as const));
+      const after = new Map(md.map((f) => [f, show(`${sha}:${f}`)] as const));
+      return { sha, subject, closed: closedBetween(schema, before, after), files };
     });
   const changed = [
     ...(git(root, "diff", "HEAD", "--name-only") ?? "").split("\n"),
@@ -872,8 +873,10 @@ function handoff(root: string, schema: Schema, project: string): number {
   const counts = branch ? git(root, "rev-list", "--left-right", "--count", `${branch}...${branch}@{upstream}`)?.trim().split(/\s+/).map(Number) : undefined;
   const [ahead, behind] = counts?.length === 2 ? counts : [null, null];
   const edited = record ? Object.entries(record.edits).sort((a, b) => a[1] - b[1]).map(([f]) => f) : [];
+  // The author's commits made by this session, not by another open in parallel: those touching a file it edited.
+  const mine = sessionCommits(work.commits, edited);
   const text = handoffSkeleton(
-    { project, date, time, session, searchable: transcript.length > 0, to, branch, ahead: ahead ?? null, behind: behind ?? null, commits: work.commits, uncommitted: work.uncommitted, files: work.files, edited },
+    { project, date, time, session, searchable: transcript.length > 0, to, branch, ahead: ahead ?? null, behind: behind ?? null, commits: mine.commits, allCommits: mine.all, uncommitted: work.uncommitted, files: work.files, edited },
     t.handoff.skeleton,
   );
   const file = handoffPath(date, time, to, (p) => existsSync(path.join(root, p)));

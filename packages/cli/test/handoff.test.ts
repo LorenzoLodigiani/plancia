@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { findTranscripts, handoffPath, handoffSkeleton, isHandoff, searchEntries, transcriptEntries, transcriptStart, type HandoffInput } from "../src/handoff.ts";
+import { findTranscripts, handoffPath, handoffSkeleton, isHandoff, searchEntries, sessionCommits, transcriptEntries, transcriptStart, type HandoffInput } from "../src/handoff.ts";
 import { TEXT } from "../src/text.ts";
 
 const BASE: HandoffInput = {
@@ -15,6 +15,7 @@ const BASE: HandoffInput = {
   ahead: 2,
   behind: 0,
   commits: [{ sha: "abc1234def", subject: "Import of the rates", closed: [{ type: "step", id: "1.4", title: "Rates" }] }],
+  allCommits: false,
   uncommitted: [{ type: "step", id: "1.5", title: "Export" }],
   files: ["roadmap/phase-1.md"],
   edited: ["src/a.ts", "roadmap/phase-1.md"],
@@ -47,6 +48,29 @@ describe("the handoff note", () => {
     const bare = handoffSkeleton({ ...BASE, session: undefined, branch: null, ahead: null, behind: null, commits: [], uncommitted: [], files: [], edited: [] }, t);
     expect(bare).not.toContain("from:");
     expect(bare).toContain("Ask the session that wrote this note");
+  });
+
+  it("leaves a blank line after every heading, as Markdown wants before a list", () => {
+    const text = handoffSkeleton(BASE, t);
+    expect(text).toContain("## Checked by plancia handoff at 16:05\n\n- Branch main");
+    expect(text).toContain("## Read only\n\n1. ");
+    expect(text.match(/^## .*\n(?!\n)/gm)).toBeNull();
+  });
+
+  it("says when its commits may include those of a session open in parallel", () => {
+    expect(handoffSkeleton(BASE, t)).not.toContain("open in parallel");
+    expect(handoffSkeleton({ ...BASE, allCommits: true }, t)).toContain("the commits of other sessions open in parallel are among them");
+    expect(handoffSkeleton({ ...BASE, allCommits: true, commits: [] }, t)).not.toContain("open in parallel");
+  });
+
+  it("keeps the commits that touch a file the session edited, all of them when it knows none", () => {
+    const commits = [
+      { sha: "a", files: ["src/a.ts", "log.md"] },
+      { sha: "b", files: ["package.json"] },
+      { sha: "c", files: ["roadmap/phase-1.md"] },
+    ];
+    expect(sessionCommits(commits, ["roadmap/phase-1.md", "src/a.ts"])).toEqual({ commits: [commits[0], commits[2]], all: false });
+    expect(sessionCommits(commits, [])).toEqual({ commits, all: true });
   });
 
   it("says when the branch has no upstream", () => {

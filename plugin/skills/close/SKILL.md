@@ -34,7 +34,7 @@ Two ways:
 
 Its reader is another instance of the agent that knows nothing of this conversation. The note carries what the next session needs at once; the rest stays reachable without filling its context: the repo, and this conversation, which `plancia handoff search` searches a few lines at a time.
 
-1. **The note.** `plancia handoff --write` (with `--to <name>` when the next session has one) writes `.plancia/inbox/<date>-handoff-<name>.md`: front matter, the sections to write, and what the command checked itself (branch, commits of the session with the items they closed, what is not committed, the files the session edited, how to search this conversation). Do not check those again: write only what you alone know, in place of every `<…>`.
+1. **The note.** `plancia handoff --write` (with `--to <name>` when the next session has one) writes `.plancia/inbox/<date>-handoff-<name>.md`: front matter, the sections to write, and what the command checked itself (branch, commits of the session with the items they closed (those that touch a file it edited; without the hooks' record, every commit of the author since it began, and the note says so), what is not committed, the files the session edited, how to search this conversation). Do not check those again: write only what you alone know, in place of every `<…>`.
    - **Opening line**: the project, what continues, the goal in one sentence; the first line of the file is what `plancia today` shows.
    - **Read only**: a numbered list of the files to open for the work that continues, not the whole repo.
    - **Tried and discarded**: what did not work and why, so it is not tried again. This is what a summary loses first.
