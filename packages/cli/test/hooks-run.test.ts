@@ -83,3 +83,30 @@ describe("the stop hook and the log", () => {
     expect(JSON.parse(hook(root, "stop", {}).stdout)).toMatchObject({ decision: "block" });
   }, 60_000);
 });
+
+describe("the session start and a handoff", () => {
+  it("names a handoff left in the inbox before anything else, and counts the other notes apart", () => {
+    const root = repo(SCHEMA());
+    mkdirSync(path.join(root, ".plancia/inbox"), { recursive: true });
+    writeFileSync(path.join(root, ".plancia/inbox/2026-11-30-handoff-x.md"), "---\nkind: handoff\n---\n# Handoff: rates\n");
+    writeFileSync(path.join(root, ".plancia/inbox/2026-11-30-note.md"), "Review section 3\n");
+    const context = JSON.parse(hook(root, "session-start", {}).stdout).hookSpecificOutput.additionalContext as string;
+    const brief = context.slice(context.indexOf("Where this repo stands:"));
+    expect(brief.split("\n")[1]).toBe("- A handoff from an earlier session: .plancia/inbox/2026-11-30-handoff-x.md. Read it before anything else and do what its opening asks.");
+    expect(brief).toContain("1 note left for you in .plancia/inbox/");
+  }, 30_000);
+
+  it("writes the note with the facts it checked, from the session the agent names", () => {
+    const root = repo(SCHEMA());
+    const r = spawnSync(TSX, [CLI, "handoff", "--to", "next", "--write", "--root", root], { cwd: root, encoding: "utf8", env: { ...process.env, PLANCIA_LANG: "en", PLANCIA_NO_CACHE: "1", CLAUDE_CODE_SESSION_ID: "s1", CLAUDE_CONFIG_DIR: root } });
+    expect(r.status).toBe(0);
+    const file = r.stdout.match(/Written: (\S+)\./)![1]!;
+    expect(file).toMatch(/^\.plancia\/inbox\/\d{4}-\d{2}-\d{2}-handoff-next\.md$/);
+    const text = readFileSync(path.join(root, file), "utf8");
+    expect(text).toContain("from: s1\nto: next");
+    expect(text).toContain("- Not committed: ");
+    expect(text).not.toContain("plancia handoff search");
+    expect(r.stdout).toContain(`"Handoff in ${file}: read it first`);
+  }, 30_000);
+});
+

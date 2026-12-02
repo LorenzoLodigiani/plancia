@@ -14,6 +14,7 @@
  *   plancia ids [<type>] [--prefix <text>] [--write] [--json]   IDs for the items that have none
  *   plancia rollup [--write]                       the rollups of the repo (where each file of a type stands), rewritten
  *   plancia log [--since HH:MM] [--write]          the skeleton of today's log entry, from git
+ *   plancia handoff [--to <name>] [--write]        a handoff for the next session, its facts checked; search <session> <words>
  *   plancia init [--write] [--force] [--json]      propose .plancia/schema.yaml for the files already there
  *   plancia changelog [--since YYYY-MM-DD] [--json | --md]   tasks closed and decisions taken, by date
  *   plancia mirror [<tool> [--write] [--scope <text>] [--json]] < records.json   a tool outside the repo as Markdown
@@ -29,7 +30,7 @@
  * Language of the answers: PLANCIA_LANG=en|it, otherwise the language of the system, otherwise English.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { planIds, planRollups, closedBetween, logSkeleton, type ClosedItem, addClosing, CLOSING_ROOT, closingPath, isClosingPath, newlyDone, parseClosings, planClosings, type ClosingEntry, type Source, cardOriginals, cardPath, cards, cardSkeleton, checkQuotes, duplicatesOf, indexTable, nextSourceId, quotesIn, readByType, sourceType, type Item, type QuoteCheck, citedMirrorFiles, diagnosticText, isMirrorPath, isMirrorTool, MIRROR_ROOT, parseMirrorInput, planMirror, staleMirrors, buildIndex, proposeSchema, INIT_EXCLUDE, changelog, changelogMarkdown, changelogPaths, closings, dueOf, itemChanges, itemPaths, type ItemChange, INDEX_FORMAT, isClosed, isLang, logPath, parseSchema, pickLang, planArchive, pruner, SchemaError, type Index, type Lang, type Schema } from "@plancia/core";
@@ -41,6 +42,7 @@ import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSessio
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
 import { accountFile, fetchOverview, readAccount, repoOfRemote, writeAccount } from "./account.ts";
 import { idsText, archiveText, changelogText, check, cut, transition, find, impact, impactText, map, overview, radius, readJson, resolveRef, show, today } from "./commands.ts";
+import { clockOf, findTranscripts, handoffPath, handoffSkeleton, INBOX, isHandoff, searchEntries, shortId, transcriptEntries, transcriptStart } from "./handoff.ts";
 import { publish } from "./publish.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
@@ -163,17 +165,18 @@ function buildStamp(): string {
   }
 }
 
-/** The notes left for the agent: every Markdown file in `.plancia/inbox/`, with its first line of text. */
-function inbox(root: string): { path: string; text: string }[] {
-  const dir = path.join(root, ".plancia/inbox");
+/** The notes left for the agent: every Markdown file in `.plancia/inbox/`, with its first line of text and whether it is a handoff. */
+function inbox(root: string): { path: string; text: string; handoff: boolean }[] {
+  const dir = path.join(root, INBOX);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => f.endsWith(".md") && f.toLowerCase() !== "readme.md")
     .sort()
     .map((f) => {
-      const body = readFileSync(path.join(dir, f), "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+      const all = readFileSync(path.join(dir, f), "utf8");
+      const body = all.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
       const first = body.split("\n").map((l) => l.replace(/^#+\s*/, "").trim()).find(Boolean) ?? "";
-      return { path: `.plancia/inbox/${f}`, text: first };
+      return { path: `${INBOX}/${f}`, text: first, handoff: isHandoff(all) };
     });
 }
 
@@ -309,8 +312,11 @@ async function hookSessionStart(event: HookEvent, agent: Agent): Promise<number>
   if (outside && !parallel) lines.push(h.outsideArchive(outside));
   const waiting = parallel ? [] : closingsOf(root);
   if (waiting.length) lines.push(h.closingsWait(waiting.length, listShort(waiting.map((c) => c.id), 6, h.more)));
-  const notes = inbox(root).length;
-  if (notes) lines.push(h.inbox(notes));
+  // A handoff comes first: the session was opened to continue it.
+  const notes = inbox(root);
+  const handoffs = notes.filter((n) => n.handoff).map((n) => n.path);
+  if (handoffs.length) lines.unshift(h.handoff(handoffs.join(", ")));
+  if (notes.length > handoffs.length) lines.push(h.inbox(notes.length - handoffs.length));
   const old = staleMirrors(mirrorMetas(root), today);
   if (old.length) lines.push(h.staleMirrors(listShort(old.map((m) => `${m.tool} (${m.refreshed})`), 4, h.more), agent === "claude"));
   // What others changed since yesterday, so the session starts on the same state as theirs.
@@ -484,7 +490,7 @@ async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
 }
 
 /** Every command, so a mistyped one is said as such, also where there is no schema. */
-const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog", "ids", "rollup", "log", "publish", "overview", "account"];
+const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog", "ids", "rollup", "log", "handoff", "publish", "overview", "account"];
 
 async function main(): Promise<number> {
   const command = args.shift();
@@ -567,6 +573,8 @@ async function main(): Promise<number> {
     return mirror(root, schemaFile, args.find((a) => !a.startsWith("--")), opts);
   }
   if (command === "source") return source(root, schemaFile);
+  // Searching a conversation needs no schema: only the transcript.
+  if (command === "handoff" && args[0] === "search") return handoffSearch();
   if (command === "publish") return publishCommand(root, schemaFile);
   if (command === "impact") {
     const file = args[0];
@@ -793,6 +801,8 @@ async function main(): Promise<number> {
       } else console.log(`${t.log.head(file)}\n\n${text}`);
       return 0;
     }
+    case "handoff":
+      return handoff(root, loaded.schema, index.project);
     default:
       console.error(`${t.unknownCommand(command)}\n\n${t.help}`);
       return 2;
@@ -838,6 +848,92 @@ function sessionWork(root: string, schema: Schema, since: Date, logFile: string)
   const read = (f: string) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), "utf8") : null);
   const uncommitted = closedBetween(schema, new Map(md.map((f) => [f, show(`HEAD:${f}`)] as const)), new Map(md.map((f) => [f, read(f)] as const)));
   return { commits, uncommitted, files: [...new Set(changed)] };
+}
+
+/**
+ * `plancia handoff`: the note for the next session, with what git and the session record can say checked here.
+ * The session is the agent's (CLAUDE_CODE_SESSION_ID) or `--session`; without one the work counts from midnight.
+ */
+function handoff(root: string, schema: Schema, project: string): number {
+  const write = flag("--write");
+  const to = option("--to");
+  const session = option("--session") ?? (process.env.CLAUDE_CODE_SESSION_ID?.trim() || undefined);
+  if (args.some((a) => !a.startsWith("--"))) return usage(t.handoff.usage);
+  const now = new Date();
+  const date = localDay(now);
+  const time = clock(now.getTime());
+  const dir = sessionsDir(root);
+  const record = dir && session ? readSession(sessionFile(dir, session)) : null;
+  const transcript = session ? findTranscripts(session) : [];
+  // Without the hooks' record, the conversation says when the session began; without either, midnight.
+  const since = record ? new Date(record.start) : (transcript.length === 1 ? transcriptStart(headOf(transcript[0]!)) : null) ?? new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const work = sessionWork(root, schema, since, logPath(schema, date) ?? "");
+  const branch = git(root, "branch", "--show-current")?.trim() || null;
+  const counts = branch ? git(root, "rev-list", "--left-right", "--count", `${branch}...${branch}@{upstream}`)?.trim().split(/\s+/).map(Number) : undefined;
+  const [ahead, behind] = counts?.length === 2 ? counts : [null, null];
+  const edited = record ? Object.entries(record.edits).sort((a, b) => a[1] - b[1]).map(([f]) => f) : [];
+  const text = handoffSkeleton(
+    { project, date, time, session, searchable: transcript.length > 0, to, branch, ahead: ahead ?? null, behind: behind ?? null, commits: work.commits, uncommitted: work.uncommitted, files: work.files, edited },
+    t.handoff.skeleton,
+  );
+  const file = handoffPath(date, time, to, (p) => existsSync(path.join(root, p)));
+  if (!write) {
+    console.log(`${t.handoff.head(file)}\n\n${text}`);
+    return 0;
+  }
+  writeInside(root, file, text);
+  console.log(`${t.handoff.written(file)}\n${t.handoff.message(file)}`);
+  return 0;
+}
+
+/** The first 64 KB of a file: enough for the first lines of a transcript of any length. */
+function headOf(file: string): string {
+  const fd = openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(65_536);
+    return buf.subarray(0, readSync(fd, buf, 0, buf.length, 0)).toString("utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** `plancia handoff search <session> <words>`: the messages of that conversation that hold every word, or one in full. */
+function handoffSearch(): number {
+  args.shift();
+  const max = Number(option("--max") ?? 20);
+  const entry = option("--entry");
+  const [id, ...words] = args.filter((a) => !a.startsWith("--"));
+  if (!id || (!entry && !words.length)) return usage(t.handoff.usage);
+  const found = findTranscripts(id);
+  if (!found.length) {
+    console.error(t.handoff.noSession(id));
+    return 1;
+  }
+  if (found.length > 1) {
+    console.error(t.handoff.manySessions(id, found.map((f) => shortId(path.basename(f))).join(", ")));
+    return 1;
+  }
+  const entries = transcriptEntries(readFileSync(found[0]!, "utf8"));
+  const short = shortId(path.basename(found[0]!));
+  const role = (r: string) => t.handoff.roles[r] ?? r;
+  if (entry) {
+    const e = entries[Number(entry) - 1];
+    if (!e) {
+      console.error(t.handoff.noEntry(entry, entries.length));
+      return 1;
+    }
+    const limit = 6000;
+    console.log(`${t.handoff.entryHead(e.n, clockOf(e.time), role(e.role))}\n${e.text.slice(0, limit)}${e.text.length > limit ? `\n${t.handoff.entryCut(e.text.length - limit)}` : ""}`);
+    return 0;
+  }
+  const matches = searchEntries(entries, words);
+  const shown = matches.slice(0, Number.isFinite(max) && max > 0 ? max : 20);
+  const out = [t.handoff.searchHead(short, clockOf(entries[0]?.time ?? null), clockOf(entries[entries.length - 1]?.time ?? null), entries.length, matches.length, words.join(" "))];
+  for (const m of shown) out.push(`  #${String(m.entry.n).padEnd(4)} ${clockOf(m.entry.time)} ${role(m.entry.role).padEnd(9)} ${m.snippet}`);
+  if (matches.length > shown.length) out.push(t.handoff.searchMore(matches.length - shown.length));
+  if (shown.length) out.push(t.handoff.searchNext(short));
+  console.log(out.join("\n"));
+  return 0;
 }
 
 /** Whether a folder holds a Markdown file, looking at a few thousand entries at most. */

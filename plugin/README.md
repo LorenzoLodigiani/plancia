@@ -19,7 +19,7 @@ Then, in the repo: `/setup`. On an existing repo it writes `.plancia/schema.yaml
 |---|---|
 | `/today` | Opens the day: what is due, blocked and to decide, the last log's next steps, git; proposes 2-4 things |
 | `/log` | Writes the session's entry in the log of the day and checks that archive, Status sections, roadmap and decisions follow the work |
-| `/close` | Ends the day or the session: last log entry, uncommitted work, an optional handoff for a new session |
+| `/close` | Ends the day or the session: last log entry, uncommitted work, a handoff note for the next session, sent to it when it is named |
 | `/check` | `plancia check` explained: lines out of format, broken links, duplicate IDs, done items outside their archive |
 | `/setup` | Sets a repo up: the schema of an existing repo, or the template for a new one, with its optional parts |
 | `/source` | Files an external document as a source card with an ID, with the facts and their page |

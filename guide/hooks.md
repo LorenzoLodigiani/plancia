@@ -22,7 +22,7 @@ A short brief of what asks for action, so the session starts from the same state
 - a log missing for the last day of work;
 - overdue items, and done items still outside their archive;
 - what others changed since yesterday (a decision taken, a task closed by a teammate);
-- notes left in `.plancia/inbox/`;
+- notes left in `.plancia/inbox/`; a [handoff](skill-close.md#the-handoff) from an earlier session comes first, with what to do with it;
 - items closed in parallel worktrees that wait to be applied on the main checkout, and, inside a worktree, how to close items there.
 
 It also gives the agent the method's rules in a few lines: where each kind of item lives, that what depends on a change is updated in the same turn, that what a later session must do is left as a note in `.plancia/inbox/` (one file per note, its first line saying what to do), and that a push needs `plancia check` clean.

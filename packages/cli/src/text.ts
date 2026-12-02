@@ -1,5 +1,6 @@
 import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
 import type { OverviewFailure } from "./account.ts";
+import type { HandoffText } from "./handoff.ts";
 import type { PublishFailure } from "./publish.ts";
 
 /** What the `plancia` command says, in every language it speaks. Commands and options stay in English. */
@@ -131,6 +132,7 @@ const en = {
     overdue: (list: string) => `Overdue: ${list}`,
     outsideArchive: (n: number) => `${n === 1 ? "1 done item" : `${n} done items`} still outside the archive: plancia archive --write`,
     inbox: (n: number) => `${n === 1 ? "1 note" : `${n} notes`} left for you in .plancia/inbox/: plancia today`,
+    handoff: (list: string) => `A handoff from an earlier session: ${list}. Read it before anything else and do what its opening asks.`,
     staleMirrors: (list: string, skill = true) => `Mirrors not refreshed for ${MIRROR_DAYS} days or more: ${list}. Refresh them ${skill ? "with /mirror" : "from their tool's MCP server, with plancia mirror <tool> --write"}`,
     mirrorEdited: (tool: string) => `This file is a mirror of ${tool}: the next refresh overwrites it. Make the change in ${tool}, then refresh the mirror.`,
     othersChanged: (list: string) => `Changed by others since yesterday: ${list}. What cites them may need a look: plancia radius <ID>`,
@@ -214,6 +216,50 @@ const en = {
     stale: (files: string) => `Rollups to rewrite: ${files}. plancia rollup --write rewrites them.`,
     written: (files: string) => `Rollups rewritten: ${files}.`,
     notHere: "This is a parallel worktree: the rollups are rewritten on the main checkout, after the merge. Nothing written.",
+  },
+  handoff: {
+    usage: "plancia handoff [--to <name>] [--session <id>] [--write] | plancia handoff search <session> <words>... [--max 20] | plancia handoff search <session> --entry <n>",
+    skeleton: {
+      title: "Handoff: <the goal of the next session, in one line>",
+      opening: (project: string) =>
+        `${project}. We continue <the phase or item>: <in one sentence>. When you have read this note, if the session that wrote it is still open, send it three lines: the goal, your first step, what you think is missing; it answers what it knows. Then delete this file: the log keeps the story.`,
+      readOnly: "Read only",
+      readOnlyLine: "1. <file to open for the work that continues, and why>",
+      whereWeStand: "Where we stand",
+      checked: (time: string) => `Checked by plancia handoff at ${time}`,
+      branch: (branch: string, ahead: number | null, behind: number | null) =>
+        ahead === null || behind === null ? `Branch ${branch}, no upstream` : `Branch ${branch}: ${ahead ? `${ahead} ${ahead === 1 ? "commit" : "commits"} not pushed` : "nothing to push"}, ${behind ? `${behind} to pull` : "nothing to pull"} (as of the last fetch)`,
+      commits: "Commit",
+      closedIn: (ids: string) => `closes ${ids}`,
+      notCommitted: "Not committed",
+      closedNotCommitted: "Closed and not committed",
+      edited: "Edited in the session",
+      goal: "Goal of the session",
+      discarded: "Tried and discarded",
+      discardedLine: "- <what, and why it did not work: so the next session does not try it again>",
+      userSaid: "What the person said",
+      userSaidLine: '- "<their words, verbatim: preferences and limits the next session must respect>"',
+      waiting: "Waiting on the person",
+      decisions: "Decisions taken and not yet written",
+      technical: "Technical notes",
+      technicalLine: "- <processes left running, exact errors, commands that work>",
+      missing: "If something is missing",
+      search: (id: string) =>
+        `The whole conversation that wrote this note, on this machine: plancia handoff search ${id} <words> finds the messages that hold them, plancia handoff search ${id} --entry <n> shows one in full. Search it; never read it whole.`,
+      noSearch: "Ask the session that wrote this note, if it is still open; otherwise the log and git are what is left.",
+    } satisfies HandoffText,
+    head: (file: string) => `The handoff for ${file}: write in place of <…>, delete the sections left empty, then --write (or write the file yourself).`,
+    written: (file: string) => `Written: ${file}. Write in place of <…> and delete the sections left empty.`,
+    message: (file: string) => `To the next session, as it is: "Handoff in ${file}: read it first, then send me three lines: the goal, your first step, what is missing."`,
+    noSession: (id: string) => `No conversation of Claude Code starts with ${id} on this machine (they are kept about 30 days; other agents keep theirs elsewhere).`,
+    manySessions: (id: string, list: string) => `More than one conversation starts with ${id}: ${list}. Give more of the ID.`,
+    searchHead: (id: string, first: string, last: string, n: number, found: number, words: string) => `Session ${id} (${first} → ${last}, ${n} messages): ${found} ${found === 1 ? "holds" : "hold"} "${words}"`,
+    searchMore: (n: number) => `  … and ${n} more (--max)`,
+    searchNext: (id: string) => `One in full: plancia handoff search ${id} --entry <n>`,
+    noEntry: (n: string, total: number) => `No message ${n}: the conversation has ${total}.`,
+    entryHead: (n: number, time: string, role: string) => `#${n} ${time} ${role}`,
+    entryCut: (n: number) => `… (${n} more characters)`,
+    roles: { user: "person", agent: "agent", call: "call", tool: "result" } as Record<string, string>,
   },
   log: {
     none: "The schema declares no log (the log key, for example log/YYYY-MM-DD.md): this repo keeps none.",
@@ -307,6 +353,7 @@ const en = {
   plancia ids [<type>] [--prefix <text>] [--write]   IDs for the items that have none; --write adds them
   plancia rollup [--write]                     the rollups of the repo (where each file of a type stands); --write rewrites them
   plancia log [--since HH:MM] [--write]       the skeleton of today's log entry from git; --write appends it
+  plancia handoff [--to <name>] [--write]    a handoff for the next session in .plancia/inbox/, its facts checked; search <session> <words> searches the conversation behind it
   plancia closing [--write] [--json]           items closed in parallel worktrees; --write applies them on the main checkout
   plancia hooks <codex | cursor> [--write]     the same hooks for Codex or Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propose .plancia/schema.yaml for the files already here; --write saves it
@@ -449,6 +496,7 @@ const it: Text = {
     overdue: (list) => `Scadute: ${list}`,
     outsideArchive: (n) => `${n === 1 ? "1 voce fatta" : `${n} voci fatte`} ancora fuori dall'archivio: plancia archive --write`,
     inbox: (n) => `${n === 1 ? "1 nota lasciata" : `${n} note lasciate`} per te in .plancia/inbox/: plancia today`,
+    handoff: (list) => `Un passaggio di consegne da una sessione precedente: ${list}. Leggilo prima di tutto e fai quello che chiede in apertura.`,
     staleMirrors: (list, skill = true) => `Copie non aggiornate da ${MIRROR_DAYS} giorni o più: ${list}. Aggiornale ${skill ? "con /mirror" : "dal server MCP del loro strumento, con plancia mirror <strumento> --write"}`,
     mirrorEdited: (tool) => `Questo file è una copia di ${tool}: il prossimo aggiornamento lo sovrascrive. Fai la modifica in ${tool}, poi aggiorna la copia.`,
     othersChanged: (list) => `Cambiati da altri da ieri: ${list}. Chi li cita può aver bisogno di uno sguardo: plancia radius <ID>`,
@@ -532,6 +580,50 @@ const it: Text = {
     stale: (files) => `Riepiloghi da riscrivere: ${files}. plancia rollup --write li riscrive.`,
     written: (files) => `Riepiloghi riscritti: ${files}.`,
     notHere: "Questo è un worktree parallelo: i riepiloghi si riscrivono sul checkout principale, dopo il merge. Niente scritto.",
+  },
+  handoff: {
+    usage: "plancia handoff [--to <nome>] [--session <id>] [--write] | plancia handoff search <sessione> <parole>... [--max 20] | plancia handoff search <sessione> --entry <n>",
+    skeleton: {
+      title: "Passaggio di consegne: <l'obiettivo della prossima sessione, in una riga>",
+      opening: (project) =>
+        `${project}. Continuiamo <la fase o l'elemento>: <in una frase>. Quando hai letto questa nota, se la sessione che l'ha scritta è ancora aperta, mandale tre righe: l'obiettivo, il tuo primo passo, cosa pensi che manchi; lei risponde con quello che sa. Poi cancella questo file: la storia resta nel log.`,
+      readOnly: "Da leggere",
+      readOnlyLine: "1. <file da aprire per il lavoro che continua, e perché>",
+      whereWeStand: "A che punto siamo",
+      checked: (time) => `Controllato da plancia handoff alle ${time}`,
+      branch: (branch, ahead, behind) =>
+        ahead === null || behind === null ? `Branch ${branch}, senza upstream` : `Branch ${branch}: ${ahead ? `${ahead} commit da pushare` : "niente da pushare"}, ${behind ? `${behind} da tirare giù` : "niente da tirare giù"} (all'ultimo fetch)`,
+      commits: "Commit",
+      closedIn: (ids) => `chiude ${ids}`,
+      notCommitted: "Non committati",
+      closedNotCommitted: "Chiusi e non committati",
+      edited: "Modificati nella sessione",
+      goal: "Obiettivo della sessione",
+      discarded: "Provato e scartato",
+      discardedLine: "- <cosa, e perché non ha funzionato: così la prossima sessione non lo riprova>",
+      userSaid: "Cosa ha detto la persona",
+      userSaidLine: '- "<le sue parole, testuali: preferenze e limiti che la prossima sessione deve rispettare>"',
+      waiting: "In attesa della persona",
+      decisions: "Decisioni prese e non ancora scritte",
+      technical: "Note tecniche",
+      technicalLine: "- <processi lasciati aperti, errori esatti, comandi che funzionano>",
+      missing: "Se manca qualcosa",
+      search: (id) =>
+        `Tutta la conversazione che ha scritto questa nota, su questa macchina: plancia handoff search ${id} <parole> trova i messaggi che le contengono, plancia handoff search ${id} --entry <n> ne mostra uno intero. Cercala; non leggerla mai tutta.`,
+      noSearch: "Chiedi alla sessione che ha scritto questa nota, se è ancora aperta; altrimenti restano il log e git.",
+    },
+    head: (file) => `Il passaggio di consegne per ${file}: scrivi al posto di <…>, togli le sezioni rimaste vuote, poi --write (o scrivi tu il file).`,
+    written: (file) => `Scritto: ${file}. Scrivi al posto di <…> e togli le sezioni rimaste vuote.`,
+    message: (file) => `Alla prossima sessione, così com'è: "Passaggio di consegne in ${file}: leggilo per primo, poi mandami tre righe: l'obiettivo, il tuo primo passo, cosa manca."`,
+    noSession: (id) => `Nessuna conversazione di Claude Code comincia con ${id} su questa macchina (restano circa 30 giorni; gli altri agenti tengono le loro altrove).`,
+    manySessions: (id, list) => `Più di una conversazione comincia con ${id}: ${list}. Scrivi più caratteri dell'ID.`,
+    searchHead: (id, first, last, n, found, words) => `Sessione ${id} (${first} → ${last}, ${n} messaggi): ${found} ${found === 1 ? "contiene" : "contengono"} "${words}"`,
+    searchMore: (n) => `  … e altri ${n} (--max)`,
+    searchNext: (id) => `Uno intero: plancia handoff search ${id} --entry <n>`,
+    noEntry: (n, total) => `Nessun messaggio ${n}: la conversazione ne ha ${total}.`,
+    entryHead: (n, time, role) => `#${n} ${time} ${role}`,
+    entryCut: (n) => `… (altri ${n} caratteri)`,
+    roles: { user: "persona", agent: "agente", call: "chiamata", tool: "risultato" },
   },
   log: {
     none: "Lo schema non dichiara un log (la chiave log, per esempio log/YYYY-MM-DD.md): questo repo non ne tiene.",
@@ -625,6 +717,7 @@ const it: Text = {
   plancia ids [<tipo>] [--prefix <testo>] [--write]   ID per gli elementi che non ce l'hanno; --write li aggiunge
   plancia rollup [--write]                     i riepiloghi del repo (a che punto è ogni file di un tipo); --write li riscrive
   plancia log [--since HH:MM] [--write]       lo scheletro della voce di log di oggi, da git; --write la aggiunge
+  plancia handoff [--to <nome>] [--write]    un passaggio di consegne per la prossima sessione in .plancia/inbox/, con i fatti controllati; search <sessione> <parole> cerca nella conversazione da cui viene
   plancia closing [--write] [--json]           elementi chiusi in worktree paralleli; --write li applica sul checkout principale
   plancia hooks <codex | cursor> [--write]     gli stessi hook per Codex o Cursor: .codex/hooks.json, .cursor/hooks.json
   plancia init [--write] [--force] [--json]    propone .plancia/schema.yaml per i file che ci sono già; --write lo salva

@@ -49,7 +49,7 @@ Without `--write` it prints the file. An existing file keeps its other hooks; Pl
 | [/setup](skill-setup.md) | Sets a repo up: the schema of an existing repo, or the template for a new one, with its optional parts |
 | [/today](skill-today.md) | Opens the day: what is due, blocked and to decide, the last log's next steps, git; proposes two to four things |
 | [/log](skill-log.md) | Writes the session's entry in the log of the day from a skeleton built from git, and checks that archive, status sections and decisions follow the work |
-| [/close](skill-close.md) | Ends the day or the session: last log entry, uncommitted work, an optional handoff for a new session |
+| [/close](skill-close.md) | Ends the day or the session: last log entry, uncommitted work, a handoff note for the next session, sent to it when it is named |
 | [/check](skill-check.md) | `plancia check` explained: what each finding means and how to fix it |
 | [/source](skill-source.md) | Files an external document as a source card with an ID, with its facts and their page, and checks every quote word for word |
 | [/worktree](skill-worktree.md) | A second folder of the repo on its own branch, to work on the business and the product in two sessions at once |
