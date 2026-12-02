@@ -11,7 +11,7 @@ sidebar:
 
 In one go:
 
-- `plancia today`: deadlines, blockers, decisions to take, items in progress, notes left in `.plancia/inbox/`, commits since yesterday and what others changed;
+- `plancia today`: deadlines, blockers, decisions to take, items in progress, notes left in `.plancia/inbox/`, commits since yesterday and what others changed; at the end, [your other projects](commands.md#your-other-projects) if you turned them on;
 - `plancia check`: how many problems, and the first three;
 - the last entry of the log, its "Next steps" first;
 - git, after a fetch: what others pushed, what is not committed, whether the branch is behind or ahead.
@@ -35,6 +35,9 @@ Then the indexes only: the first lines of `CLAUDE.md` and the panel or roadmap i
 
 ## To fix
 <only if there is something>
+
+## Other projects
+<only when plancia today showed them>
 
 ## Proposal for today
 1. A concrete action, with the ID and the file it comes from

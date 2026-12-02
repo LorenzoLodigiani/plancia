@@ -1,4 +1,5 @@
 import { MIRROR_STALE_DAYS as MIRROR_DAYS, type Lang } from "@plancia/core";
+import type { OverviewFailure } from "./account.ts";
 import type { PublishFailure } from "./publish.ts";
 
 /** What the `plancia` command says, in every language it speaks. Commands and options stay in English. */
@@ -42,6 +43,10 @@ const en = {
     `${item} cites ${cited}, changed ${when} by ${author} (${what})${pulled ? "" : ", not pulled yet: git pull first"}. Check that ${item} still holds before you commit.`,
   inDays: (d: number) => `in ${d}d`,
   more: (n: number) => `  … and ${n} more`,
+  moreAll: (n: number) => `  … and ${n} more (--all)`,
+  underWay: (label: string, n: number) => `Under way, file by file: ${label} (${n})`,
+  next: "next",
+  blockedHere: "blocked:",
   inbox: (n: number) => `Notes for you in .plancia/inbox (${n}): do them or turn them into tasks, then delete the file`,
   staleMirrors: (n: number) => `Mirrors not refreshed for ${MIRROR_DAYS} days or more (${n}): refresh them from their tool (plancia mirror <tool>)`,
   mirrorAge: (tool: string, refreshed: string, days: number) => `  ${tool.padEnd(10)} refreshed ${refreshed}, ${days} days ago`,
@@ -115,6 +120,7 @@ const en = {
 - Ask the index before reading files: plancia show <ID>, radius <ID>, find <type>, today. Answers come with file and line.
 - When something changes, update everything that depends on it in the same turn: the post-edit hook lists who cites what you touched.${archive === "auto" ? " Done items move to their archive by themselves." : archive === "manual" ? " Done items stay where they are until plancia archive --write moves them: ask the user first." : ""}
 - The repo is the truth: project state, plans and rules go in its files, not in your memory.
+- Something a later session must do and you cannot do now (another area, another branch, after a merge, the user's call): leave a note in .plancia/inbox/YYYY-MM-DD-<slug>.md, one per file, its first line saying what to do.
 - Before a push, plancia check must report no problems: the pre-push hook stops a push that has them.`,
     brief: "Where this repo stands:",
     viaNpx: "The plancia command is not installed here: run it as npx plancia-cli <command> (or npm install -g plancia-cli once).",
@@ -235,6 +241,39 @@ const en = {
       refused: (why: string) => `The instance refused the index: ${why}.`,
     } satisfies Record<PublishFailure, (detail: string) => string> as Record<PublishFailure, (detail: string) => string>,
   },
+  overview: {
+    usage: "plancia overview [--days 7] [--json]",
+    head: (n: number) => `Your projects on Plancia (${n})`,
+    inToday: (n: number) => `Your other projects (${n})`,
+    none: "No other project: the instance gives this account access to none.",
+    indexed: (when: string) => `indexed ${when}`,
+    never: "never indexed",
+    counts: (todo: number, doing: number, blocked: number) => `${todo} to do, ${doing} in progress, ${blocked} blocked`,
+    decisions: (n: number) => `${n} ${n === 1 ? "decision" : "decisions"} to take`,
+    blocked: "blocked",
+    error: (why: string) => `last push not indexed: ${why}`,
+    noAccount: (file: string) =>
+      `No Plancia account on this machine. The instance's administrator creates a personal token (npm run admin -w @plancia/web -- create-personal-token <email>); then, with the token copied: plancia account --url https://your-plancia < token-file (it is read from stdin, never from an argument), or write ${file} by hand.`,
+    failedInToday: (why: string) => `Your other projects: not read (${why}). plancia overview says more.`,
+    failed: {
+      "bad-url": (url: string) => `${url}: not an address the overview can use (https://host, with no user, query or fragment).`,
+      "insecure-url": (url: string) => `${url}: the token would travel unencrypted. Use https (plain http only to localhost).`,
+      unreachable: (why: string) => `The instance did not answer (${why}).`,
+      redirect: (to: string) => `The address redirects (${to}): save the final one with plancia account --url.`,
+      refused: (why: string) => `The instance refused the token: ${why}. A revoked token is replaced by a new one from the administrator.`,
+      format: (format: string) => `The instance answers in a format this plancia does not read (${format}): update plancia-cli.`,
+    } satisfies Record<OverviewFailure, (detail: string) => string> as Record<OverviewFailure, (detail: string) => string>,
+  },
+  account: {
+    usage: "plancia account [--url <address>] [--today | --no-today]  (the token on stdin)",
+    tokenArgument: "The token is read from stdin, not from an argument, where it stays in the shell's history.",
+    notPersonal: "That is not a personal token (they start with plcu_): the administrator creates one with create-personal-token.",
+    none: (file: string) => `No account: ${file} does not exist. plancia account --url https://your-plancia < token-file creates it.`,
+    status: (from: string, url: string, today: boolean) => `Account in ${from}: ${url}, token saved (not shown); plancia today ${today ? "ends with your other projects" : "shows this repo only"}.`,
+    fromEnv: "PLANCIA_URL and PLANCIA_PERSONAL_TOKEN are set: they take the place of the file, and plancia today shows this repo only.",
+    saved: (file: string) => `Saved in ${file}, readable only by you.`,
+    needsUrl: "No address yet: plancia account --url https://your-plancia.",
+  },
   close: {
     usage: 'plancia close <ID> [--note "what the Status should say"]',
     unknown: (id: string) => `${id}: no item with this ID.`,
@@ -256,7 +295,7 @@ const en = {
   },
   help: `plancia: the repo as the indexer reads it, on the local files.
 
-  plancia today [--owner <text>] [--days 14]   due, blocked, to decide; notes left for you
+  plancia today [--owner <text>] [--days 7] [--all]   due, blocked, to decide, files under way; notes left for you
   plancia show <ID | path>                     an item or a document, with who cites it
   plancia radius <ID | path>                   everything that cites it, with file and line
   plancia find [<type>] [--where "field~text"] [--fields a,b] [--open]
@@ -276,6 +315,8 @@ const en = {
   plancia source [add <file> | text <ID> | check <ID> | index]   sources: a new card, the original's text, quotes checked word for word, the index
   plancia read                                 the index as JSON, for other tools
   plancia publish [--ref <rev>] [--url <address>] [--dry-run]   the index of the commit on the remote, sent to Plancia (repos not on GitHub; token in PLANCIA_TOKEN)
+  plancia overview [--days 7] [--json]           every project of your account on a Plancia instance (personal token)
+  plancia account [--url <address>] [--today | --no-today] < token   saves that account; --today ends plancia today with your other projects
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   the hooks (event on stdin)
 
 Options: --root <folder> (default: the git repo you are in), --schema <file>.
@@ -321,6 +362,10 @@ const it: Text = {
     `${item} cita ${cited}, cambiato ${when} da ${author} (${what})${pulled ? "" : ", non ancora scaricato: prima git pull"}. Controlla che ${item} regga ancora prima di committare.`,
   inDays: (d) => `tra ${d}g`,
   more: (n) => `  … e altri ${n}`,
+  moreAll: (n) => `  … e altri ${n} (--all)`,
+  underWay: (label, n) => `In corso, file per file: ${label} (${n})`,
+  next: "prossimo",
+  blockedHere: "bloccati:",
   inbox: (n) => `Note per te in .plancia/inbox (${n}): falle o trasformale in attività, poi cancella il file`,
   staleMirrors: (n) => `Copie non aggiornate da ${MIRROR_DAYS} giorni o più (${n}): aggiornale dal loro strumento (plancia mirror <strumento>)`,
   mirrorAge: (tool, refreshed, days) => `  ${tool.padEnd(10)} aggiornata il ${refreshed}, ${days} giorni fa`,
@@ -393,6 +438,7 @@ const it: Text = {
 - Chiedi all'indice prima di leggere i file: plancia show <ID>, radius <ID>, find <tipo>, today. Le risposte hanno file e riga.
 - Quando qualcosa cambia, aggiorna nello stesso turno tutto quello che ne dipende: l'hook dopo ogni modifica elenca chi cita quello che hai toccato.${archive === "auto" ? " Le voci fatte vanno nell'archivio da sole." : archive === "manual" ? " Le voci fatte restano dove sono finché plancia archive --write non le sposta: chiedi prima all'utente." : ""}
 - Il repo è la verità: stato del progetto, piani e regole stanno nei suoi file, non nella tua memoria.
+- Qualcosa che una sessione successiva deve fare e tu adesso non puoi (un'altra area, un altro branch, dopo un merge, una scelta dell'utente): lascia una nota in .plancia/inbox/AAAA-MM-GG-<slug>.md, una per file, con la prima riga che dice cosa fare.
 - Prima di un push, plancia check non deve trovare problemi: l'hook prima del push ferma un push che ne ha.`,
     brief: "A che punto è questo repo:",
     viaNpx: "Il comando plancia non è installato qui: lancialo come npx plancia-cli <comando> (o npm install -g plancia-cli una volta).",
@@ -513,6 +559,39 @@ const it: Text = {
       refused: (why) => `L'istanza ha rifiutato l'indice: ${why}.`,
     },
   },
+  overview: {
+    usage: "plancia overview [--days 7] [--json]",
+    head: (n) => `I tuoi progetti su Plancia (${n})`,
+    inToday: (n) => `I tuoi altri progetti (${n})`,
+    none: "Nessun altro progetto: l'istanza non dà a questo account accesso ad altri.",
+    indexed: (when) => `indicizzato ${when}`,
+    never: "mai indicizzato",
+    counts: (todo, doing, blocked) => `${todo} da fare, ${doing} in corso, ${blocked} ${blocked === 1 ? "bloccato" : "bloccati"}`,
+    decisions: (n) => `${n} ${n === 1 ? "decisione" : "decisioni"} da prendere`,
+    blocked: "bloccato",
+    error: (why) => `ultimo push non indicizzato: ${why}`,
+    noAccount: (file) =>
+      `Nessun account di Plancia su questa macchina. L'amministratore dell'istanza crea un token personale (npm run admin -w @plancia/web -- create-personal-token <email>); poi, con il token copiato: plancia account --url https://la-tua-plancia < file-del-token (si legge da stdin, mai da un argomento), oppure scrivi ${file} a mano.`,
+    failedInToday: (why) => `I tuoi altri progetti: non letti (${why}). plancia overview dice di più.`,
+    failed: {
+      "bad-url": (url) => `${url}: non è un indirizzo che la panoramica può usare (https://host, senza utente, query o frammento).`,
+      "insecure-url": (url) => `${url}: il token viaggerebbe in chiaro. Usa https (http semplice solo verso localhost).`,
+      unreachable: (why) => `L'istanza non ha risposto (${why}).`,
+      redirect: (to) => `L'indirizzo rimanda altrove (${to}): salva quello finale con plancia account --url.`,
+      refused: (why) => `L'istanza ha rifiutato il token: ${why}. Un token revocato si sostituisce con uno nuovo dall'amministratore.`,
+      format: (format) => `L'istanza risponde in un formato che questo plancia non legge (${format}): aggiorna plancia-cli.`,
+    },
+  },
+  account: {
+    usage: "plancia account [--url <indirizzo>] [--today | --no-today]  (il token su stdin)",
+    tokenArgument: "Il token si legge da stdin, non da un argomento, dove resta nella storia della shell.",
+    notPersonal: "Non è un token personale (iniziano con plcu_): l'amministratore ne crea uno con create-personal-token.",
+    none: (file) => `Nessun account: ${file} non esiste. plancia account --url https://la-tua-plancia < file-del-token lo crea.`,
+    status: (from, url, today) => `Account in ${from}: ${url}, token salvato (non mostrato); plancia today ${today ? "finisce con i tuoi altri progetti" : "mostra solo questo repo"}.`,
+    fromEnv: "PLANCIA_URL e PLANCIA_PERSONAL_TOKEN sono impostate: prendono il posto del file, e plancia today mostra solo questo repo.",
+    saved: (file) => `Salvato in ${file}, leggibile solo da te.`,
+    needsUrl: "Manca ancora l'indirizzo: plancia account --url https://la-tua-plancia.",
+  },
   close: {
     usage: 'plancia close <ID> [--note "cosa deve dire lo Status"]',
     unknown: (id) => `${id}: nessun elemento con questo ID.`,
@@ -534,7 +613,7 @@ const it: Text = {
   },
   help: `plancia: il repo come lo legge l'indicizzatore, sui file locali.
 
-  plancia today [--owner <testo>] [--days 14]  scadenze, blocchi, decisioni; note lasciate per te
+  plancia today [--owner <testo>] [--days 7] [--all]  scadenze, blocchi, decisioni, file in corso; note lasciate per te
   plancia show <ID | percorso>                 un elemento o un documento, con chi lo cita
   plancia radius <ID | percorso>               tutto ciò che lo cita, con file e riga
   plancia find [<tipo>] [--where "campo~testo"] [--fields a,b] [--open]
@@ -554,6 +633,8 @@ const it: Text = {
   plancia source [add <file> | text <ID> | check <ID> | index]   fonti: una scheda nuova, il testo dell'originale, citazioni controllate parola per parola, l'indice
   plancia read                                 l'indice come JSON, per altri strumenti
   plancia publish [--ref <rev>] [--url <indirizzo>] [--dry-run]   l'indice del commit sul remote, inviato a Plancia (repo non su GitHub; token in PLANCIA_TOKEN)
+  plancia overview [--days 7] [--json]           tutti i progetti del tuo account su un'istanza di Plancia (token personale)
+  plancia account [--url <indirizzo>] [--today | --no-today] < token   salva quell'account; --today fa finire plancia today con i tuoi altri progetti
   plancia hook <session-start | post-edit | pre-push | stop> [--agent claude|codex|cursor]   gli hook (evento su stdin)
 
 Opzioni: --root <cartella> (di default: il repo git in cui sei), --schema <file>.

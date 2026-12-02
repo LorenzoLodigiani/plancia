@@ -94,10 +94,11 @@ export function pickCommit(root: string, ref?: string): { ref: string; commit: s
 }
 
 /**
- * Where to send it: `<instance>/api/index`, over HTTPS (the token travels with it). Plain HTTP only to this
- * machine, for an instance running locally. A string when the address cannot be used, the failure's name.
+ * Where to send it: `<instance>/api/index` (or the `endpoint` given), over HTTPS (the token travels with it).
+ * Plain HTTP only to this machine, for an instance running locally. A string when the address cannot be used,
+ * the failure's name.
  */
-export function endpointOf(url: string): string | "bad-url" | "insecure-url" {
+export function endpointOf(url: string, endpoint = "/api/index"): string | "bad-url" | "insecure-url" {
   let u: URL;
   try {
     u = new URL(url.trim());
@@ -108,7 +109,7 @@ export function endpointOf(url: string): string | "bad-url" | "insecure-url" {
   if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return u.protocol === "http:" ? "insecure-url" : "bad-url";
   if (u.username || u.password || u.search || u.hash) return "bad-url";
   const base = u.pathname.replace(/\/+$/, "");
-  u.pathname = base.endsWith("/api/index") ? base : `${base}/api/index`;
+  u.pathname = base.endsWith(endpoint) ? base : `${base.replace(/\/api\/[a-z]+$/, "")}${endpoint}`;
   return u.toString();
 }
 

@@ -12,6 +12,7 @@ import {
   parseMarkdown,
   readItems,
   roleOf,
+  rollupRows,
   diagnosticText,
   history,
   type ArchivePlan,
@@ -22,7 +23,9 @@ import {
   type Item,
   type ItemChange,
   type Lang,
+  type OverviewProject,
   type Relation,
+  type RollupRow,
   type Schema,
 } from "@plancia/core";
 import picomatch from "picomatch";
@@ -178,10 +181,14 @@ export interface TodayOptions {
   changes?: ItemChange[];
   /** Mirrors of outside tools not refreshed for a while. */
   mirrors?: { tool: string; refreshed: string; days: number }[];
+  /** With it, the files under way of every type spread over several files (a roadmap's phases), with what blocks in each. */
+  schema?: Schema;
+  /** Every line of every list, none cut. */
+  all?: boolean;
   lang?: Lang;
 }
 
-export function today(ix: Index, { now = new Date(), days = 14, owner, commits = [], inbox = [], changes = [], mirrors = [], lang }: TodayOptions = {}): string {
+export function today(ix: Index, { now = new Date(), days = 7, owner, commits = [], inbox = [], changes = [], mirrors = [], schema, all = false, lang }: TodayOptions = {}): string {
   const t = textOf(lang);
   const roles = ix.roles ?? {};
   const role = (o: Item) => roleOf(o.type, roles);
@@ -207,8 +214,9 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   const out: string[] = [`${ix.project} · ${day}${owner ? ` · ${t.owner} ~ ${owner}` : ""}`];
   const section = (title: string, list: string[], max = 12) => {
     if (list.length === 0) return;
-    out.push("", title, ...list.slice(0, max));
-    if (list.length > max) out.push(t.more(list.length - max));
+    const shown = all ? list.length : max;
+    out.push("", title, ...list.slice(0, shown));
+    if (list.length > shown) out.push(t.moreAll(list.length - shown));
   };
   section(t.inbox(inbox.length), inbox.map((n) => `  ${n.path}  ${cut(n.text, 100)}`));
   section(t.staleMirrors(mirrors.length), mirrors.map((m) => t.mirrorAge(m.tool, m.refreshed, m.days)));
@@ -219,6 +227,14 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   section(t.blocked(blockers.length), blockers.map((o) => line(o, t)));
   section(t.decisions(decisions.length), decisions.map((o) => line(o, t)));
   section(t.inProgress(doing.length), doing.map((o) => line(o, t)));
+  if (schema) {
+    for (const [type, under] of underWay(ix, schema)) {
+      section(
+        t.underWay(schema.types[type]?.label ?? type, under.length),
+        under.map(({ row, blocked }) => `  ${row.status} ${cut(plain(row.title), 50)} · ${row.done}/${row.total}${row.next ? ` · ${t.next} ${row.next.id ?? cut(plain(row.next.title), 40)}` : ""}${blocked.length ? ` · ${t.blockedHere} ${blocked.join(", ")}` : ""}  ${row.path}`),
+      );
+    }
+  }
   const since = midnight - DAY;
   // What others changed since yesterday, one line per item: the last change counts.
   const seenItems = new Set<string>();
@@ -232,6 +248,82 @@ export function today(ix: Index, { now = new Date(), days = 14, owner, commits =
   const problems = ix.diagnostics.filter((d) => d.level !== "info").length;
   if (problems) out.push("", t.checkLine(count(t, problems, "problem")));
   if (out.length === 1) out.push("", t.nothingToday);
+  return out.join("\n");
+}
+
+/**
+ * The files under way of every `lines` type spread over several files and not tasks, decisions or blockers (a
+ * roadmap in one file per phase): where the rollups say each stands, with the IDs of what is blocked in it.
+ */
+function underWay(ix: Index, schema: Schema): [string, { row: RollupRow; blocked: string[] }[]][] {
+  const out: [string, { row: RollupRow; blocked: string[] }[]][] = [];
+  for (const [type, cfg] of Object.entries(schema.types)) {
+    // One item per line, over several files: a file per record is a record, not a phase.
+    if (cfg.format !== "lines" || cfg.registry || roleOf(type, ix.roles ?? {}) !== null) continue;
+    const rows = rollupRows(ix, schema, type);
+    if (!rows || rows.length < 2) continue;
+    const under = rows
+      .filter((r) => r.kind === "inProgress" || r.kind === "blocked")
+      .map((row) => ({
+        row,
+        blocked: ix.items.filter((o) => o.type === type && (o.home ?? o.path) === row.path && !o.key.includes("@") && o.kind === "blocked").map((o) => o.id ?? cut(plain(o.title), 30)),
+      }));
+    if (under.length) out.push([type, under]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- overview
+
+export interface OverviewOptions {
+  now?: Date;
+  /** Deadlines up to this many days ahead (overdue ones always). */
+  days?: number;
+  /** `owner/repo` of a project to leave out (lower case): in `today`, the repo it already describes. */
+  exclude?: string | null;
+  /** Blockers and deadlines shown per project. */
+  perProject?: number;
+  /** As a section of `today`: its own title, no header line. */
+  inToday?: boolean;
+  lang?: Lang;
+}
+
+/**
+ * Every project of the person's account, a few lines each: what it counts, what blocks, what is due.
+ * From the summaries the instance keeps (`OverviewProject`), never from the items: one call for all of them.
+ */
+export function overview(projects: OverviewProject[], { now = new Date(), days = 7, exclude = null, perProject = 3, inToday = false, lang }: OverviewOptions = {}): string {
+  const t = textOf(lang);
+  const o = t.overview;
+  const midnight = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const list = projects.filter((p) => !exclude || p.repo.toLowerCase() !== exclude);
+  const out: string[] = [inToday ? o.inToday(list.length) : o.head(list.length)];
+  if (list.length === 0) {
+    out.push(`  ${o.none}`);
+    return out.join("\n");
+  }
+  const width = Math.min(24, Math.max(...list.map((p) => p.name.length)));
+  for (const p of list) {
+    const s = p.summary;
+    const parts: string[] = [p.indexedAt ? o.indexed(whenText(p.indexedAt, now, t)) : o.never];
+    if (s) {
+      const tasks = s.statuses.filter((x) => x.role === "task");
+      const sum = (k: "todo" | "inProgress" | "blocked") => (tasks.length ? tasks : s.statuses).reduce((n, x) => n + x.count[k], 0);
+      parts.push(o.counts(sum("todo"), sum("inProgress"), sum("blocked")));
+      if (s.openDecisions) parts.push(o.decisions(s.openDecisions));
+    }
+    out.push(`  ${cut(p.name, width).padEnd(width)}  ${parts.join(" · ")}`);
+    if (p.indexError) out.push(`    ${o.error(cut(p.indexError, 90))}`);
+    if (!s) continue;
+    const entry = (e: { id: string | null; title: string; owner: string | null }) => `${(e.id ?? "·").padEnd(6)} ${cut(plain(e.title), 60)}${e.owner ? ` — ${e.owner}` : ""}`;
+    for (const b of s.blockers.slice(0, perProject)) out.push(`    ${o.blocked.padEnd(13)} ${entry(b)}`);
+    if (s.blockers.length > perProject) out.push(`    ${t.more(s.blockers.length - perProject).trim()}`);
+    const due = s.deadlines
+      .map((d) => ({ d, left: Math.round((Date.parse(`${d.due}T00:00:00Z`) - midnight) / DAY) }))
+      .filter((x) => x.left <= days);
+    for (const { d, left } of due.slice(0, perProject)) out.push(`    ${(left < 0 ? t.overdue(-left) : left === 0 ? t.today : t.inDays(left)).padEnd(13)} ${entry(d)}`);
+    if (due.length > perProject) out.push(`    ${t.more(due.length - perProject).trim()}`);
+  }
   return out.join("\n");
 }
 

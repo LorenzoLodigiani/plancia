@@ -2,6 +2,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { GitHubApp } from "./github";
 import { previewActive } from "./preview";
 import type { IndexStore } from "./github-index";
+import type { OverviewProject } from "@plancia/core";
+import type { PersonalStore } from "./personal";
 import type { Store } from "./receive";
 
 /** Client with the secret key: server side only. It bypasses row level security. */
@@ -30,6 +32,16 @@ export function supabaseStore(db: SupabaseClient): Store {
       });
       if (error) throw new Error(error.message);
       return data as number;
+    },
+  };
+}
+
+export function personalStore(db: SupabaseClient): PersonalStore {
+  return {
+    async overview(hash) {
+      const { data, error } = await db.rpc("personal_overview", { p_hash: hash });
+      if (error) throw new Error(error.message);
+      return (data as OverviewProject[] | null) ?? null;
     },
   };
 }

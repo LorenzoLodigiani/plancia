@@ -68,6 +68,8 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
 
 5. **First log entry** with the `log` skill. Propose the commit ("Set up the project from the Plancia template"), not without a yes.
 
+6. **Your other projects**, if it applies: see the section below.
+
 ## An existing repo
 
 The repo keeps its structure. Rules:
@@ -87,7 +89,15 @@ The repo keeps its structure. Rules:
 
 4. **Report** in a few lines: the types and how many items each has, what is due and blocked according to `plancia today`, the problems `plancia check` reports. Show the schema.
 
-5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (`plancia ids` lists them with the ID each would get, in plain code; `plancia ids --write` adds them after the yes); a rollup in place of a hand-written index of where each phase stands (`<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->`, filled by `plancia rollup --write`), if the repo keeps one; a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide (https://plancia.xyz/docs/self-hosting.md).
+5. **Propose the optional parts, and wait for a yes on each**: IDs for items that have none (`plancia ids` lists them with the ID each would get, in plain code; `plancia ids --write` adds them after the yes); a rollup in place of a hand-written index of where each phase stands (`<!-- plancia:rollup <type> -->` and `<!-- /plancia:rollup -->`, filled by `plancia rollup --write`), if the repo keeps one; a `source` type if the repo keeps external documents (see `/source`); the web app for the team, self-hosted, following the self-hosting guide (https://plancia.xyz/docs/self-hosting.md); **your other projects** in `/today` (below).
+
+## Your other projects (both cases)
+
+Only for someone who follows several projects on a Plancia web app. Ask once: "Do you want `/today` to end with the state of your other projects on Plancia?" With a yes:
+
+1. The instance's administrator creates a **personal token** for them: `npm run admin -w @plancia/web -- create-personal-token <email>`. It only reads the overview of the projects they have access to.
+2. **They save it themselves, and you never see it**: in their own terminal, with the token copied, `pbpaste | plancia account --url https://<their-plancia> --today` (or `< file` with the token in a file). The token is read from stdin and saved in `~/.config/plancia/account.json`, readable only by them: a file of the person and the machine, never of the repo. Never ask them to paste it in the chat.
+3. Check: `plancia account` says what is saved (never the token), `plancia today` ends with "Your other projects", without this repo. `plancia overview` shows all of them at any time; `plancia account --no-today` turns the section off.
 
 ## Principles
 

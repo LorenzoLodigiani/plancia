@@ -25,7 +25,7 @@ A short brief of what asks for action, so the session starts from the same state
 - notes left in `.plancia/inbox/`;
 - items closed in parallel worktrees that wait to be applied on the main checkout, and, inside a worktree, how to close items there.
 
-It also gives the agent the method's rules in a few lines: where each kind of item lives, that what depends on a change is updated in the same turn, and that a push needs `plancia check` clean.
+It also gives the agent the method's rules in a few lines: where each kind of item lives, that what depends on a change is updated in the same turn, that what a later session must do is left as a note in `.plancia/inbox/` (one file per note, its first line saying what to do), and that a push needs `plancia check` clean.
 
 ## After every edit
 

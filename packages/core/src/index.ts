@@ -9,7 +9,7 @@ export * from "./model.ts";
 export { report } from "./report.ts";
 export * from "./conventions.ts";
 export * from "./messages.ts";
-export { summarize, MAX_ENTRIES, type Summary, type SummaryEntry } from "./summary.ts";
+export { summarize, MAX_ENTRIES, OVERVIEW_FORMAT, type Overview, type OverviewProject, type Summary, type SummaryEntry } from "./summary.ts";
 export { matches, BUILT_IN_FIELDS } from "./query.ts";
 export { history, type Version } from "./history.ts";
 export { planArchive, doneToArchive, statusSection, moveLinks, archivedFiles, type ArchivePlan, type ArchiveMove, type FileEdit, type ArchiveOptions } from "./archive.ts";

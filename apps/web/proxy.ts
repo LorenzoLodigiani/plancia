@@ -4,8 +4,8 @@ import { previewActive } from "./lib/preview";
 
 /**
  * Refreshes the session on every request and sends whoever is not signed in to the sign-in page.
- * The index API and the GitHub webhook stay out: they authenticate with the workspace token and with
- * the App's signature, not with the session.
+ * The index API, the overview API and the GitHub webhook stay out: they authenticate with the workspace
+ * token, the personal token and the App's signature, not with the session.
  */
 export async function proxy(request: NextRequest) {
   // Local preview (PLANCIA_PREVIEW, development only): no sign-in.
@@ -41,5 +41,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|api/index$|api/github$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|api/index$|api/overview$|api/github$).*)"],
 };

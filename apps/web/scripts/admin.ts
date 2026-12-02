@@ -7,6 +7,8 @@
  *   npm run admin -w @plancia/web -- grant-access <email> <owner/repo>
  *   npm run admin -w @plancia/web -- create-token <owner/repo> [name]
  *   npm run admin -w @plancia/web -- revoke-token <owner/repo>
+ *   npm run admin -w @plancia/web -- create-personal-token <email> [name]
+ *   npm run admin -w @plancia/web -- revoke-personal-token <email>
  *   npm run admin -w @plancia/web -- delete-workspace <owner/repo> --yes
  *   npm run admin -w @plancia/web -- list
  *   npm run admin -w @plancia/web -- usage [days]
@@ -16,6 +18,7 @@
  * It reads NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY from apps/web/.env.local.
  */
 import { randomBytes } from "node:crypto";
+import { PERSONAL_PREFIX } from "../lib/personal";
 import { hashToken } from "../lib/receive";
 import { serviceClient } from "../lib/supabase-service";
 
@@ -138,6 +141,25 @@ switch (command) {
     console.log(`tokens of ${ws.name} revoked`);
     break;
   }
+  case "create-personal-token": {
+    // A user's token for reading the overview of their projects from the command line (GET /api/overview).
+    const [email, name = null] = args;
+    if (!email) fail("usage: create-personal-token <email> [name]");
+    const id = await userId(email);
+    const token = `${PERSONAL_PREFIX}${randomBytes(32).toString("base64url")}`;
+    ok(await db.from("personal_token").insert({ user_id: id, hash: hashToken(token), name }));
+    console.log(`Personal token for ${email}: it reads the overview of the projects they have access to, and nothing else (shown only now).`);
+    console.log(`Save it with the address of this Plancia in ~/.config/plancia/account.json, or give it as PLANCIA_PERSONAL_TOKEN:\n${token}`);
+    break;
+  }
+  case "revoke-personal-token": {
+    const [email] = args;
+    if (!email) fail("usage: revoke-personal-token <email>");
+    const id = await userId(email);
+    ok(await db.from("personal_token").update({ revoked_at: new Date().toISOString() }).eq("user_id", id).is("revoked_at", null));
+    console.log(`personal tokens of ${email} revoked`);
+    break;
+  }
   case "list": {
     interface Row {
       name: string;
@@ -180,5 +202,5 @@ switch (command) {
     break;
   }
   default:
-    fail("commands: link, create-workspace, create-user, grant-access, create-token, revoke-token, list, usage");
+    fail("commands: link, create-workspace, create-user, grant-access, create-token, revoke-token, create-personal-token, revoke-personal-token, delete-workspace, list, usage");
 }

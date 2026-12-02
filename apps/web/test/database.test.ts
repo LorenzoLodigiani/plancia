@@ -6,6 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { buildIndex, parseSchema, pruner, type Index } from "@plancia/core";
 import { localSource } from "@plancia/core/local";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { answerOverview } from "../lib/personal";
 import { hashToken, receiveIndex, type Store } from "../lib/receive";
 
 /**
@@ -309,5 +310,58 @@ describe("the GitHub App", () => {
     await expect(
       as("service_role", null, () => db.exec(`insert into public.github_app (id, app_id, slug, name, html_url, owner, client_id, client_secret, webhook_secret, private_key) values ${row.replace("(1,", "(2,")}`)),
     ).rejects.toThrow();
+  });
+});
+
+describe("the overview with a personal token", () => {
+  const personal = (token?: string) =>
+    answerOverview(new Request("http://localhost/api/overview", { headers: token ? { authorization: `Bearer ${token}` } : {} }), {
+      overview: (hash) => as("service_role", null, async () => (await db.query<{ o: unknown }>("select public.personal_overview($1) as o", [hash])).rows[0]!.o as never),
+    });
+
+  beforeEach(async () => {
+    await db.query("insert into public.personal_token (user_id, hash) values ($1, $2)", [USER_A, hashToken("plcu_a")]);
+    await db.query("insert into public.personal_token (user_id, hash, revoked_at) values ($1, $2, now())", [USER_A, hashToken("plcu_old")]);
+    await db.query("insert into public.personal_token (user_id, hash) values ($1, $2)", [USER_B, hashToken("plcu_b")]);
+  });
+
+  it("lists the workspaces of the token's user, each with its latest summary, and records the use", async () => {
+    await db.query("insert into public.access (workspace_id, user_id) values ($1, $2)", [ws2, USER_A]);
+    await pgliteStore.replaceIndex(ws1, { ...index, summary: { statuses: [], openDecisions: 7, blockers: [], deadlines: [] } }, "old", null);
+    await pgliteStore.replaceIndex(ws1, index, "new", null);
+    await db.query("update public.workspace set index_error = 'schema broken' where id = $1", [ws2]);
+
+    const r = await personal("plcu_a");
+    expect(r.status).toBe(200);
+    const body = (await r.json()) as { format: number; projects: Record<string, unknown>[] };
+    expect(body.format).toBe(1);
+    expect(body.projects.map((p) => [p.name, p.repo, p.commit, p.indexError])).toEqual([
+      ["One", "example/one", "new", null],
+      ["Two", "example/two", null, "schema broken"],
+    ]);
+    expect(body.projects[0]!.summary).toEqual(index.summary);
+    expect(body.projects[1]!.summary).toBeNull();
+    const used = await db.query("select 1 from public.personal_token where used_at is not null");
+    expect(used.rows).toHaveLength(1);
+
+    const b = (await (await personal("plcu_b")).json()) as { projects: unknown[] };
+    expect(b.projects).toEqual([]);
+  });
+
+  it("refuses missing, revoked and indexing tokens", async () => {
+    expect((await personal()).status).toBe(401);
+    expect((await personal("plcu_old")).status).toBe(401);
+    expect((await personal("plcu_wrong")).status).toBe(401);
+    expect((await personal("plc_good")).status).toBe(401);
+  });
+
+  it("no user reads the personal tokens or calls the function", async () => {
+    await as("authenticated", USER_A, async () => {
+      await expect(db.query("select 1 from public.personal_token")).rejects.toThrow(/permission denied/);
+      await expect(db.query("select public.personal_overview('x')")).rejects.toThrow(/permission denied/);
+    });
+    await as("anon", null, async () => {
+      await expect(db.query("select public.personal_overview('x')")).rejects.toThrow(/permission denied/);
+    });
   });
 });

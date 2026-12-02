@@ -23,7 +23,7 @@ What the project is: the first lines of `CLAUDE.md`. Where things live: `.planci
 ## Procedure
 
 1. **In one go**, in parallel:
-   - `plancia today`: deadlines, blockers, decisions to take, items in progress, notes left in `.plancia/inbox/`, commits since yesterday;
+   - `plancia today`: deadlines, blockers, decisions to take, items in progress, notes left in `.plancia/inbox/`, commits since yesterday, and your other projects at the end when the account turns them on;
    - `plancia check`: only the count of problems and the first three;
    - the last entry of the most recent log (the folder of the schema's `log` key, by default `log/`): `ls <folder> | tail -1`, then only from its last `## HH:MM`. Its "Next steps" come first;
    - `git fetch --quiet` first (skip it offline): what others pushed is seen only once fetched. Then `git status -sb`, `git log --oneline -3`, and whether the branch is behind or ahead of its remote.
@@ -47,6 +47,9 @@ What the project is: the first lines of `CLAUDE.md`. Where things live: `.planci
 
    ## To fix
    <only if there is something: problems of check, contradictions, git>
+
+   ## Other projects
+   <only if plancia today ended with them: one line each that has something overdue, blocked or a failed push; the others in one line>
 
    ## Proposal for today
    1. Concrete action, with the ID and the file it comes from

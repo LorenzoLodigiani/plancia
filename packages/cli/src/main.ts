@@ -1,8 +1,9 @@
 /**
  * `plancia`: the indexer's answers on the local files, for the agent. No database, no network except
- * `publish`, and the changes not yet committed are included: it reads the working folder.
+ * `publish`, `overview` and `today` once the account says so; the changes not yet committed are included:
+ * it reads the working folder.
  *
- *   plancia today [--owner <text>] [--days 14]     what is due, blocked, to decide; notes left for you
+ *   plancia today [--owner <text>] [--days 7] [--all]   what is due, blocked, to decide, files under way; notes left for you
  *   plancia show <ID | path>                       an item or a document, with who cites it
  *   plancia radius <ID | path>                     everything that cites it, with file and line
  *   plancia find [<type>] [--where "field~text"] [--fields a,b] [--open]
@@ -19,6 +20,8 @@
  *   plancia source [add <file>... | text <ID | file> | check [<ID>...] | index]   the mechanical work of sources
  *   plancia read                                   the index as JSON: schema, files per type, items, diagnostics (for tools)
  *   plancia publish [--ref <rev>] [--url <address>] [--dry-run]   a commit's index sent to Plancia, for repos not on GitHub
+ *   plancia overview [--days 7] [--json]           every project of your account on a Plancia instance (personal token)
+ *   plancia account [--url <address>] [--today | --no-today] < token   where that account is saved, and whether today shows it
  *   plancia hook <event> [--agent claude|codex|cursor]   the hooks of the plugin, for Claude Code, Codex or Cursor
  *   plancia hooks <codex | cursor> [--write]       the hooks file of Codex or Cursor for this repo
  *
@@ -36,7 +39,8 @@ import { fileSha256, hasPdftotext, originalText, splitPages, type OriginalText }
 import { cacheKey, readCached, writeCached } from "./cache.ts";
 import { archiving, closedKeys, isLog, listShort, LOG_RULES, needsLog, newSession, pending, pushFolder, recordEdit, type Session } from "./hooks.ts";
 import { allowOutput, blockOutput, contextOutput, hookFile, isAgent, mergeHookFile, readEvent, stopOutput, type Agent, type HookEvent } from "./agents.ts";
-import { idsText, archiveText, changelogText, check, cut, transition, find, impact, impactText, map, radius, readJson, resolveRef, show, today } from "./commands.ts";
+import { accountFile, fetchOverview, readAccount, repoOfRemote, writeAccount } from "./account.ts";
+import { idsText, archiveText, changelogText, check, cut, transition, find, impact, impactText, map, overview, radius, readJson, resolveRef, show, today } from "./commands.ts";
 import { publish } from "./publish.ts";
 import { TEXT } from "./text.ts";
 import { VERSION } from "./version.ts";
@@ -480,7 +484,7 @@ async function hookStop(event: HookEvent, agent: Agent): Promise<number> {
 }
 
 /** Every command, so a mistyped one is said as such, also where there is no schema. */
-const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog", "ids", "rollup", "log", "publish"];
+const COMMANDS = ["hook", "hooks", "init", "mirror", "source", "impact", "today", "show", "radius", "find", "check", "map", "read", "archive", "close", "closing", "changelog", "ids", "rollup", "log", "publish", "overview", "account"];
 
 async function main(): Promise<number> {
   const command = args.shift();
@@ -551,6 +555,10 @@ async function main(): Promise<number> {
     return 0;
   }
 
+  // The account's overview needs no repo: it reads the instance.
+  if (command === "overview") return overviewCommand();
+  if (command === "account") return accountCommand();
+
   const root = rootOption ? path.resolve(BASE, rootOption) : rootOf(BASE);
   if (command === "init") return init(root, flag("--write"), flag("--force"), flag("--json"));
   if (command === "mirror") {
@@ -577,8 +585,10 @@ async function main(): Promise<number> {
 
   switch (command) {
     case "today": {
-      const days = Number(option("--days") ?? 14);
-      console.log(today(index, { days: Number.isFinite(days) ? days : 14, owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), changes: othersChanges(root, loaded.schema, 2), mirrors: staleMirrors(mirrorMetas(root), localDay()), lang }));
+      const days = Number(option("--days") ?? 7);
+      console.log(today(index, { days: Number.isFinite(days) ? days : 7, schema: loaded.schema, all: flag("--all"), owner: option("--owner"), commits: recentCommits(root, { days: 3, max: 50 }), inbox: inbox(root), changes: othersChanges(root, loaded.schema, 2), mirrors: staleMirrors(mirrorMetas(root), localDay()), lang }));
+      const others = await otherProjects(root);
+      if (others) console.log(`\n${others}`);
       return 0;
     }
     case "show": {
@@ -1200,6 +1210,86 @@ async function source(root: string, schemaFile: string | undefined): Promise<num
   }
 
   return usage(s.usage);
+}
+
+/** How long `today` waits for the instance: the brief must not hang on the network. */
+const TODAY_OVERVIEW_TIMEOUT_MS = 5_000;
+
+/**
+ * The person's other projects, for the end of `today`: only when the account file says `"today": true`
+ * (`plancia account --today`), and without the repo `today` already describes. Null when off; one line when
+ * the instance cannot be read, so the brief never fails because of the network.
+ */
+async function otherProjects(root: string): Promise<string | null> {
+  if (process.env.PLANCIA_NO_OVERVIEW) return null;
+  const account = readAccount();
+  if (!account?.today) return null;
+  const r = await fetchOverview(account, { timeoutMs: TODAY_OVERVIEW_TIMEOUT_MS });
+  if (r.status === "failed") return t.overview.failedInToday(t.overview.failed[r.reason]!(r.detail ?? ""));
+  const exclude = repoOfRemote(git(root, "remote", "get-url", "origin"));
+  return overview(r.projects, { exclude, inToday: true, lang });
+}
+
+/** `plancia overview`: every project of the account, from the instance. */
+async function overviewCommand(): Promise<number> {
+  const account = readAccount();
+  if (!account) {
+    console.error(t.overview.noAccount(accountFile()));
+    return 2;
+  }
+  const r = await fetchOverview(account);
+  if (r.status === "failed") {
+    console.error(t.overview.failed[r.reason]!(r.detail ?? ""));
+    return 1;
+  }
+  if (flag("--json")) {
+    console.log(JSON.stringify(r.projects, null, 2));
+    return 0;
+  }
+  const days = Number(option("--days") ?? 7);
+  console.log(overview(r.projects, { days: Number.isFinite(days) ? days : 7, lang }));
+  return 0;
+}
+
+/**
+ * `plancia account`: saves the address, the personal token (from stdin only) and whether `today` ends with the
+ * other projects, in the person's own file; with nothing to change, says what is saved, never the token.
+ */
+async function accountCommand(): Promise<number> {
+  const a = t.account;
+  if (args.some((x) => x.startsWith("plcu_") || x.startsWith("plc_"))) {
+    console.error(a.tokenArgument);
+    return 2;
+  }
+  const url = option("--url");
+  const today = flag("--today") ? true : flag("--no-today") ? false : undefined;
+  let token: string | undefined;
+  if (!process.stdin.isTTY) {
+    try {
+      token = readFileSync(0, "utf8").trim() || undefined;
+    } catch {
+      // No stdin to read (closed, or not ready): no token given.
+    }
+  }
+  if (token && !token.startsWith("plcu_")) {
+    console.error(a.notPersonal);
+    return 2;
+  }
+  if (url === undefined && today === undefined && token === undefined) {
+    const current = readAccount();
+    if (!current) {
+      console.log(a.none(accountFile()));
+      return 1;
+    }
+    console.log(current.from === "environment" ? a.fromEnv : a.status(current.from, current.url, current.today));
+    return 0;
+  }
+  const file = writeAccount({ url, token, today });
+  console.log(a.saved(file));
+  const now = readAccount({ ...process.env, PLANCIA_PERSONAL_TOKEN: "" });
+  if (now) console.log(a.status(now.from, now.url, now.today));
+  else console.log(a.needsUrl);
+  return 0;
 }
 
 /**

@@ -39,7 +39,7 @@ describe("resolveRef", () => {
 
 describe("today", () => {
   it("lists what is due, what blocks and what is to decide, with file and line", () => {
-    const text = today(ix, { now: NOW });
+    const text = today(ix, { now: NOW, days: 14 });
     expect(text).toContain("Due within 14 days (3, 0 overdue)");
     expect(text).toMatch(/T1\s+in 4d\s+Buy the van — Marta\s+work\/todo\.md:7/);
     // An issue mirrored from Linear is a task like the others.
@@ -48,6 +48,18 @@ describe("today", () => {
     expect(text).toContain("Decisions to take (2)");
     // A closed task is not due.
     expect(text).not.toContain("T4");
+  });
+
+  it("with the schema, says where each phase stands and what is blocked in it; --all cuts no list", () => {
+    const text = today(ix, { now: NOW, schema });
+    expect(text).toContain("Under way, file by file: Product step (2)");
+    expect(text).toMatch(/🟡 Phase 1 .* · 2\/5 · next 1\.2 · blocked: Online payments: waiting on D3 {2}product\/phase-1\.md/);
+    // A file per record (a mirrored event) is a record, not a phase.
+    expect(text).not.toContain("Event");
+    expect(today(ix, { now: NOW })).not.toContain("file by file");
+    const many: Index = { ...ix, items: [...ix.items, ...Array.from({ length: 15 }, (_, i) => ({ ...ix.items.find((o) => o.id === "T1")!, key: `task:X${i}`, id: `X${i}` }))] };
+    expect(today(many, { now: NOW })).toContain("more (--all)");
+    expect(today(many, { now: NOW, all: true })).not.toContain("more (--all)");
   });
 
   it("names the mirrors of outside tools that have not been refreshed for a while", () => {

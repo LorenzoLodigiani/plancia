@@ -74,3 +74,28 @@ export function summarize(items: Item[], roles: Record<string, Role>, types?: st
 
   return { statuses, openDecisions, blockers, deadlines };
 }
+
+/** The format of the overview `GET /api/overview` answers with; a reader that finds another one says so. */
+export const OVERVIEW_FORMAT = 1;
+
+/** One project of the overview an agent reads with a personal token: the latest indexing run, no items. */
+export interface OverviewProject {
+  name: string;
+  /** `owner/repo`, as linked. */
+  repo: string;
+  branch: string;
+  /** When the latest index was received; null for a workspace never indexed. */
+  indexedAt: string | null;
+  commit: string | null;
+  category: string | null;
+  /** Null for a workspace never indexed, or indexed before summaries existed. */
+  summary: Summary | null;
+  /** Why the last push was not indexed, when it was not. */
+  indexError: string | null;
+  indexErrorAt: string | null;
+}
+
+export interface Overview {
+  format: number;
+  projects: OverviewProject[];
+}

@@ -20,6 +20,7 @@ The repo keeps its structure: no file is moved, renamed or rewritten, and the on
    - **A rollup** in place of a hand-written index of where each phase stands: two comment lines that `plancia rollup --write` fills, and the hooks keep current ([Rollups](commands.md#rollups)).
    - **A source type**, if the repo keeps reports, regulations or datasets ([/source](skill-source.md)).
    - **The web app** for the team, self-hosted ([Self-hosting](self-hosting.md)).
+   - **Your other projects** at the end of `/today`, for someone who follows several on a Plancia web app: a personal token you save yourself, without the agent seeing it ([Your other projects](commands.md#your-other-projects)).
 
 It mentions the [experimental parts](mirrors.md) in one line, and sets one up only if you choose it.
 
@@ -36,5 +37,6 @@ The template becomes your project, and at the end no `{{…}}` is left.
    - **Two folders**: a second folder of the repo on a `product` branch, so one agent session works on the business and another on the product at the same time without conflicts ([/worktree](skill-worktree.md)).
 2. Writes `CLAUDE.md`, the README, the context, the roadmap and its phases, the panel, the first tasks and decisions, and keeps or removes each optional part. What you did not say becomes a line "to decide", never an invented fact.
 3. Checks that no placeholder is left and `plancia check` is clean, writes the first log entry, and proposes the commit.
+4. If you follow other projects on a Plancia web app, offers to end `/today` with them ([Your other projects](commands.md#your-other-projects)).
 
 It can run again later, to add areas or phases in bulk.
