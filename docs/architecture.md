@@ -146,10 +146,11 @@ What a session did is kept in `.git/plancia/sessions/`, never in the working tre
 
 ## The GitHub App
 
-The way a GitHub repo is linked. An administrator creates the instance's App once from `/setup/github` (GitHub's manifest flow: GitHub opens with the App filled in, and the code it sends back to `/setup/github/created` becomes the App's keys, kept in `github_app`, a table only the server reads). The App asks only to read contents and to hear about pushes.
+The way a GitHub repo is linked. An administrator creates the instance's App once from `/setup/github` (GitHub's manifest flow: GitHub opens with the App filled in, and the code it sends back to `/setup/github/created` becomes the App's keys, kept in `github_app`, a table only the server reads). The App asks only to read and to hear about pushes.
 
 - `POST /api/github` (`app/api/github/route.ts`) checks the signature with the webhook secret, answers at once, and indexes after the answer (`after()`): `lib/github-index.ts` finds the workspace of the repo and branch, takes a token of the installation on that repo, downloads the commit's tarball, builds the index with core on a `tarSource` (`@plancia/core/tar`, no git and no disk), takes the commits from the push, and saves it with `replace_index()`. If the branch moved meanwhile, the newer push does it instead.
 - "Index now" on `/setup/github` does the same for a branch as it is, with its last 30 days of commits (without the files they touched): the first run after installing the App.
+- "Waits for you" on the overview (`lib/waiting.ts`) asks GitHub, when the page opens, for the open pull requests and the checks of each workspace the user can read: one GraphQL call per repo, five seconds at most, kept in memory for a minute, never in the database. The page does not wait for it. An App without those permissions, or a repo that does not answer, is said on the card: an empty list always means nothing waits.
 - `lib/github.ts` is the client (the App's JWT, installation tokens, tarball, head of a branch) with `fetch` injectable, so the tests run without GitHub.
 
 ## Linking a repo

@@ -86,7 +86,9 @@ It prints an initial password, shown only once. Sign in to the web app with it a
 
 ## 4. The GitHub App
 
-As the administrator, open `/setup/github` on the web app and create the App. GitHub opens with everything filled in (GitHub's manifest flow): the App asks only to read the contents and metadata of the repos it is installed on, and to receive their pushes. The keys GitHub returns are stored in your database, read only by the server.
+As the administrator, open `/setup/github` on the web app and create the App. GitHub opens with everything filled in (GitHub's manifest flow): the App asks only to read (contents, metadata, pull requests, checks and commit statuses of the repos it is installed on) and to receive their pushes. The keys GitHub returns are stored in your database, read only by the server.
+
+The last three permissions are for **Waits for you** on the overview: the open pull requests of your projects and the branches with red checks, asked of GitHub when you open the page and never stored. An App created before them keeps indexing without; to add them, open the App's settings on GitHub, "Permissions & events", set the three to read-only, and accept the change on the installation.
 
 The App is private to the account that creates it, so create it from the account or organisation that owns the repos.
 

@@ -137,6 +137,18 @@ export const it: Dict = {
     nothingWithStatus: "Niente con uno stato, per ora.",
     lights: { blockers: "blocchi", overdue: "scadute", in14: "a 14 g", decisions: "decisioni" },
   },
+  waiting: {
+    title: "Aspetta te",
+    note: "Pull request aperte e branch con i controlli rossi. Il merge si fa su GitHub.",
+    nothing: "Nessuna pull request aperta, nessun branch rosso.",
+    redBranch: (branch) => `I controlli di ${branch} sono rossi`,
+    into: (branch) => `verso ${branch}`,
+    checks: { passed: "pronta", failed: "rosso", running: "in corso", none: "senza controlli" },
+    more: (n) => `E altre ${n}, su GitHub.`,
+    permission: (projects) => `La GitHub App non può leggere le pull request di ${projects}. Nelle impostazioni dell'App su GitHub aggiungi, in sola lettura: Pull requests, Checks, Commit statuses; poi accettali sull'installazione.`,
+    silent: (projects) => `GitHub non ha risposto per ${projects}: qui può mancare qualcosa.`,
+    loading: "Chiedo a GitHub…",
+  },
   today: {
     title: (project) => `Ecco a che punto è ${project ?? "il progetto"}`,
     updated: (when) => `Indice aggiornato il ${when}`,
