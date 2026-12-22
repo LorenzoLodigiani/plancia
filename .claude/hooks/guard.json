@@ -3,9 +3,9 @@
   "free": [],
   "deny": [],
   "ask": [
-    { "match": "^npm publish\\b", "why": "Publishes a package: a version on npm cannot be replaced.", "example": "npm publish -w plancia-cli" },
-    { "match": "^supabase (db push|db reset.*--(linked|db-url)|config push)\\b", "why": "Changes the instance's real database.", "example": "supabase db push" },
-    { "match": "^(npx )?(vercel|vc)\\b.*(--prod\\b|\\b(promote|rollback|alias|remove|rm)\\b)", "why": "Changes what is online.", "example": "vercel deploy --prod" },
-    { "match": "^npm run admin\\b.*\\b(link|create-|grant-|revoke-)", "why": "Changes users, access or tokens of the real instance.", "example": "npm run admin -w @plancia/web -- create-user a@example.org A" }
+    {"match": "^npm publish\\b", "why": "Publishes a package: a version on npm cannot be replaced.", "example": ["npm publish -w plancia-cli", "npm -w plancia-cli publish"]},
+    {"match": "^supabase (db push|db reset.*--(linked|db-url)|config push)\\b", "why": "Changes the instance's real database.", "example": "supabase db push"},
+    {"match": "^(npx )?(vercel|vc)\\b.*(--prod\\b|\\b(promote|rollback|alias|remove|rm)\\b)", "why": "Changes what is online.", "example": "vercel deploy --prod"},
+    {"match": "^npm (run |\\S*web run )?.*\\badmin\\b(?!.*\\s(list|usage)\\b)", "why": "Changes users, access or tokens of the real instance.", "example": ["npm run admin -w @plancia/web -- create-user a@example.org A", "npm run admin -w @plancia/web -- delete-workspace a/b --yes", "npm run -w @plancia/web admin -- link a a/b"]}
   ]
 }

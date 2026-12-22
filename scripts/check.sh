@@ -23,6 +23,7 @@ bundle() { npm run build:cli && git diff --exit-code -- plugin/bin plugin/THIRD-
 [ -d node_modules ] || npm ci --no-audit --no-fund || exit 1
 run "guard" . node --test .claude/hooks/guard.test.mjs template/.claude/hooks/guard.test.mjs
 run "guard: the template has the same one" . same_guard
+run "plancia-cli: the template runs this version" . grep -q "plancia-cli@$(node -p "require('./packages/cli/package.json').version") " template/scripts/check.sh
 run "review: the template has the same one" . same_review
 run "types" . npm run typecheck
 run "tests" . npm test

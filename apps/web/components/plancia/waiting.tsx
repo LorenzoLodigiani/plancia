@@ -34,8 +34,6 @@ export function WaitingCard({ answers, admin, lang }: { answers: RepoAnswer[]; a
   const names = (list: RepoAnswer[]) => list.map((a) => a.ws.name).join(", ");
   const noPermission = answers.filter((a) => a.state === "permission");
   const silent = answers.filter((a) => a.state === null);
-  // Nothing to say to who cannot fix it.
-  if (!entries.length && !admin && noPermission.length + silent.length === answers.length) return null;
   return (
     <Card className="min-w-0 content-start">
       <CardHeader>
@@ -46,10 +44,10 @@ export function WaitingCard({ answers, admin, lang }: { answers: RepoAnswer[]; a
         {entries.length ? (
           <ul className="grid grid-cols-1">{entries.slice(0, SHOWN).map((e) => <Row key={e.kind === "branch" ? `${e.ws.id}|branch` : e.pull.url} e={e} lang={lang} />)}</ul>
         ) : (
-          noPermission.length + silent.length < answers.length && <Empty>{w.nothing}</Empty>
+          !noPermission.length && !silent.length && <Empty>{w.nothing}</Empty>
         )}
         {entries.length > SHOWN && <p className="mt-3 text-xs text-muted-foreground">{w.more(entries.length - SHOWN)}</p>}
-        {admin && noPermission.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{w.permission(names(noPermission))}</p>}
+        {noPermission.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{admin ? w.permission(names(noPermission)) : w.notReadable(names(noPermission))}</p>}
         {silent.length > 0 && <p className="mt-3 text-xs text-muted-foreground">{w.silent(names(silent))}</p>}
       </CardContent>
     </Card>

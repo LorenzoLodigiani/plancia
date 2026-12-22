@@ -28,7 +28,6 @@
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
-      "Edit(/scripts/review.sh)",
       "Edit(/.github/workflows/**)"
     ]
   },

@@ -146,6 +146,7 @@ export const it: Dict = {
     checks: { passed: "pronta", failed: "rosso", running: "in corso", none: "senza controlli" },
     more: (n) => `E altre ${n}, su GitHub.`,
     permission: (projects) => `La GitHub App non può leggere le pull request di ${projects}. Nelle impostazioni dell'App su GitHub aggiungi, in sola lettura: Pull requests, Checks, Commit statuses; poi accettali sull'installazione.`,
+    notReadable: (projects) => `Le pull request di ${projects} non si possono ancora leggere: può attivarlo l'amministratore.`,
     silent: (projects) => `GitHub non ha risposto per ${projects}: qui può mancare qualcosa.`,
     loading: "Chiedo a GitHub…",
   },

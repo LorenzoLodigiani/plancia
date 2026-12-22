@@ -20,10 +20,12 @@ const decide = (permissionDecision, permissionDecisionReason) => {
 const DENY = [
   { match: "^gh pr merge\\b", why: "Merging a pull request is left to a person, after the checks and the review." },
   { match: "^gh api\\b.*(/merges?\\b|mergePullRequest)", why: "Merging a pull request is left to a person, after the checks and the review." },
+  { match: "^gh api\\b(?=.*(\\s(-X|--method)[ =]?(PUT|PATCH|POST|DELETE)|\\s(-f|-F|--field|--raw-field|--input)\\b)).*(/git/refs|/contents/)", why: "It writes to the repository on GitHub without a push: use a branch and a pull request." },
   { match: "^gh (repo|release) delete\\b", why: "This cannot be undone." },
   { match: "^git reset\\b.*--hard\\b", why: "It throws away uncommitted work. Commit or stash first, or ask the person to run it." },
   { match: "^git clean\\b(?!.*(\\s-\\w*n|--dry-run))", why: "It deletes files git does not keep. `git clean -n` lists them." },
   { match: "^git checkout\\b(?!.*--(ours|theirs)).*\\s(--|\\.)(\\s|$)", why: "It throws away uncommitted changes to files." },
+  { match: "^git checkout (-f\\b|--force\\b|HEAD\\S* \\S)", why: "It throws away uncommitted changes to files." },
   { match: "^git restore\\b(?!.*(--staged|\\s-S\\b)(?!.*(--worktree|\\s-W\\b)))", why: "It throws away uncommitted changes to files. `git restore --staged` is fine." },
   { match: "^git stash (drop|clear)\\b", why: "It deletes stashed work." },
 ];
@@ -32,6 +34,7 @@ const DENY = [
 export function commands(line) {
   const text = line.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\s|\)|$)/g, "$3\n");
   const out = [];
+  const inside = [];
   let words = [], word = null, i = 0;
   const endWord = () => { if (word !== null) words.push(word); word = null; };
   const end = () => { endWord(); if (words.length) out.push(words); words = []; };
@@ -44,6 +47,7 @@ export function commands(line) {
       const escapes = c === '"' || text[i - 1] === "$"; // "…" and $'…'
       while (j < text.length && text[j] !== c) { if (escapes && text[j] === "\\") j++; q += text[j++] ?? ""; }
       if (j >= text.length) throw new Error("a quote is never closed");
+      if (c === '"') for (const [, inner] of q.matchAll(/\$\(([^()]*)\)/g)) inside.push(...commands(inner)); // "$(…)" runs too
       word = (word ?? "") + q; i = j + 1;
     } else if (c === "\\") { if (text[i + 1] !== "\n") word = (word ?? "") + (text[i + 1] ?? ""); i += 2; }
     else if (/[;&|\n(){}`]/.test(c)) { end(); i++; }
@@ -51,12 +55,14 @@ export function commands(line) {
     else { word = (word ?? "") + c; i++; }
   }
   end();
-  return out.flatMap((w) => {
+  return [...inside, ...out.flatMap((w) => {
     // VAR=x, env, sudo, command, time and the shell's keywords come before the real command.
     while (w.length && (/^\w+=/.test(w[0]) || /^(env|sudo|command|exec|time|nohup|then|do|else|if|while|!|\$)$/.test(w[0]))) w = w.slice(1);
     if (/^(.*\/)?(ba|z|da)?sh$/.test(w[0] ?? "") && /^-\w*c$/.test(w[1] ?? "")) return commands(w[2] ?? "");
+    if (w[0] === "timeout") { let k = 1; while (w[k]?.startsWith("-")) k++; w = w.slice(k + 1); }
+    if (/\/(git|gh|npm|npx|supabase|vercel|eas|gcloud)$/.test(w[0] ?? "")) w = [path.basename(w[0]), ...w.slice(1)];
     return w.length ? [w] : [];
-  });
+  })];
 }
 
 /** `npx -y supabase@2 …` as `supabase …`, `npx eas-cli …` as `eas …`. */
@@ -69,9 +75,12 @@ function direct(words) {
   return words.length ? [words[0].replace(/(?<=.)@.*$/, "").replace(/^eas-cli$/, "eas"), ...words.slice(1)] : words;
 }
 
-/** The same command without options, `gh pr -R a/b merge 3` as `gh pr merge 3`: a rule names the subcommand, wherever the options are. */
-const VALUED = new Set(["-R", "--repo", "--workdir", "--project", "--region", "--cwd", "--scope", "-S", "--token", "-t", "--account", "--hostname", "--profile", "--platform", "-p"]);
-const bare = (words) => words.filter((w, i) => i === 0 || !(w.startsWith("-") || (VALUED.has(words[i - 1]) && !words[i - 1].includes("="))));
+/** The same command with its options at the end, `gh pr -R a/b merge 3` as `gh pr merge 3 -R a/b`: a rule names the subcommand first. */
+const VALUED = new Set(["-R", "--repo", "--workdir", "--project", "--region", "--cwd", "--scope", "-S", "--token", "-t", "--account", "--hostname", "--profile", "--platform", "-p", "-w", "--workspace"]);
+const optionsLast = (words) => {
+  const option = words.map((w, i) => i > 0 && (w.startsWith("-") || VALUED.has(words[i - 1])));
+  return [...words.filter((_, i) => !option[i]), ...words.filter((_, i) => option[i])];
+};
 
 /** `git -C <dir> -c k=v push` as `git push`, with the folder it runs in. */
 function plain(words, cwd) {
@@ -79,13 +88,14 @@ function plain(words, cwd) {
   let dir = cwd, i = 1;
   while (i < words.length && words[i].startsWith("-")) {
     if (words[i] === "-C") dir = path.resolve(cwd, expand(words[i + 1] ?? "."));
-    i += words[i] === "-C" || words[i] === "-c" ? 2 : 1;
+    i += ["-C", "-c", "--git-dir", "--work-tree", "--namespace"].includes(words[i]) ? 2 : 1;
   }
   return { words: ["git", ...words.slice(i)], dir };
 }
 const expand = (p) => p.replace(/^~(?=\/|$)|^\$HOME\b|^\$\{HOME\}/, homedir());
 
-function checkPush(words, dir, rules) {
+/** `before`: the git subcommands that come earlier on the same line, and have not run yet when the guard looks. */
+function checkPush(words, dir, rules, before) {
   const git = (...a) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 1 << 28 }).trim();
   const args = words.slice(2);
   if (args.some((a) => a === "--dry-run" || /^-\w*n\w*$/.test(a))) return;
@@ -108,8 +118,11 @@ function checkPush(words, dir, rules) {
   const specs = refs.length > 1 ? refs.slice(1) : [branch];
   for (const spec of specs) {
     const [from, to = from] = spec.split(":");
-    const target = (to === "HEAD" ? branch : to).replace(/^refs\/heads\//, "");
+    const target = (to === "HEAD" ? branch : to).replace(/^(refs\/)?heads\//, "");
+    const named = refs.length > 1 && to !== "HEAD";
+    if (!named && before.some((c) => ["checkout", "switch", "branch", "worktree"].includes(c))) decide("deny", "The branch changes on the same line: run the push on its own, or name the branch.");
     if (!rules.protected.includes(target)) continue;
+    if (before.some((c) => !["add", "status", "diff", "log", "show", "fetch"].includes(c))) decide("deny", `This line changes the commits and then pushes to ${target}: run the push on its own, so the guard sees what it carries.`);
     if (remove || lease || from === "") decide("deny", `${target} is protected: it is never deleted nor rewritten.`);
     // Any remote: the one pushed to may be written as an address.
     const known = git("for-each-ref", "--format=%(refname)", "refs/remotes").split("\n").filter((r) => rules.protected.some((b) => r.endsWith(`/${b}`)));
@@ -134,14 +147,16 @@ function main() {
   const rules = { protected: ["main"], free: [], deny: [], ask: [], ...JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "guard.json"), "utf8")) };
   let cwd = event.cwd || process.cwd();
   let ask = null;
+  const before = [];
   for (const raw of commands(event.tool_input?.command ?? "")) {
     if (raw[0] === "cd") { cwd = path.resolve(cwd, expand(raw[1] ?? "~")); continue; }
     const { words, dir } = plain(direct(raw), cwd);
     if (!words.length) continue;
-    const texts = [words.join(" "), ...(words[0] === "git" ? [] : [bare(words).join(" ")])];
-    const hits = (r) => texts.some((t) => new RegExp(r.match).test(t));
+    const texts = [words.join(" "), ...(words[0] === "git" ? [] : [optionsLast(words).join(" ")])];
+    const hits = (r) => texts.some((t) => new RegExp(r.match, "s").test(t));
     for (const r of [...DENY, ...rules.deny]) if (hits(r)) decide("deny", r.why);
-    if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules);
+    if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules, before);
+    if (words[0] === "git") before.push(words[1]);
     ask ??= rules.ask.find(hits) ?? null;
   }
   if (ask) decide(process.env.CLAUDE_CODE_REMOTE === "true" ? "deny" : "ask", ask.why);

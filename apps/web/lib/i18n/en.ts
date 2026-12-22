@@ -153,6 +153,7 @@ export const en = {
     checks: { passed: "ready", failed: "red", running: "running", none: "no checks" },
     more: (n: number) => `And ${n} more, on GitHub.`,
     permission: (projects: string) => `The GitHub App may not read the pull requests of ${projects}. In the App's settings on GitHub add, read-only: Pull requests, Checks, Commit statuses; then accept them on the installation.`,
+    notReadable: (projects: string) => `The pull requests of ${projects} cannot be read yet: the administrator can turn it on.`,
     silent: (projects: string) => `No answer from GitHub for ${projects}: something may be missing here.`,
     loading: "Asking GitHub…",
   },

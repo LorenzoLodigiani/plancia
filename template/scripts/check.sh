@@ -9,7 +9,7 @@ run() { # run <name> <command…>: the output shows only when it fails
 }
 
 run "guard" node --test .claude/hooks/guard.test.mjs
-run "plancia check" npx -y plancia-cli check
+run "plancia check" npx -y plancia-cli@0.9.1 check
 if [ -f package.json ]; then
   [ -d node_modules ] || npm ci --no-audit --no-fund || exit 1
   run "types" npm run typecheck --if-present

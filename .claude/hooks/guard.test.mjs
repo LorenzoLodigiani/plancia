@@ -33,12 +33,13 @@ after(() => rmSync(base, { recursive: true, force: true }));
 test("what cannot be undone is denied, however it is written", () => {
   for (const c of ["git reset --hard", "cd /tmp && git -C . reset --hard HEAD~1", "git clean -fd", "git checkout -- a.ts", "git checkout .", "git restore a.ts", "git restore --staged --worktree a.ts",
     "git stash drop", "gh pr merge 3 --squash", "FOO=1 gh pr merge 3", "bash -c 'git reset --hard'", "gh api -X PUT repos/a/b/pulls/3/merge", "git push --force origin x", "git push -f", "git push origin +x", "git push --all",
-    "gh pr -R a/b merge 3", "gh --repo a/b pr merge 3", "# the user's branch\ngit reset --hard", "echo $'it\\'s' && git reset --hard", "echo ${#PATH} && git reset --hard", "echo 'never closed\ngit push"]) assert.equal(run(c), "deny", c);
+    "gh pr -R a/b merge 3", "gh --repo a/b pr merge 3", "# the user's branch\ngit reset --hard", "echo $'it\\'s' && git reset --hard", "echo ${#PATH} && git reset --hard", "echo 'never closed\ngit push", "timeout 60 gh pr merge 3", "/usr/bin/git reset --hard", "git --git-dir .git reset --hard", "git checkout -f", "git checkout HEAD a.ts", 'x="$(git reset --hard)"',
+    "gh api graphql -f query='mutation {\n mergePullRequest(input: {}) }'", "gh api -X PATCH repos/a/b/git/refs/heads/main -f sha=x", "gh api repos/a/b/contents/a.ts -X PUT --input f"]) assert.equal(run(c), "deny", c);
 });
 test("the everyday commands pass", () => {
   for (const c of ["git status", "git restore --staged a.ts", "git checkout -b x", "git checkout main", "git checkout --theirs a.ts", "git clean -n", "git stash", "gh pr view 3", "gh pr create --title 'gh pr merge later'",
     "git commit -m \"no git reset --hard; git push --force\"", "git commit -F - <<'EOF'\ngit reset --hard\nEOF\ngit status", "echo 'git push --force'", "grep -r 'git clean -fd' .", "git push --force-with-lease origin mine", "git push origin mine 2>&1 | tail -3",
-    "# the user's branch\ngit status", "echo a#b 'c'", "npx prettier --check ."]) assert.equal(run(c), "pass", c);
+    "# the user's branch\ngit status", "echo a#b 'c'", "npx prettier --check .", "gh api repos/a/b/contents/a.ts", "git checkout -b y origin/z", "timeout 5 git status"]) assert.equal(run(c), "pass", c);
 });
 test("only what is free goes straight to a protected branch", () => {
   write("log/2.md", "b");
@@ -49,6 +50,9 @@ test("only what is free goes straight to a protected branch", () => {
   assert.equal(run(`cd "${repo}" && git push`, {}, base), "deny");
   assert.equal(run(`git -C "${repo}" push`, {}, base), "deny");
   for (const c of [`# it's the last one\ngit push origin ${main}`, 'git push -u origin "$(git branch --show-current)"', 'git push origin "$BRANCH"', "git push origin ${BRANCH}", `git push "${path.join(base, "origin.git")}" HEAD:${main}`]) assert.equal(run(c), "deny", c);
+  // the line has not run yet: its own commits and its own branch are not there to be seen
+  for (const c of [`git add -A && git commit -m x && git push origin ${main}`, "git commit -am x && git push", "git checkout mine && git push", `git checkout ${main} && git merge mine && git push`, `git push origin HEAD:heads/${main}`]) assert.equal(run(c), "deny", c);
+  for (const c of ["git commit -am x && git push origin mine", "git checkout -b mine && git push -u origin mine"]) assert.equal(run(c), "pass", c);
   assert.equal(run("git push origin HEAD:mine"), "pass");
   assert.equal(run(`git push origin --delete ${main}`), "deny");
   // merged on GitHub and fetched: nothing left to review

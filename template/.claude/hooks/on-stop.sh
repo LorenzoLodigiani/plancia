@@ -4,6 +4,8 @@
 # Only do this in a cloud session
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR" || exit 2
+# Nothing changed that is not already pushed: nothing to check
+[ -n "$(git status --porcelain)" ] || [ -n "$(git log -1 --oneline HEAD --not --remotes 2>/dev/null)" ] || exit 0
 
 # Your checks pass, so Claude can stop
 if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
