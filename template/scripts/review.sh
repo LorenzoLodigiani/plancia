@@ -68,8 +68,10 @@ if grep -qE "$RISKY" "$T/names"; then ROUNDS+=(risky); fi
 # When the files the pull request changes, documents aside, are the ones of a green review (only the log changed, or the base
 # moved on in other files) that review still holds, and only the checks run again. What counts is the whole content of each file
 # after the merge, with the rules and this script.
-PRINT=$({ cat "$T/REVIEW.md" "$ROOT/scripts/review.sh"; { grep -vE "$DOCUMENTS" "$T/names"; grep '^REVIEW\.md$' "$T/names"; } | while IFS= read -r x; do echo "$x $(git ls-tree HEAD -- "$x")"; done; } | shasum -a 256 | cut -c1-40)
-SEEN=; if [ ${#ROUNDS[@]} -gt 0 ] && grep -q "^<!-- green $PRINT -->" "$T/review-before.txt"; then SEEN=1; ROUNDS=(); fi
+PRINT=$({ cat "$T/REVIEW.md" "$ROOT/scripts/review.sh"; { grep -vE "$DOCUMENTS" "$T/names"; grep -E "$RISKY" "$T/names"; } | sort -u | while IFS= read -r x; do echo "$x $(git ls-tree HEAD -- "$x")"; done; } | shasum -a 256 | cut -c1-40)
+# a name git writes in quotes cannot be compared: two rounds, always
+if grep -q '^"' "$T/names"; then ROUNDS=(general risky); PRINT=; fi
+SEEN=; if [ -n "$PRINT" ] && [ ${#ROUNDS[@]} -gt 0 ] && grep -q "^<!-- green $PRINT -->" "$T/review-before.txt"; then SEEN=1; ROUNDS=(); fi
 
 # ---------------------------------------------------------------- Claude
 SCHEMA='{"type":"object","additionalProperties":false,"properties":{"findings":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"severity":{"enum":["Important","Medium","Nit"]},"where":{"type":"string","description":"file:line"},"case":{"type":"string"},"fix":{"type":"string"}},"required":["severity","where","case","fix"]}},"summary":{"type":"string"},"not_checked":{"type":"string"}},"required":["findings","summary","not_checked"]}'
@@ -94,7 +96,7 @@ $task
 3. Put the ones left in \"findings\", each with the concrete case and the fix.
 4. \"summary\": at most ten lines for whoever decides the merge: what changes, what can go wrong, what to try by hand. \"not_checked\": what you could not verify." \
     --model opus --max-turns 120 --output-format json --json-schema "$SCHEMA" --setting-sources "" --strict-mcp-config --no-session-persistence --add-dir "$T" \
-    --tools "Read,Grep,Glob,Bash" --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)" --disallowedTools "Bash(*--output*),Bash(*--ext-diff*),Bash(*--no-index*)" \
+    --tools "Read,Grep,Glob,Bash" --allowedTools "Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git blame:*)" --disallowedTools "Bash(*--output*),Bash(*--ext-diff*),Bash(*--no-index*),Bash(*--contents*)" \
     < /dev/null > "$T/$1.json" 2> "$T/$1.err"
 }
 checks() { scripts/check.sh > "$T/checks" 2>&1 < /dev/null; }
@@ -135,7 +137,9 @@ else
 fi
 { echo; echo "Tried merged into \`$BRANCH\` ${BASE:0:7}."; } >> "$T/outcome.md"
 
-[ -n "$RED" ] || [ ${#ROUNDS[@]} -eq 0 ] || echo "<!-- green $PRINT -->" >> "$T/outcome.md"
+# only this script writes the mark: not the text of the checks or of the reviewer
+sed "2,\$s/<!--/< !--/g" "$T/outcome.md" > "$T/clean" && mv "$T/clean" "$T/outcome.md"
+[ -n "$RED" ] || [ -z "$PRINT" ] || [ ${#ROUNDS[@]} -eq 0 ] || echo "<!-- green $PRINT -->" >> "$T/outcome.md"
 
 echo; cat "$T/outcome.md"
 if [ -z "$DRY" ]; then

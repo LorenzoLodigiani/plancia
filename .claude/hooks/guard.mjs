@@ -50,7 +50,8 @@ export function commands(line) {
       if (c === '"') for (const [, inner] of q.matchAll(/\$\(([^()]*)\)/g)) inside.push(...commands(inner)); // "$(…)" runs too
       word = (word ?? "") + q; i = j + 1;
     } else if (c === "\\") { if (text[i + 1] !== "\n") word = (word ?? "") + (text[i + 1] ?? ""); i += 2; }
-    else if (/[;&|\n(){}`]/.test(c)) { end(); i++; }
+    // a brace ends a command only on its own: HEAD@{1} and ${name} are words
+    else if (/[;&|\n()`]/.test(c) || (/[{}]/.test(c) && word === null)) { end(); i++; }
     else if (/\s/.test(c)) { endWord(); i++; }
     else { word = (word ?? "") + c; i++; }
   }
@@ -133,7 +134,7 @@ function checkPush(words, dir, rules, before) {
       if (there === "") continue; // a new repo: nothing on GitHub to protect yet
       decide("deny", `The guard cannot compare this push with ${target}: run \`git fetch\` first.`);
     }
-    const files = [...new Set(git("-c", "core.quotePath=false", "log", "-c", "--name-only", "--format=", from, "--not", ...known).split("\n").filter(Boolean))];
+    const files = [...new Set(git("-c", "core.quotePath=false", "log", "-c", "--no-renames", "--name-only", "--format=", from, "--not", ...known).split("\n").filter(Boolean))];
     const code = files.filter((f) => !rules.free.some((r) => new RegExp(r).test(f)));
     if (code.length) {
       decide("deny", `${target} takes code only from a pull request, and this push carries ${code.length} file(s) that need one: ${code.slice(0, 5).join(", ")}${code.length > 5 ? "…" : ""}. ` +
@@ -158,7 +159,7 @@ function main() {
     for (const r of [...DENY, ...rules.deny]) if (hits(r)) decide("deny", r.why);
     if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules, before);
     // `git fetch . mine:main` moves a branch too
-    if (words[0] === "git") before.push(words[1] === "fetch" && words.slice(2).some((w) => w.includes(":") && !w.includes("//") && !w.includes("@")) ? "branch" : words[1]);
+    if (words[0] === "git") before.push(words[1] === "fetch" && words.slice(2).some((w) => w.includes(":") && !w.includes("//") && !/^[\w.-]+@[\w.-]+:/.test(w)) ? "branch" : words[1]);
     ask ??= rules.ask.find(hits) ?? null;
   }
   if (ask) decide(process.env.CLAUDE_CODE_REMOTE === "true" ? "deny" : "ask", ask.why);

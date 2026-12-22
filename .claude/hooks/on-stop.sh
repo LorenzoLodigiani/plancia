@@ -7,13 +7,21 @@ cd "$CLAUDE_PROJECT_DIR" || exit 2
 # Nothing to check: no change, on a commit that is already in a shared branch or that passed before
 if [ -z "$(git status --porcelain)" ]; then
   [ "$(git rev-parse HEAD)" = "$(cat /tmp/check.passed 2>/dev/null)" ] && exit 0
-  git branch -r --contains HEAD 2>/dev/null | grep -qE '^ *origin/(HEAD|main|master|prodotto)( |$)' && exit 0
+  shared=$(node -p 'JSON.parse(require("fs").readFileSync(".claude/hooks/guard.json", "utf8")).protected.join("|")' 2>/dev/null || echo main)
+  git branch -r --contains HEAD 2>/dev/null | grep -qE "^ *origin/(HEAD|product|$shared)( |\$)" && exit 0
 fi
 
 # Your checks pass, so Claude can stop
 if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
   rm -f /tmp/check.tries
   [ -n "$(git status --porcelain)" ] || git rev-parse HEAD > /tmp/check.passed
+  exit 0
+fi
+
+# No packages from the network: nothing Claude can fix
+if grep -qE 'ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ERR_SOCKET_TIMEOUT|E403' /tmp/check.log && ! curl -sfm 5 -o /dev/null https://registry.npmjs.org/-/ping; then
+  rm -f /tmp/check.tries
+  echo '{"systemMessage": "scripts/check.sh could not run: the npm registry cannot be reached from here"}'
   exit 0
 fi
 
