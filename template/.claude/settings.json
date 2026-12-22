@@ -24,11 +24,13 @@
       "Bash(git clean -f*)",
       "Bash(git stash drop*)",
       "Bash(git stash clear*)",
-      "Bash(gh pr merge *)",
       "Edit(/.claude/hooks/**)",
       "Edit(/.claude/settings*.json)",
       "Edit(/scripts/check.sh)",
       "Edit(/.github/workflows/**)"
+    ],
+    "ask": [
+      "Bash(gh pr merge *)"
     ]
   },
   "hooks": {
@@ -42,7 +44,7 @@
             "args": [
               "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
             ],
-            "timeout": 15
+            "timeout": 30
           }
         ]
       }

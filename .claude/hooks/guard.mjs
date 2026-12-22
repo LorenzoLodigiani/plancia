@@ -4,6 +4,10 @@
 //   protected  branches that take code only from a pull request
 //   free       paths that may be pushed there directly (documents, log), as regular expressions
 //   deny       [{ match, why }]  commands never run by the agent
+//   merge      "ask" lets a session merge a pull request, one at a time, after a person's click and only with a green review;
+//              without it, merging is denied
+//   checks     the checks on GitHub that must be there, and green, before a merge
+//   review     the name of the status the review leaves on the commit ("review")
 //   ask        [{ match, why }]  commands a person confirms; in a cloud session nobody can, so they are denied
 // It reads the text of the command: a script that hides one gets past it. CI is the check behind this one.
 import { execFileSync } from "node:child_process";
@@ -18,9 +22,10 @@ const decide = (permissionDecision, permissionDecisionReason) => {
 };
 
 const DENY = [
-  { match: "^gh pr merge\\b", why: "Merging a pull request is left to a person, after the checks and the review." },
+  { match: "^gh api\\b(?=.*\\s(-X|-f|-F|--method|--field|--raw-field|--input)).*/statuses/", why: "The status of a commit is written by the review script, not by hand." },
   { match: "^gh api\\b.*(/merges?\\b|mergePullRequest)", why: "Merging a pull request is left to a person, after the checks and the review." },
-  { match: "^gh api\\b(?=.*(\\s(-X|--method)[ =]?(PUT|PATCH|POST|DELETE)|\\s(-f|-F|--field|--raw-field|--input)\\b)).*(/git/refs|/contents/)", why: "It writes to the repository on GitHub without a push: use a branch and a pull request." },
+  { match: "^gh api\\b(?=.*(\\s(-X|--method)[ =]?(PUT|PATCH|POST|DELETE)|\\s(-f|-F|--field|--raw-field|--input))).*(/git/refs|/contents/)", why: "It writes to the repository on GitHub without a push: use a branch and a pull request." },
+  { match: "^gh api\\b(?=.*\\bgraphql\\b)(?=.*(\\bmutation\\b|query=\\s*([@$`]|\\{\\})|\\s--input\\b))", why: "A GraphQL mutation can merge or write to a branch without a pull request. A query is written in the command itself: from a file or a variable the guard cannot read it." },
   { match: "^gh (repo|release) delete\\b", why: "This cannot be undone." },
   { match: "^git reset\\b.*--hard\\b", why: "It throws away uncommitted work. Commit or stash first, or ask the person to run it." },
   { match: "^git clean\\b(?!.*(\\s-\\w*n|--dry-run))", why: "It deletes files git does not keep. `git clean -n` lists them." },
@@ -58,11 +63,17 @@ export function commands(line) {
   end();
   return [...inside, ...out.flatMap((w) => {
     // VAR=x, env, sudo, command, time and the shell's keywords come before the real command.
-    while (w.length && (/^\w+=/.test(w[0]) || /^(env|sudo|command|exec|time|nohup|then|do|else|if|while|!|\$)$/.test(w[0]))) w = w.slice(1);
+    // xargs and timeout too, in any order and any number.
+    let piped = false;
+    for (let size = -1; size !== w.length; ) {
+      size = w.length;
+      while (w.length && (/^\w+=/.test(w[0]) || /^(env|sudo|command|exec|time|nohup|then|do|else|if|while|!|\$)$/.test(w[0]))) w = w.slice(1);
+      if (w[0] === "xargs") { piped = true; let k = 1; while (w[k]?.startsWith("-")) k += /^-[InPLdsaEJRS]$/.test(w[k]) ? 2 : 1; w = w.slice(k); }
+      if (w[0] === "timeout") { let k = 1; while (w[k]?.startsWith("-")) k += /^-[ks]$/.test(w[k]) ? 2 : 1; w = w.slice(k + 1); }
+    }
     if (/^(.*\/)?(ba|z|da)?sh$/.test(w[0] ?? "") && /^-\w*c$/.test(w[1] ?? "")) return commands(w[2] ?? "");
-    if (w[0] === "xargs") { let k = 1; while (w[k]?.startsWith("-")) k += /^-[InPLdsaE]$/.test(w[k]) ? 2 : 1; w = w.slice(k); }
-    if (w[0] === "timeout") { let k = 1; while (w[k]?.startsWith("-")) k++; w = w.slice(k + 1); }
     if (/\/(git|gh|npm|npx|supabase|vercel|eas|gcloud)$/.test(w[0] ?? "")) w = [path.basename(w[0]), ...w.slice(1)];
+    if (piped && /^(git|gh)$/.test(w[0] ?? "")) w = [...w, "$(xargs)"]; // arguments that cannot be read
     return w.length ? [w] : [];
   })];
 }
@@ -104,8 +115,8 @@ function checkPush(words, dir, rules, before) {
   const refs = [];
   for (let i = 0; i < args.length; i++) {
     if (["-o", "--push-option", "--repo", "--receive-pack", "--exec"].includes(args[i])) i++;
-    else if (/^\d*>/.test(args[i])) { if (/^\d*>+$/.test(args[i])) i++; }
-    else if (!args[i].startsWith("-")) refs.push(args[i]);
+    else if (/^\d*[<>]/.test(args[i])) { if (/^\d*[<>]+$/.test(args[i])) i++; }
+    else if (!args[i].startsWith("-")) refs.push(args[i].replace(/[<>].*$/, "")); // main>/dev/null
   }
   const force = args.some((a) => a === "--force" || /^-\w*f\w*$/.test(a));
   const lease = args.some((a) => a.startsWith("--force-with-lease"));
@@ -144,12 +155,39 @@ function checkPush(words, dir, rules, before) {
   }
 }
 
+/** `gh pr merge` where guard.json says "ask": the question for the person, or a refusal. */
+function checkMerge(line, dir, rules) {
+  const no = (why) => decide("deny", why);
+  if (rules.merge !== "ask" || process.env.CLAUDE_CODE_REMOTE === "true") no("Merging a pull request is left to a person, after the checks and the review.");
+  const how = "Write it as: gh pr merge <number> --merge --match-head-commit <the full commit the review tried>.";
+  // The whole line must be this command and nothing else: whatever the shell could add or change is refused.
+  const form = /^\s*gh pr merge (\d+)((?: --(?:merge|squash|rebase|delete-branch)| --match-head-commit[ =][0-9a-f]{40})+)\s*$/.exec(line);
+  const commits = form?.[2].match(/[0-9a-f]{40}/g) ?? [];
+  if (!form || commits.length !== 1) no(`A merge is a command on its own, in this form only. ${how}`);
+  const number = form[1], sha = commits[0];
+  const gh = (...a) => JSON.parse(execFileSync("gh", a, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 }));
+  let pull, state;
+  try {
+    pull = gh("pr", "view", number, "--json", "title,state,headRefOid,baseRefName,statusCheckRollup");
+    state = gh("api", `repos/{owner}/{repo}/commits/${sha}/status`).statuses.find((s) => s.context === rules.review);
+  } catch { no(`The guard could not ask GitHub about pull request ${number}: try again.`); }
+  if (pull.state !== "OPEN") no(`Pull request ${number} is not open.`);
+  if (pull.headRefOid !== sha) no(`Pull request ${number} is now at ${pull.headRefOid.slice(0, 7)}, not at ${sha.slice(0, 7)}: the review has to run again.`);
+  if (state?.state !== "success") no(`The status "${rules.review}" of ${sha.slice(0, 7)} is ${state?.state ?? "missing"}: only a green pull request is merged.`);
+  const checks = (pull.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, result: c.state ?? (c.status === "COMPLETED" ? c.conclusion : "PENDING") }));
+  const bad = checks.filter((c) => !["SUCCESS", "NEUTRAL", "SKIPPED"].includes(c.result));
+  if (bad.length) no(`Not all the checks of pull request ${number} are green: ${bad.map((c) => `${c.name} ${String(c.result).toLowerCase()}`).join(", ")}.`);
+  const missing = rules.checks.filter((n) => !checks.some((c) => c.name === n));
+  if (missing.length) no(`These checks have not run on pull request ${number}: ${missing.join(", ")}.`);
+  return { why: `Merge pull request #${number} into ${pull.baseRefName}? "${pull.title}" (${rules.review}: green, commit ${sha.slice(0, 7)}. ${state.description ?? ""})` };
+}
+
 function main() {
   const event = JSON.parse(readFileSync(0, "utf8"));
   if (event.tool_name !== "Bash") return;
-  const rules = { protected: ["main"], free: [], deny: [], ask: [], ...JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "guard.json"), "utf8")) };
+  const rules = { protected: ["main"], free: [], deny: [], ask: [], review: "review", checks: [], ...JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "guard.json"), "utf8")) };
   let cwd = event.cwd || process.cwd();
-  let ask = null;
+  let ask = null, merge = null;
   const before = [];
   for (const raw of commands(event.tool_input?.command ?? "")) {
     if (raw[0] === "cd") { cwd = path.resolve(cwd, expand(raw[1] ?? "~")); continue; }
@@ -158,11 +196,16 @@ function main() {
     const texts = [words.join(" "), ...(words[0] === "git" ? [] : [optionsLast(words).join(" ")])];
     const hits = (r) => texts.some((t) => new RegExp(r.match, "s").test(t));
     for (const r of [...DENY, ...rules.deny]) if (hits(r)) decide("deny", r.why);
+    if (texts.some((t) => /^gh pr merge\b/.test(t))) {
+      if (merge) decide("deny", "One merge at a time: each has its own question.");
+      merge = checkMerge(event.tool_input.command, dir, rules);
+    }
     if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules, before);
     // `git fetch . mine:main` moves a branch too
     if (words[0] === "git") before.push(words[1] === "fetch" && words.slice(2).some((w) => w.includes(":") && !w.includes("//") && !/^[\w.-]+@[\w.-]+:/.test(w)) ? "branch" : words[1]);
     ask ??= rules.ask.find(hits) ?? null;
   }
+  if (merge) decide("ask", ask ? `${merge.why} The same line also: ${ask.why}` : merge.why);
   if (ask) decide(process.env.CLAUDE_CODE_REMOTE === "true" ? "deny" : "ask", ask.why);
 }
 

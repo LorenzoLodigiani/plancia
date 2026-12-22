@@ -18,7 +18,7 @@ It is the layout Plancia was designed around, for a project that starts from not
 | `log/` | One file per day, written by the agent, read by `/today` the next morning |
 | `.plancia/schema.yaml` | How Plancia reads all of the above |
 | `scripts/check.sh`, `scripts/review.sh`, `REVIEW.md` | What a pull request goes through: the checks, on GitHub too, and the review by a Claude that did not write it, run on your computer with your sign-in |
-| `.claude/hooks/` | The guard: no merge, no code pushed to `main`, no command that cannot be undone. Its rules are in `guard.json` |
+| `.claude/hooks/` | The guard: no merge, no code pushed to `main`, no command that cannot be undone. Its rules are in `guard.json`; with `"merge": "ask"` there, a session may merge a pull request with a green review, after your click |
 | `.claude/settings.json` | Turns on the Plancia plugin for Claude Code, and keeps the agent away from secrets. The plugin updates itself when Plancia releases a new version (`autoUpdate`, read from Plancia's repo): set it to `false` to stay on the version you installed |
 
 ## First steps
