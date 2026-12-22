@@ -64,7 +64,7 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    - Replace `{{DATE}}` with today's date.
    - **The optional parts**, marked by `optional: business` and `optional: two-folders` comments in `CLAUDE.md` and `.plancia/schema.yaml`. Kept: remove only the two marker lines around the block, and fill what the user said (customers and team named go in their files). Not kept: remove the block with its markers; for the business, also the five files and the words "customers, team" in the registries line of `CLAUDE.md`'s formats.
    - **Two folders kept**: after the commit, propose `/worktree new product` to create the second folder.
-   - **Pull requests**, when there is code: tell the user that Claude reviews them once they run `claude setup-token` and save it as the repo secret `CLAUDE_CODE_OAUTH_TOKEN`. They do both: never ask for the token.
+   - **Pull requests**, when there is code: `scripts/review.sh <number>` has Claude review one from this computer, with the user's own sign-in. Adjust the three lines at its top (documents, risky parts, what to look for) to the project.
 
 4. **Check**: the grep of placeholders finds nothing, `grep -rn "optional:" CLAUDE.md .plancia/schema.yaml` finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote. Then remove the `# plancia-template` line from `.plancia/schema.yaml`: the repo is no longer the template.
 

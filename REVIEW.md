@@ -10,7 +10,7 @@ Plancia indexes private repos and runs inside people's agent sessions. Failure h
 - **Data lost by the archive, the rollups or `closing`**: an item that disappears or lands twice.
 - **A second implementation** of a rule that lives in `packages/core`.
 - **Something of a real project** in code, tests, examples or messages: names, IDs, addresses. This repo is public.
-- **Weaker checks**: a test removed or loosened to let the change pass; `scripts/check.sh`, `.claude/hooks/`, the workflows or this file made less strict.
+- **Weaker checks**: a test removed or loosened to let the change pass; `scripts/check.sh`, `scripts/review.sh`, `.claude/hooks/`, the workflows or this file made less strict.
 
 ## How
 

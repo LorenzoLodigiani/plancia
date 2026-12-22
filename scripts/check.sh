@@ -15,6 +15,7 @@ collect() {
   done
   DONE=$N; PIDS=(); NAMES=()
 }
+same_review() { diff <(grep -vE "^(DOCUMENTS|RISKY|RISKY_FOCUS)=" scripts/review.sh) <(grep -vE "^(DOCUMENTS|RISKY|RISKY_FOCUS)=" template/scripts/review.sh); }
 same_guard() { for f in guard.mjs guard.test.mjs on-stop.sh; do cmp ".claude/hooks/$f" "template/.claude/hooks/$f" || return 1; done; }
 # The plugin ships the bundle: it must be the one the source builds.
 bundle() { npm run build:cli && git diff --exit-code -- plugin/bin plugin/THIRD-PARTY-NOTICES.md; }
@@ -22,6 +23,7 @@ bundle() { npm run build:cli && git diff --exit-code -- plugin/bin plugin/THIRD-
 [ -d node_modules ] || npm ci --no-audit --no-fund || exit 1
 run "guard" . node --test .claude/hooks/guard.test.mjs template/.claude/hooks/guard.test.mjs
 run "guard: the template has the same one" . same_guard
+run "review: the template has the same one" . same_review
 run "types" . npm run typecheck
 run "tests" . npm test
 # The plugin is installed alone, without the root of the repo: it carries the licence.

@@ -1,12 +1,12 @@
 # Review instructions
 
-Read by whoever reviews a pull request, Claude first ([.github/workflows/review.yml](.github/workflows/review.yml)). {{REVIEW: one or two lines on what failure means in this project: who is hurt, what is lost}}
+Read by whoever reviews a pull request, Claude first ([scripts/review.sh](scripts/review.sh)). {{REVIEW: one or two lines on what failure means in this project: who is hurt, what is lost}}
 
 ## Always Important
 
 - **Access**: someone reads or changes what is not theirs; a key, token or personal datum in a log, a page or an error.
 - **Data**: lost, overwritten, or changed in a way that cannot be undone.
-- **Weaker checks**: a test removed or loosened to let the change pass; `scripts/check.sh`, `.claude/hooks/`, the workflows or this file made less strict.
+- **Weaker checks**: a test removed or loosened to let the change pass; `scripts/check.sh`, `scripts/review.sh`, `.claude/hooks/`, the workflows or this file made less strict.
 - {{REVIEW_IMPORTANT: 2-4 mistakes that must never go through in this project}}
 
 ## How

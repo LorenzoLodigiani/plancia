@@ -75,7 +75,7 @@ The repo is open in two folders, each in its own window with its own agent sessi
 ## How code gets in
 
 - **Documents** (`work/`, `log/`, `docs/`, `sources/`, the roadmap) go straight to `main`. **Code goes by pull request**, from its own branch: small, with how it was tried and what was decided along the way.
-- Before opening it, `scripts/check.sh` passes and the `verify` skill has been followed. The same script runs on GitHub, and Claude reviews the change in a session that did not write it ([REVIEW.md](REVIEW.md)).
+- Before opening it, `scripts/check.sh` passes and the `verify` skill has been followed. The same script runs on GitHub. Then `scripts/review.sh <PR>`, run by a person or by the session that coordinates, has a Claude that did not write the change read it ([REVIEW.md](REVIEW.md)): a comment and the status "review" land on the pull request. After a push it runs again.
 - **A person merges.** The guard in `.claude/hooks/` stops the agent from merging, from pushing code to `main` and from commands that cannot be undone; what touches production asks first. Its rules are in `.claude/hooks/guard.json`: a person changes them, not the agent.
 
 ## Who reads our documents
