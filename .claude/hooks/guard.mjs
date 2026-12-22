@@ -37,9 +37,13 @@ export function commands(line) {
   const end = () => { endWord(); if (words.length) out.push(words); words = []; };
   while (i < text.length) {
     const c = text[i];
-    if (c === "'" || c === '"') {
+    // A comment: an apostrophe in it must not swallow the next lines. Not the # of ${#list}.
+    if (c === "#" && word === null && (i === 0 || /[\s;&|(]/.test(text[i - 1]))) { while (i < text.length && text[i] !== "\n") i++; }
+    else if (c === "'" || c === '"') {
       let j = i + 1, q = "";
-      while (j < text.length && text[j] !== c) { if (c === '"' && text[j] === "\\") j++; q += text[j++] ?? ""; }
+      const escapes = c === '"' || text[i - 1] === "$"; // "…" and $'…'
+      while (j < text.length && text[j] !== c) { if (escapes && text[j] === "\\") j++; q += text[j++] ?? ""; }
+      if (j >= text.length) throw new Error("a quote is never closed");
       word = (word ?? "") + q; i = j + 1;
     } else if (c === "\\") { if (text[i + 1] !== "\n") word = (word ?? "") + (text[i + 1] ?? ""); i += 2; }
     else if (/[;&|\n(){}`]/.test(c)) { end(); i++; }
@@ -54,6 +58,20 @@ export function commands(line) {
     return w.length ? [w] : [];
   });
 }
+
+/** `npx -y supabase@2 …` as `supabase …`, `npx eas-cli …` as `eas …`. */
+function direct(words) {
+  if (words[0] === "npx" || (words[0] === "npm" && words[1] === "exec")) {
+    let i = words[0] === "npx" ? 1 : 2;
+    while (words[i]?.startsWith("-")) i++;
+    words = words.slice(i);
+  }
+  return words.length ? [words[0].replace(/(?<=.)@.*$/, "").replace(/^eas-cli$/, "eas"), ...words.slice(1)] : words;
+}
+
+/** The same command without options, `gh pr -R a/b merge 3` as `gh pr merge 3`: a rule names the subcommand, wherever the options are. */
+const VALUED = new Set(["-R", "--repo", "--workdir", "--project", "--region", "--cwd", "--scope", "-S", "--token", "-t", "--account", "--hostname", "--profile", "--platform", "-p"]);
+const bare = (words) => words.filter((w, i) => i === 0 || !(w.startsWith("-") || (VALUED.has(words[i - 1]) && !words[i - 1].includes("="))));
 
 /** `git -C <dir> -c k=v push` as `git push`, with the folder it runs in. */
 function plain(words, cwd) {
@@ -83,6 +101,9 @@ function checkPush(words, dir, rules) {
   if (force || refs.some((r) => r.startsWith("+"))) decide("deny", "A forced push can erase commits on GitHub. On a branch of your own, use --force-with-lease.");
   if (args.some((a) => a === "--all" || a === "--mirror" || a === "--branches")) decide("deny", "Push one branch at a time, by name.");
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  const current = /^\$\(git (branch --show-current|rev-parse --abbrev-ref HEAD)\)$/;
+  for (let i = 0; i < refs.length; i++) if (current.test(refs[i])) refs[i] = "HEAD";
+  if (refs.some((r) => r.includes("$"))) decide("deny", "The guard cannot see which branch this pushes to: write its name in full.");
   const remote = refs[0] ?? "origin";
   const specs = refs.length > 1 ? refs.slice(1) : [branch];
   for (const spec of specs) {
@@ -90,8 +111,14 @@ function checkPush(words, dir, rules) {
     const target = (to === "HEAD" ? branch : to).replace(/^refs\/heads\//, "");
     if (!rules.protected.includes(target)) continue;
     if (remove || lease || from === "") decide("deny", `${target} is protected: it is never deleted nor rewritten.`);
-    const known = rules.protected.map((b) => `refs/remotes/${remote}/${b}`).filter((r) => { try { git("rev-parse", "--verify", "--quiet", r); return true; } catch { return false; } });
-    if (!known.length) continue; // a new repo: nothing on GitHub to protect yet
+    // Any remote: the one pushed to may be written as an address.
+    const known = git("for-each-ref", "--format=%(refname)", "refs/remotes").split("\n").filter((r) => rules.protected.some((b) => r.endsWith(`/${b}`)));
+    if (!known.length) {
+      let there = "unknown";
+      try { there = execFileSync("git", ["-C", dir, "ls-remote", "--heads", remote], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 8000 }).trim(); } catch { /* said below */ }
+      if (there === "") continue; // a new repo: nothing on GitHub to protect yet
+      decide("deny", `The guard cannot compare this push with ${target}: run \`git fetch\` first.`);
+    }
     const files = [...new Set(git("-c", "core.quotePath=false", "log", "-c", "--name-only", "--format=", from, "--not", ...known).split("\n").filter(Boolean))];
     const code = files.filter((f) => !rules.free.some((r) => new RegExp(r).test(f)));
     if (code.length) {
@@ -109,11 +136,13 @@ function main() {
   let ask = null;
   for (const raw of commands(event.tool_input?.command ?? "")) {
     if (raw[0] === "cd") { cwd = path.resolve(cwd, expand(raw[1] ?? "~")); continue; }
-    const { words, dir } = plain(raw, cwd);
-    const text = words.join(" ");
-    for (const r of [...DENY, ...rules.deny]) if (new RegExp(r.match).test(text)) decide("deny", r.why);
+    const { words, dir } = plain(direct(raw), cwd);
+    if (!words.length) continue;
+    const texts = [words.join(" "), ...(words[0] === "git" ? [] : [bare(words).join(" ")])];
+    const hits = (r) => texts.some((t) => new RegExp(r.match).test(t));
+    for (const r of [...DENY, ...rules.deny]) if (hits(r)) decide("deny", r.why);
     if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules);
-    ask ??= rules.ask.find((r) => new RegExp(r.match).test(text)) ?? null;
+    ask ??= rules.ask.find(hits) ?? null;
   }
   if (ask) decide(process.env.CLAUDE_CODE_REMOTE === "true" ? "deny" : "ask", ask.why);
 }

@@ -65,7 +65,8 @@ round() {
   if [ "$1" = risky ]; then
     task="This is the round on the risky parts. Look only at the \"Always Important\" list. Assume the mistake is there and try to prove it: $RISKY_FOCUS"
   else
-    task="This is the general round: wrong logic, edge cases, regressions, things the description says and the code does not do. The risky parts have a round of their own."
+    task="This is the general round: wrong logic, edge cases, regressions, things the description says and the code does not do."
+    [ ${#ROUNDS[@]} -gt 1 ] && task="$task The risky parts have a round of their own."
   fi
   # No settings, hooks or MCP servers, neither yours nor the pull request's. With no rule for Read, Claude reads only these folders.
   "$CLAUDE" -p "Review pull request $PR of $REPO. You did not write it.
@@ -85,16 +86,16 @@ $task
 }
 checks() { scripts/check.sh > "$T/checks" 2>&1 < /dev/null; }
 
-RED=; echo "Pull request $PR, commit ${HEAD_SHA:0:7}: checks and ${#ROUNDS[@]} rounds of review"
+RED=; INCOMPLETE=; echo "Pull request $PR, commit ${HEAD_SHA:0:7}: checks and ${#ROUNDS[@]} rounds of review"
 { echo "<!-- review -->"; echo "## Review of commit ${HEAD_SHA:0:7}"; echo; } > "$T/outcome.md"
 if [ -n "$CONFLICT" ]; then
-  RED="Conflicts with $BRANCH"
+  RED="Conflicts with $BRANCH"; INCOMPLETE=1
   echo "It conflicts with \`$BRANCH\`: bring it up to date first. No checks and no review." >> "$T/outcome.md"
 else
   CHECKS=; [ "$FORK" = true ] || { checks & CHECKS=$!; }
   PIDS=(); for r in ${ROUNDS[@]+"${ROUNDS[@]}"}; do round "$r" & PIDS+=($!); done
   if [ -z "$CHECKS" ]; then echo "**Checks:** not run here, the pull request comes from a fork. See CI." >> "$T/outcome.md"
-  elif wait "$CHECKS"; then echo "**Checks:** passed (\`scripts/check.sh\`)." >> "$T/outcome.md"
+  elif wait "$CHECKS"; then echo "**Checks passed** (\`scripts/check.sh\`): $(sed -n 's/^ok  //p' "$T/checks" | paste -sd, - | sed 's/,/, /g')." >> "$T/outcome.md"
   else
     RED="Checks failed"
     { echo "**Checks: failed.**"; echo; echo '```'; tail -n 40 "$T/checks" | cut -c1-300; echo '```'; } >> "$T/outcome.md"
@@ -107,7 +108,7 @@ else
       jq -r --arg r "$r" '.structured_output | "### Round \($r): \([.findings[]|select(.severity=="Important")]|length) important, \([.findings[]|select(.severity=="Medium")]|length) medium\n\n\(.summary)\n",
         (.findings | sort_by({"Important":0,"Medium":1,"Nit":2}[.severity])[] | "- **\(.severity)** `\(.where)`: \(.case) → \(.fix)"), "\n**Not checked:** \(.not_checked)"' "$f" >> "$T/outcome.md"
     else
-      RED=${RED:-"Round $r did not reach the end"}
+      RED=${RED:-"Round $r did not reach the end"}; INCOMPLETE=1
       { echo "### Round $r: did not finish"; echo; echo "It did not reach the end: it is not a green light."; } >> "$T/outcome.md"
       { tail -5 "$T/$r.err"; jq -r '.result // .subtype // empty' "$f"; } 2>/dev/null | head -c 1500 >&2
     fi
@@ -119,9 +120,15 @@ fi
 
 echo; cat "$T/outcome.md"
 if [ -z "$DRY" ]; then
-  me=$(gh api user --jq .login); jq -n --rawfile b "$T/outcome.md" '{body: $b[0:60000]}' > "$T/body"
-  id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] | select(.user.login == \"$me\" and (.body | startswith(\"<!-- review -->\"))) | .id" | head -1)
+  me=$(gh api user --jq .login)
+  id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq ".[] | select(.user.login == \"$me\" and (.body | startswith(\"<!-- review -->\"))) | .id" | head -1) || exit 1
+  if [ -n "$id" ] && [ -n "$INCOMPLETE" ]; then
+    # the Important findings of before stay readable: the next round starts from them
+    gh api "repos/$REPO/issues/comments/$id" --jq .body > "$T/before" || exit 1
+    { echo; echo "<!-- before -->"; if grep -q '^<!-- before -->' "$T/before"; then sed '1,/^<!-- before -->/d' "$T/before"; else echo "# Last complete review"; echo; sed 1d "$T/before"; fi; } >> "$T/outcome.md"
+  fi
+  jq -n --rawfile b "$T/outcome.md" '{body: $b[0:60000]}' > "$T/body"
   if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" --input "$T/body" > /dev/null; else gh api "repos/$REPO/issues/$PR/comments" --input "$T/body" > /dev/null; fi || exit 1
 fi
 if [ -n "$RED" ]; then status failure "$RED" && OUTCOME=1; echo; echo "RED: $RED"; exit 1; fi
-status success "No important finding" && OUTCOME=1 && echo && echo "GREEN"
+status success "No important finding, tried with $BRANCH ${BASE:0:7}" && OUTCOME=1 && echo && echo "GREEN"

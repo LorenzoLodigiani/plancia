@@ -32,11 +32,13 @@ after(() => rmSync(base, { recursive: true, force: true }));
 
 test("what cannot be undone is denied, however it is written", () => {
   for (const c of ["git reset --hard", "cd /tmp && git -C . reset --hard HEAD~1", "git clean -fd", "git checkout -- a.ts", "git checkout .", "git restore a.ts", "git restore --staged --worktree a.ts",
-    "git stash drop", "gh pr merge 3 --squash", "FOO=1 gh pr merge 3", "bash -c 'git reset --hard'", "gh api -X PUT repos/a/b/pulls/3/merge", "git push --force origin x", "git push -f", "git push origin +x", "git push --all"]) assert.equal(run(c), "deny", c);
+    "git stash drop", "gh pr merge 3 --squash", "FOO=1 gh pr merge 3", "bash -c 'git reset --hard'", "gh api -X PUT repos/a/b/pulls/3/merge", "git push --force origin x", "git push -f", "git push origin +x", "git push --all",
+    "gh pr -R a/b merge 3", "gh --repo a/b pr merge 3", "# the user's branch\ngit reset --hard", "echo $'it\\'s' && git reset --hard", "echo ${#PATH} && git reset --hard", "echo 'never closed\ngit push"]) assert.equal(run(c), "deny", c);
 });
 test("the everyday commands pass", () => {
   for (const c of ["git status", "git restore --staged a.ts", "git checkout -b x", "git checkout main", "git checkout --theirs a.ts", "git clean -n", "git stash", "gh pr view 3", "gh pr create --title 'gh pr merge later'",
-    "git commit -m \"no git reset --hard; git push --force\"", "git commit -F - <<'EOF'\ngit reset --hard\nEOF\ngit status", "echo 'git push --force'", "grep -r 'git clean -fd' .", "git push --force-with-lease origin mine", "git push origin mine 2>&1 | tail -3"]) assert.equal(run(c), "pass", c);
+    "git commit -m \"no git reset --hard; git push --force\"", "git commit -F - <<'EOF'\ngit reset --hard\nEOF\ngit status", "echo 'git push --force'", "grep -r 'git clean -fd' .", "git push --force-with-lease origin mine", "git push origin mine 2>&1 | tail -3",
+    "# the user's branch\ngit status", "echo a#b 'c'", "npx prettier --check ."]) assert.equal(run(c), "pass", c);
 });
 test("only what is free goes straight to a protected branch", () => {
   write("log/2.md", "b");
@@ -46,6 +48,7 @@ test("only what is free goes straight to a protected branch", () => {
   for (const c of ["git push", `git push -u origin ${main}`, "git push origin HEAD", `git push origin HEAD:${main}`, `git push origin HEAD:refs/heads/${main}`]) assert.equal(run(c), "deny", c);
   assert.equal(run(`cd "${repo}" && git push`, {}, base), "deny");
   assert.equal(run(`git -C "${repo}" push`, {}, base), "deny");
+  for (const c of [`# it's the last one\ngit push origin ${main}`, 'git push -u origin "$(git branch --show-current)"', 'git push origin "$BRANCH"', "git push origin ${BRANCH}", `git push "${path.join(base, "origin.git")}" HEAD:${main}`]) assert.equal(run(c), "deny", c);
   assert.equal(run("git push origin HEAD:mine"), "pass");
   assert.equal(run(`git push origin --delete ${main}`), "deny");
   // merged on GitHub and fetched: nothing left to review
@@ -54,13 +57,25 @@ test("only what is free goes straight to a protected branch", () => {
   write("log/3.md", "d");
   assert.equal(run("git push"), docs);
 });
+test("a repo with nothing on GitHub yet takes its first push; one never fetched does not", () => {
+  const fresh = path.join(base, "fresh");
+  execFileSync("git", ["init", "-q", "--bare", path.join(base, "empty.git")]);
+  execFileSync("git", ["init", "-q", "-b", main, fresh]);
+  execFileSync("git", ["-C", fresh, "-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-q", "--allow-empty", "-m", "x"]);
+  execFileSync("git", ["-C", fresh, "remote", "add", "origin", path.join(base, "empty.git")]);
+  execFileSync("git", ["-C", fresh, "remote", "add", "other", path.join(base, "origin.git")]);
+  assert.equal(run(`git push -u origin ${main}`, {}, fresh), "pass");
+  assert.equal(run(`git push other ${main}`, {}, fresh), "deny");
+});
 test("the rules of this repo are valid, and what asks here is denied in the cloud", () => {
   const rules = JSON.parse(readFileSync(path.join(here, "guard.json"), "utf8"));
   for (const r of [...rules.deny, ...rules.ask]) {
     new RegExp(r.match);
     assert.ok(r.why && r.example, r.match);
     const local = rules.ask.includes(r) ? "ask" : "deny";
-    assert.equal(run(r.example), local, r.example);
-    assert.equal(run(r.example, { CLAUDE_CODE_REMOTE: "true" }), "deny", r.example);
+    for (const e of [r.example].flat()) {
+      assert.equal(run(e), local, e);
+      assert.equal(run(e, { CLAUDE_CODE_REMOTE: "true" }), "deny", e);
+    }
   }
 });
