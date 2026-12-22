@@ -2,6 +2,7 @@
   "protected": ["main"],
   "merge": "ask",
   "review": "review",
+  "checks": ["check"],
   "free": [],
   "deny": [],
   "ask": [
