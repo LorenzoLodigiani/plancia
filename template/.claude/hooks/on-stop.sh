@@ -4,12 +4,17 @@
 # Only do this in a cloud session
 [ "$CLAUDE_CODE_REMOTE" = "true" ] || exit 0
 cd "$CLAUDE_PROJECT_DIR" || exit 2
-# Nothing changed that is not already pushed: nothing to check
-[ -n "$(git status --porcelain)" ] || [ -n "$(git log -1 --oneline HEAD --not --remotes 2>/dev/null)" ] || exit 0
+# Nothing to check: no change, on a commit that is already in a shared branch or that passed before
+if [ -z "$(git status --porcelain)" ]; then
+  [ "$(git rev-parse HEAD)" = "$(cat /tmp/check.passed 2>/dev/null)" ] && exit 0
+  git branch -r --contains HEAD 2>/dev/null | grep -qE '^ *origin/(HEAD|main|master|prodotto)( |$)' && exit 0
+fi
 
 # Your checks pass, so Claude can stop
 if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
-  rm -f /tmp/check.tries; exit 0
+  rm -f /tmp/check.tries
+  [ -n "$(git status --porcelain)" ] || git rev-parse HEAD > /tmp/check.passed
+  exit 0
 fi
 
 # Still failing after three tries, so let Claude stop

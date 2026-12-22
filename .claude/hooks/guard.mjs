@@ -112,7 +112,8 @@ function checkPush(words, dir, rules, before) {
   if (args.some((a) => a === "--all" || a === "--mirror" || a === "--branches")) decide("deny", "Push one branch at a time, by name.");
   const branch = git("rev-parse", "--abbrev-ref", "HEAD");
   const current = /^\$\(git (branch --show-current|rev-parse --abbrev-ref HEAD)\)$/;
-  for (let i = 0; i < refs.length; i++) if (current.test(refs[i])) refs[i] = "HEAD";
+  for (let i = 0; i < refs.length; i++) if (current.test(refs[i])) refs[i] = "HEAD"; else refs[i] = refs[i].replace(/(^|:)@(?=:|$)/g, "$1HEAD");
+  if (refs.slice(1).some((r) => r.includes("*") || r === ":")) decide("deny", "Push one branch at a time, by name.");
   if (refs.some((r) => r.includes("$"))) decide("deny", "The guard cannot see which branch this pushes to: write its name in full.");
   const remote = refs[0] ?? "origin";
   const specs = refs.length > 1 ? refs.slice(1) : [branch];
@@ -156,7 +157,8 @@ function main() {
     const hits = (r) => texts.some((t) => new RegExp(r.match, "s").test(t));
     for (const r of [...DENY, ...rules.deny]) if (hits(r)) decide("deny", r.why);
     if (words[0] === "git" && words[1] === "push") checkPush(words, dir, rules, before);
-    if (words[0] === "git") before.push(words[1]);
+    // `git fetch . mine:main` moves a branch too
+    if (words[0] === "git") before.push(words[1] === "fetch" && words.slice(2).some((w) => w.includes(":") && !w.includes("//") && !w.includes("@")) ? "branch" : words[1]);
     ask ??= rules.ask.find(hits) ?? null;
   }
   if (ask) decide(process.env.CLAUDE_CODE_REMOTE === "true" ? "deny" : "ask", ask.why);

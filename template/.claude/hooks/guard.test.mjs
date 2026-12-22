@@ -51,7 +51,7 @@ test("only what is free goes straight to a protected branch", () => {
   assert.equal(run(`git -C "${repo}" push`, {}, base), "deny");
   for (const c of [`# it's the last one\ngit push origin ${main}`, 'git push -u origin "$(git branch --show-current)"', 'git push origin "$BRANCH"', "git push origin ${BRANCH}", `git push "${path.join(base, "origin.git")}" HEAD:${main}`]) assert.equal(run(c), "deny", c);
   // the line has not run yet: its own commits and its own branch are not there to be seen
-  for (const c of [`git add -A && git commit -m x && git push origin ${main}`, "git commit -am x && git push", "git checkout mine && git push", `git checkout ${main} && git merge mine && git push`, `git push origin HEAD:heads/${main}`]) assert.equal(run(c), "deny", c);
+  for (const c of [`git add -A && git commit -m x && git push origin ${main}`, "git commit -am x && git push", "git checkout mine && git push", `git checkout ${main} && git merge mine && git push`, `git push origin HEAD:heads/${main}`, "git push origin @", "git push origin 'refs/heads/*'", "git push origin :", `git fetch . mine:${main} && git push origin ${main}`]) assert.equal(run(c), "deny", c);
   for (const c of ["git commit -am x && git push origin mine", "git checkout -b mine && git push -u origin mine"]) assert.equal(run(c), "pass", c);
   assert.equal(run("git push origin HEAD:mine"), "pass");
   assert.equal(run(`git push origin --delete ${main}`), "deny");

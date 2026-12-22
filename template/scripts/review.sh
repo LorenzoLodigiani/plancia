@@ -43,6 +43,8 @@ status pending "Running" || exit 1
 # ---------------------------------------------------------------- the pull request merged into its base, in a copy
 git fetch -q origin "$BRANCH" "pull/$PR/head" || exit 1
 git cat-file -e "$HEAD_SHA" 2>/dev/null || exit 1
+# right after a push GitHub can still answer with the commit of before
+[ "$STATE" != OPEN ] || [ "$(git ls-remote origin "$(gh pr view "$PR" --json headRefName,isCrossRepository --jq 'if .isCrossRepository then "refs/pull/'"$PR"'/head" else "refs/heads/" + .headRefName end')" | cut -f1)" = "$HEAD_SHA" ] || { echo "The pull request has just changed: run it again in a few seconds" >&2; exit 1; }
 BASE=$(git rev-parse "origin/$BRANCH")
 [ "$STATE" = OPEN ] || BASE=$(gh pr view "$PR" --json baseRefOid --jq .baseRefOid)
 # only the commits of the pull request and of its base: the other branches of this folder stay out of the copy
@@ -52,7 +54,7 @@ git -c user.name=review -c user.email=review@localhost merge -q --no-edit --no-f
 git show "$BASE:REVIEW.md" > "$T/REVIEW.md" 2>/dev/null || cp "$ROOT/REVIEW.md" "$T/REVIEW.md" || exit 1 # until the base has it
 git diff "$BASE...$HEAD_SHA" -- . ':!*package-lock.json' > "$T/changes.diff"
 git diff --stat "$BASE...$HEAD_SHA" > "$T/files.txt"
-git diff --name-only --no-renames "$BASE...$HEAD_SHA" > "$T/names"
+git -c core.quotePath=false diff --name-only --no-renames "$BASE...$HEAD_SHA" > "$T/names"
 gh pr view "$PR" -R "$REPO" --json title,body,comments > "$T/pr.json" || exit 1
 ME=$(gh api user --jq .login) || exit 1
 # the review of before counts only when this script wrote it, with this account
@@ -63,9 +65,10 @@ ROUNDS=()
 if grep -qvE "$DOCUMENTS" "$T/names" || grep -q '^REVIEW\.md$' "$T/names"; then ROUNDS=(general); fi
 if grep -qE "$RISKY" "$T/names"; then ROUNDS+=(risky); fi
 
-# The code of the pull request, without documents: when it is the one of a green review (only the log changed, or the pull
-# request was brought up to date) that review still holds, and only the checks run again.
-PRINT=$({ cat "$T/REVIEW.md"; git diff --no-renames -U0 "$BASE...$HEAD_SHA" | DOC="$DOCUMENTS" awk '/^diff --git /{f=$0; sub(/^diff --git a\/.* b\//,"",f); skip=(f ~ ENVIRON["DOC"] && f != "REVIEW.md")} !skip && !/^(index|@@) /'; } | shasum -a 256 | cut -c1-40)
+# When the files the pull request changes, documents aside, are the ones of a green review (only the log changed, or the base
+# moved on in other files) that review still holds, and only the checks run again. What counts is the whole content of each file
+# after the merge, with the rules and this script.
+PRINT=$({ cat "$T/REVIEW.md" "$ROOT/scripts/review.sh"; { grep -vE "$DOCUMENTS" "$T/names"; grep '^REVIEW\.md$' "$T/names"; } | while IFS= read -r x; do echo "$x $(git ls-tree HEAD -- "$x")"; done; } | shasum -a 256 | cut -c1-40)
 SEEN=; if [ ${#ROUNDS[@]} -gt 0 ] && grep -q "^<!-- green $PRINT -->" "$T/review-before.txt"; then SEEN=1; ROUNDS=(); fi
 
 # ---------------------------------------------------------------- Claude
