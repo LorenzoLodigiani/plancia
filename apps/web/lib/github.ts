@@ -3,6 +3,7 @@
  * sends. Server side only. Kept apart from the routes so it can be tested with a fake `fetch`.
  */
 import { createHmac, createSign, timingSafeEqual } from "node:crypto";
+import type { Checks, RepoState } from "./waiting";
 
 /** The App as GitHub returns it when it is created from the manifest, and as the database keeps it. */
 export interface GitHubApp {
@@ -50,8 +51,8 @@ export function manifest(baseUrl: string, name: string) {
     setup_url: `${url}/setup/github`,
     setup_on_update: true,
     public: false,
-    // Indexing reads, and the web app never writes.
-    default_permissions: { contents: "read", metadata: "read" },
+    // Indexing reads, and the web app never writes. The last three are for what waits on the overview.
+    default_permissions: { contents: "read", metadata: "read", pull_requests: "read", checks: "read", statuses: "read" },
     default_events: ["push"],
   };
 }
@@ -64,6 +65,23 @@ export class GitHubError extends Error {
     super(message);
   }
 }
+
+const OPEN = `query($owner: String!, $name: String!, $branch: String!) {
+  repository(owner: $owner, name: $name) {
+    branch: ref(qualifiedName: $branch) { target { ... on Commit { statusCheckRollup { state } } } }
+    pullRequests(states: OPEN, first: 50, orderBy: { field: CREATED_AT, direction: ASC }) {
+      nodes { number title url isDraft createdAt baseRefName author { login } commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } }
+    }
+  }
+}`;
+type Rollup = { state: string } | null;
+interface OpenAnswer {
+  branch: { target: { statusCheckRollup?: Rollup } | null } | null;
+  pullRequests: { nodes: { number: number; title: string; url: string; isDraft: boolean; createdAt: string; baseRefName: string; author: { login: string } | null; commits: { nodes: { commit: { statusCheckRollup: Rollup } }[] } }[] };
+}
+
+/** GitHub's five states of the checks of a commit, as the four the screen shows. */
+const checksOf = (r: Rollup | undefined): Checks => (!r ? "none" : r.state === "SUCCESS" ? "passed" : r.state === "FAILURE" || r.state === "ERROR" ? "failed" : "running");
 
 export function githubClient(app: Pick<GitHubApp, "appId" | "privateKey">, f: Fetch = fetch) {
   async function call(path: string, token: string, init: RequestInit & { accept?: string } = {}): Promise<Response> {
@@ -78,6 +96,10 @@ export function githubClient(app: Pick<GitHubApp, "appId" | "privateKey">, f: Fe
   return {
     /** A token for one repo, through the installation that covers it; null when the App is not installed there. */
     async repoToken(repo: string): Promise<string | null> {
+      return (await this.repoAccess(repo))?.token ?? null;
+    },
+    /** The same token, with what the installation was allowed (`{ contents: "read", … }`). */
+    async repoAccess(repo: string): Promise<{ token: string; permissions: Record<string, string> } | null> {
       let installation: { id: number };
       try {
         installation = (await (await call(`/repos/${repo}/installation`, jwt())).json()) as { id: number };
@@ -86,12 +108,35 @@ export function githubClient(app: Pick<GitHubApp, "appId" | "privateKey">, f: Fe
         throw e;
       }
       const r = await call(`/app/installations/${installation.id}/access_tokens`, jwt(), { method: "POST" });
-      return ((await r.json()) as { token: string }).token;
+      const { token, permissions } = (await r.json()) as { token: string; permissions?: Record<string, string> };
+      return { token, permissions: permissions ?? {} };
     },
     /** The commit a branch points to now. */
     async head(repo: string, branch: string, token: string): Promise<string> {
       const r = await call(`/repos/${repo}/commits/${encodeURIComponent(branch)}`, token, { accept: "application/vnd.github.sha" });
       return (await r.text()).trim();
+    },
+    /** The open pull requests and the checks of a branch, in one call. */
+    async open(repo: string, branch: string, token: string): Promise<RepoState> {
+      const [owner, name] = repo.split("/");
+      const r = await call("/graphql", token, { method: "POST", body: JSON.stringify({ query: OPEN, variables: { owner, name, branch: `refs/heads/${branch}` } }) });
+      const { data, errors } = (await r.json()) as { data?: { repository: OpenAnswer | null }; errors?: { message: string }[] };
+      // GitHub can answer in part: a missing piece would read as "nothing waits".
+      if (errors?.length || !data?.repository) throw new GitHubError(r.status, `GitHub graphql ${repo}: ${errors?.[0]?.message ?? "no repository"}`);
+      const { branch: ref, pullRequests } = data.repository;
+      return {
+        branch: checksOf(ref?.target?.statusCheckRollup),
+        pulls: pullRequests.nodes.map((p) => ({
+          number: p.number,
+          title: p.title,
+          url: p.url,
+          draft: p.isDraft,
+          author: p.author?.login ?? null,
+          base: p.baseRefName,
+          checks: checksOf(p.commits.nodes[0]?.commit.statusCheckRollup),
+          createdAt: p.createdAt,
+        })),
+      };
     },
     /** The files of a commit as a gzip tarball (GitHub answers with a redirect, which fetch follows). */
     async tarball(repo: string, ref: string, token: string): Promise<Uint8Array> {

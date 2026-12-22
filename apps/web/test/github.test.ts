@@ -49,7 +49,7 @@ describe("the App's credentials and signatures", () => {
     const m = manifest("https://plancia.example.com/", "Plancia example");
     expect(m.hook_attributes.url).toBe("https://plancia.example.com/api/github");
     expect(m.redirect_url).toBe("https://plancia.example.com/setup/github/created");
-    expect(m.default_permissions).toEqual({ contents: "read", metadata: "read" });
+    expect(m.default_permissions).toEqual({ contents: "read", metadata: "read", pull_requests: "read", checks: "read", statuses: "read" });
     expect(m.default_events).toEqual(["push"]);
     expect(m.public).toBe(false);
   });

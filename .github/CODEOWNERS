@@ -1,0 +1,8 @@
+# The files that decide what passes, and the ones where a mistake costs most.
+/.github/            @LorenzoLodigiani
+/.claude/            @LorenzoLodigiani
+/REVIEW.md           @LorenzoLodigiani
+/scripts/            @LorenzoLodigiani
+/supabase/           @LorenzoLodigiani
+/plugin/             @LorenzoLodigiani
+/package.json        @LorenzoLodigiani

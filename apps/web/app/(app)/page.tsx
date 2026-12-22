@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, PageHeader } from "@/components/plancia/page-shell";
 import { FigureRow, Legend, SegmentBar } from "@/components/plancia/today";
 import { ItemId, StatusBadge } from "@/components/plancia/status";
 import { SimplePage } from "@/components/plancia/simple-header";
+import { Waiting } from "@/components/plancia/waiting";
 import { isBlocked } from "@/lib/conventions";
 import { dataSource, latestOf } from "@/lib/data";
 import { dict, type Dict, type Lang } from "@/lib/i18n";
@@ -237,20 +239,26 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           ))}
         </div>
 
-        <Card className="min-w-0 content-start">
-          <CardHeader>
-            <CardTitle>{o.toWatch}</CardTitle>
-            <CardDescription>{o.toWatchNote}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {entries.length ? (
-              <ul className="grid grid-cols-1">{entries.slice(0, 20).map((v) => <WatchRow key={`${v.ws.id}|${v.entry.key}`} v={v} lang={lang} />)}</ul>
-            ) : (
-              <Empty>{o.nothingToWatch}</Empty>
-            )}
-            {entries.length > 20 && <p className="mt-3 text-xs text-muted-foreground">{o.more(entries.length - 20)}</p>}
-          </CardContent>
-        </Card>
+        <div className="grid min-w-0 grid-cols-1 content-start gap-6">
+          {/* GitHub is asked while the page is already on screen. */}
+          <Suspense fallback={<p className="text-xs text-muted-foreground">{text.waiting.loading}</p>}>
+            <Waiting workspaces={workspaces.filter((w) => rows.some((r) => r.ws.id === w.id))} admin={user.isAdmin} lang={lang} />
+          </Suspense>
+          <Card className="min-w-0 content-start">
+            <CardHeader>
+              <CardTitle>{o.toWatch}</CardTitle>
+              <CardDescription>{o.toWatchNote}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {entries.length ? (
+                <ul className="grid grid-cols-1">{entries.slice(0, 20).map((v) => <WatchRow key={`${v.ws.id}|${v.entry.key}`} v={v} lang={lang} />)}</ul>
+              ) : (
+                <Empty>{o.nothingToWatch}</Empty>
+              )}
+              {entries.length > 20 && <p className="mt-3 text-xs text-muted-foreground">{o.more(entries.length - 20)}</p>}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </SimplePage>
   );

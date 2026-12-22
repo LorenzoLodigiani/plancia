@@ -53,6 +53,7 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    8. What must happen by when for the project to go on.
    9. **Business registries?** Customers in negotiation, the team, strategy, market, sales (`work/customers.md`, `team.md`, `strategy.md`, `market.md`, `sales.md`). Worth it for a project that sells something; without them the business is the to-do, the decisions and the people. They can be added later.
    10. **Two folders?** Explain the sense in a few lines: a second folder of the same repo on a `product` branch (a git worktree), opened in a second window with its own agent session. One session works on `work/`, the other on `product/` and the code, at the same time: each changes only its own area's files, so they never conflict at the merge, and each reads only its area. In the evening the product branch is merged into `main`. Worth it when the product has code and the two move in parallel, by one person in two windows or by two people; with one session at a time a single folder is simpler. `/worktree` adds it later too.
+   11. **What must never go wrong in the code?** If there is or will be code: what a mistake would cost, and how the project is started to try a change. It fills `REVIEW.md` and `.claude/skills/verify/SKILL.md`; without code, write "No code yet." there.
 
 3. **Write**, without inventing: what the user did not say becomes a line "to decide" among the open questions of `work/decisions.md`, not a placeholder.
    - `CLAUDE.md`: description, rules that never change, readers, stack. Keep it short: it is read at every session.
@@ -63,6 +64,7 @@ The template becomes a project. It is done once; at the end no `{{…}}` is left
    - Replace `{{DATE}}` with today's date.
    - **The optional parts**, marked by `optional: business` and `optional: two-folders` comments in `CLAUDE.md` and `.plancia/schema.yaml`. Kept: remove only the two marker lines around the block, and fill what the user said (customers and team named go in their files). Not kept: remove the block with its markers; for the business, also the five files and the words "customers, team" in the registries line of `CLAUDE.md`'s formats.
    - **Two folders kept**: after the commit, propose `/worktree new product` to create the second folder.
+   - **Pull requests**, when there is code: `scripts/review.sh <number>` has Claude review one from this computer, with the user's own sign-in. Adjust the three lines at its top (documents, risky parts, what to look for) to the project.
 
 4. **Check**: the grep of placeholders finds nothing, `grep -rn "optional:" CLAUDE.md .plancia/schema.yaml` finds nothing, `plancia check` reports no problems, `plancia find` counts what you wrote. Then remove the `# plancia-template` line from `.plancia/schema.yaml`: the repo is no longer the template.
 

@@ -1,0 +1,10 @@
+{
+  "protected": ["main"],
+  "free": ["^(work|log|docs|sources|\\.plancia)/", "^product/.*\\.md$", "^(CLAUDE|README)\\.md$"],
+  "deny": [],
+  "ask": [
+    { "match": "^npm publish\\b", "why": "Publishes a package: a version on npm cannot be replaced.", "example": "npm publish" },
+    { "match": "^(npx )?supabase db push\\b", "why": "Changes the real database.", "example": "supabase db push" },
+    { "match": "^(npx )?(vercel|vc)\\b.*--prod\\b", "why": "Changes what is online.", "example": "vercel deploy --prod" }
+  ]
+}
