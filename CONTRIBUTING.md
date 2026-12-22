@@ -35,6 +35,7 @@ To see what the indexer makes of a real repo without writing into it: `npm run i
 
 ## A pull request
 
+- **`scripts/check.sh`** runs everything CI runs: it must pass. Claude reviews pull requests from branches of this repo; one from a fork is read by the maintainer.
 - **Tests** with vitest next to every new rule of `core`. A new format or relation also goes into `examples/demo/`.
 - **The plugin's bundle.** After a change to `core` or the CLI, run `npm run build:cli` and commit `plugin/bin/plancia.mjs`; CI fails if it is not the one the source builds.
 - **Text on screen** is in English and Italian: every string goes in `apps/web/lib/i18n/en.ts` and `it.ts`; the CLI's texts are in `packages/cli/src/text.ts`.

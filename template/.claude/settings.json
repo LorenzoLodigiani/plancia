@@ -1,7 +1,10 @@
 {
   "extraKnownMarketplaces": {
     "plancia": {
-      "source": { "source": "github", "repo": "LorenzoLodigiani/plancia" },
+      "source": {
+        "source": "github",
+        "repo": "LorenzoLodigiani/plancia"
+      },
       "autoUpdate": true
     }
   },
@@ -16,7 +19,47 @@
       "Read(.env.production)",
       "Read(.env.development)",
       "Read(*.pem)",
-      "Read(*.key)"
+      "Read(*.key)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(gh pr merge *)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/REVIEW.md)",
+      "Edit(/.github/workflows/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"
+            ],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"
+            ]
+          }
+        ]
+      }
     ]
   }
 }

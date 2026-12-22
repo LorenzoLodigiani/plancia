@@ -17,26 +17,10 @@ An operating system for working together with an AI agent. A project's git repo 
 5. **Light for the agent:** compact answers, mechanical work in scripts.
 6. **A linked repo stays as it is:** only its schema and workflow are ours. Any other write there is declared and approved first.
 
-## Layout
-
-```
-packages/core/      reads schema and formats, builds the index
-packages/cli/       the `plancia` command for the agent (bundled in one file for the plugin)
-apps/web/           Next.js 16: sign-in, the screens, the GitHub App that indexes every push, the admin script
-plugin/             the Claude Code plugin: skills, agents, hooks; `bin/plancia.mjs` is the CLI's bundle, committed
-template/           the repo a new project starts from, in English
-site/               the public site (Astro and Starlight): the landing as it is in public/, setup.md, llms.txt, /docs from guide/, /changelog from the history
-guide/              the user documentation, Markdown readable on GitHub, rendered at /docs
-supabase/           config.toml and migrations/, the only source of the database schema
-examples/demo/      invented workspace: fixture of the tests and example of configuration
-bench/              the benchmark behind every claim about tokens
-docs/               roadmap, decisions, architecture
-private/            ignored by git: the maintainer's own repo of notes (the daily log, operations); for anyone else an empty local folder
-```
-
 ## Commands
 
 ```bash
+scripts/check.sh               # everything CI runs, in parallel (about 15 seconds)
 npm test                      # every package (the database runs on PGlite, no Docker)
 npm run typecheck
 npm run plancia -- today      # this repo as Plancia reads it; also show <ID>, radius <ID>, find, check, map
@@ -59,6 +43,12 @@ Local preview, no network and no sign-in: `npm run inspect -- examples/demo --js
 - **Database:** every table needs its `grant` in the migration (new Supabase projects give none); `security definer` functions go in the `internal` schema. No write policy for users: only the server writes. After a migration, `supabase db advisors --linked` must report nothing about tables, policies or functions.
 - **A real repo** is tried without writing into it: `npm run inspect -- <folder> --schema <file>`. The trial schema of a real project is never committed here.
 
+## How a change gets in
+
+- **Everything goes by pull request**, documents too: a merge to `main` deploys the web app and the site. From its own branch, small, with how it was tried.
+- Before opening it: `scripts/check.sh` passes and the `verify` skill has been followed. Claude reviews it in a session that did not write it, with the rules of [REVIEW.md](REVIEW.md); an Important finding is fixed or answered in the pull request.
+- **The maintainer merges.** The guard (`.claude/hooks/`, rules in `guard.json`) stops merges, pushes to `main` and commands that cannot be undone, and asks before anything that touches production or npm. The same guard ships in `template/`: change both copies together, `check.sh` compares them.
+
 ## How the work is tracked
 
 The roadmap, the decisions and the log are the maintainer's and are not public: they live in `private/`, a git repo of its own that this one ignores, with its own `.plancia/schema.yaml`. Nothing in this repo cites them: no decision or step ID in code, comments, documents or commit messages.
@@ -66,4 +56,4 @@ The roadmap, the decisions and the log are the maintainer's and are not public: 
 - **For the maintainer**, in `private/`: steps in `roadmap/phase-N.md` as `- ⬜ 1.6 Title` (⬜ to do, 🟡 in progress, ✅ done, ⛔ blocked), done ones in `roadmap/archive/done.md` under the title of their phase; the index `roadmap.md` (its rows are a rollup, rewritten by the hook) with "Needs you" (`B1`, `B2`…); decisions in `decisions.md` with the next free ID; the log in `log/YYYY-MM-DD.md`. `npm run plancia -- today --root private` and `check --root private`. Commit and push that repo with the work it records.
 - After a step is closed: it moves to the archive, the "Status" section of its phase is rewritten (not lengthened). The story goes in the log; the public commit says what changed and why, without IDs.
 - **For a contributor**: say in the pull request what the change does and why; the maintainer records it.
-- Before a commit, `npm run plancia -- check` must report no problems. Decisions and the state of the project live in a repo, not in Claude's memory.
+- Decisions and the state of the project live in a repo, not in Claude's memory.
