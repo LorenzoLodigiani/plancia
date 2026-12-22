@@ -18,8 +18,8 @@ if bash scripts/check.sh > /tmp/check.log 2>&1 < /dev/null; then
   exit 0
 fi
 
-# No packages from the network: nothing Claude can fix
-if grep -qE 'ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ERR_SOCKET_TIMEOUT|E403' /tmp/check.log && ! curl -sfm 5 -o /dev/null https://registry.npmjs.org/-/ping; then
+# No packages from the network, and nothing else failed: nothing Claude can fix
+if [ "$(grep -c '^NO ' /tmp/check.log)" -le 1 ] && grep -qE 'ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ERR_SOCKET_TIMEOUT|E403' /tmp/check.log && ! curl -sfm 5 -o /dev/null https://registry.npmjs.org/-/ping; then
   rm -f /tmp/check.tries
   echo '{"systemMessage": "scripts/check.sh could not run: the npm registry cannot be reached from here"}'
   exit 0

@@ -51,7 +51,7 @@ export function commands(line) {
       word = (word ?? "") + q; i = j + 1;
     } else if (c === "\\") { if (text[i + 1] !== "\n") word = (word ?? "") + (text[i + 1] ?? ""); i += 2; }
     // a brace ends a command only on its own: HEAD@{1} and ${name} are words
-    else if (/[;&|\n()`]/.test(c) || (/[{}]/.test(c) && word === null)) { end(); i++; }
+    else if (/[;&|\n()`]/.test(c) || (word === null && (c === "}" || (c === "{" && /\s/.test(text[i + 1] ?? " "))))) { end(); i++; }
     else if (/\s/.test(c)) { endWord(); i++; }
     else { word = (word ?? "") + c; i++; }
   }
@@ -60,6 +60,7 @@ export function commands(line) {
     // VAR=x, env, sudo, command, time and the shell's keywords come before the real command.
     while (w.length && (/^\w+=/.test(w[0]) || /^(env|sudo|command|exec|time|nohup|then|do|else|if|while|!|\$)$/.test(w[0]))) w = w.slice(1);
     if (/^(.*\/)?(ba|z|da)?sh$/.test(w[0] ?? "") && /^-\w*c$/.test(w[1] ?? "")) return commands(w[2] ?? "");
+    if (w[0] === "xargs") { let k = 1; while (w[k]?.startsWith("-")) k += /^-[InPLdsaE]$/.test(w[k]) ? 2 : 1; w = w.slice(k); }
     if (w[0] === "timeout") { let k = 1; while (w[k]?.startsWith("-")) k++; w = w.slice(k + 1); }
     if (/\/(git|gh|npm|npx|supabase|vercel|eas|gcloud)$/.test(w[0] ?? "")) w = [path.basename(w[0]), ...w.slice(1)];
     return w.length ? [w] : [];
@@ -115,7 +116,7 @@ function checkPush(words, dir, rules, before) {
   const current = /^\$\(git (branch --show-current|rev-parse --abbrev-ref HEAD)\)$/;
   for (let i = 0; i < refs.length; i++) if (current.test(refs[i])) refs[i] = "HEAD"; else refs[i] = refs[i].replace(/(^|:)@(?=:|$)/g, "$1HEAD");
   if (refs.slice(1).some((r) => r.includes("*") || r === ":")) decide("deny", "Push one branch at a time, by name.");
-  if (refs.some((r) => r.includes("$"))) decide("deny", "The guard cannot see which branch this pushes to: write its name in full.");
+  if (refs.some((r) => /\$|(?<!@)\{/.test(r))) decide("deny", "The guard cannot see which branch this pushes to: write its name in full.");
   const remote = refs[0] ?? "origin";
   const specs = refs.length > 1 ? refs.slice(1) : [branch];
   for (const spec of specs) {
