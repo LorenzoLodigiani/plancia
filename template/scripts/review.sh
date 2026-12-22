@@ -163,4 +163,4 @@ if [ -z "$DRY" ]; then
   if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" --input "$T/body" > /dev/null; else gh api "repos/$REPO/issues/$PR/comments" --input "$T/body" > /dev/null; fi || exit 1
 fi
 if [ -n "$RED" ]; then status failure "$RED" && OUTCOME=1; echo; echo "RED: $RED"; exit 1; fi
-status success "$([ ${#ROUNDS[@]} -gt 0 ] || [ -n "$SEEN" ] && echo "No important finding" || echo "Documents only, not reviewed"), tried with $BRANCH ${BASE:0:7}" && OUTCOME=1 && echo && echo "GREEN"
+status success "$([ ${#ROUNDS[@]} -gt 0 ] || [ -n "$SEEN" ] && echo "No important finding$([ "$FORK" = true ] && echo ", checks not run here")" || echo "Documents only, not reviewed"), tried with $BRANCH ${BASE:0:7}" && OUTCOME=1 && echo && echo "GREEN"

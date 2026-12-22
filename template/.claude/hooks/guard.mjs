@@ -24,7 +24,7 @@ const DENY = [
   { match: "^gh api\\b(?=.*\\s(-X|-f|-F|--method|--field|--raw-field|--input)).*/statuses/", why: "The status of a commit is written by the review script, not by hand." },
   { match: "^gh api\\b.*(/merges?\\b|mergePullRequest)", why: "Merging a pull request is left to a person, after the checks and the review." },
   { match: "^gh api\\b(?=.*(\\s(-X|--method)[ =]?(PUT|PATCH|POST|DELETE)|\\s(-f|-F|--field|--raw-field|--input))).*(/git/refs|/contents/)", why: "It writes to the repository on GitHub without a push: use a branch and a pull request." },
-  { match: "^gh api\\b(?=.*\\bgraphql\\b)(?=.*(\\bmutation\\b|=@|\\s--input\\b))", why: "A GraphQL mutation can merge or write to a branch without a pull request; a query in a file cannot be read here." },
+  { match: "^gh api\\b(?=.*\\bgraphql\\b)(?=.*(\\bmutation\\b|\\bquery=[@$`]|\\s--input\\b))", why: "A GraphQL mutation can merge or write to a branch without a pull request. A query is written in the command itself: from a file or a variable the guard cannot read it." },
   { match: "^gh (repo|release) delete\\b", why: "This cannot be undone." },
   { match: "^git reset\\b.*--hard\\b", why: "It throws away uncommitted work. Commit or stash first, or ask the person to run it." },
   { match: "^git clean\\b(?!.*(\\s-\\w*n|--dry-run))", why: "It deletes files git does not keep. `git clean -n` lists them." },
@@ -71,8 +71,8 @@ export function commands(line) {
       if (w[0] === "timeout") { let k = 1; while (w[k]?.startsWith("-")) k += /^-[ks]$/.test(w[k]) ? 2 : 1; w = w.slice(k + 1); }
     }
     if (/^(.*\/)?(ba|z|da)?sh$/.test(w[0] ?? "") && /^-\w*c$/.test(w[1] ?? "")) return commands(w[2] ?? "");
-    if (piped && w[0] === "git" && w[1] === "push") w = [...w, "$(xargs)"]; // branch names that cannot be read
     if (/\/(git|gh|npm|npx|supabase|vercel|eas|gcloud)$/.test(w[0] ?? "")) w = [path.basename(w[0]), ...w.slice(1)];
+    if (piped && /^(git|gh)$/.test(w[0] ?? "")) w = [...w, "$(xargs)"]; // arguments that cannot be read
     return w.length ? [w] : [];
   })];
 }
@@ -114,8 +114,8 @@ function checkPush(words, dir, rules, before) {
   const refs = [];
   for (let i = 0; i < args.length; i++) {
     if (["-o", "--push-option", "--repo", "--receive-pack", "--exec"].includes(args[i])) i++;
-    else if (/^\d*>/.test(args[i])) { if (/^\d*>+$/.test(args[i])) i++; }
-    else if (!args[i].startsWith("-")) refs.push(args[i].replace(/\d*[<>].*$/, "")); // main>/dev/null
+    else if (/^\d*[<>]/.test(args[i])) { if (/^\d*[<>]+$/.test(args[i])) i++; }
+    else if (!args[i].startsWith("-")) refs.push(args[i].replace(/[<>].*$/, "")); // main>/dev/null
   }
   const force = args.some((a) => a === "--force" || /^-\w*f\w*$/.test(a));
   const lease = args.some((a) => a.startsWith("--force-with-lease"));
@@ -159,27 +159,34 @@ function checkMerge(words, dir, rules) {
   const no = (why) => decide("deny", why);
   if (rules.merge !== "ask" || process.env.CLAUDE_CODE_REMOTE === "true") no("Merging a pull request is left to a person, after the checks and the review.");
   const how = "Write it as: gh pr merge <number> --merge --match-head-commit <the full commit the review tried>.";
+  // Only what is listed here goes through: an option the guard does not know could change what is merged.
   const args = words.slice(1), rest = [];
   let sha = null;
   for (let i = 0; i < args.length; i++) {
+    if (/^\d*[<>]/.test(args[i])) { if (/^\d*[<>]+$/.test(args[i])) i++; continue; }
     const [name, inline] = args[i].startsWith("--") ? args[i].split(/=(.*)/s) : [args[i]];
-    if (/^(--auto|--admin|-R.*|--repo)$/.test(name)) no(`${name} is not allowed here. ${how}`);
-    if (name === "--match-head-commit") sha = inline ?? args[++i];
-    else if (["--body", "-b", "--body-file", "-F", "--subject", "-t", "--author-email", "-A"].includes(name)) { if (inline === undefined) i++; }
-    else if (!name.startsWith("-")) rest.push(name);
+    if (name === "--match-head-commit") { if (sha) no(`One --match-head-commit only. ${how}`); sha = inline ?? args[++i] ?? ""; }
+    else if (["--body", "-b", "--subject", "-t"].includes(name)) { if (inline === undefined) i++; }
+    else if (["--merge", "-m", "--squash", "-s", "--rebase", "-r", "--delete-branch", "-d"].includes(args[i])) continue;
+    else if (name.startsWith("-")) no(`${name} is not allowed here. ${how}`);
+    else rest.push(args[i]);
   }
   const [, , number, ...more] = rest;
-  if (!/^\d+$/.test(number ?? "") || more.length) no(`One pull request at a time, by number. ${how}`);
+  if (rest[0] !== "pr" || rest[1] !== "merge" || !/^\d+$/.test(number ?? "") || more.length) no(`One pull request at a time, by number, with nothing else. ${how}`);
   if (!/^[0-9a-f]{40}$/.test(sha ?? "")) no(`--match-head-commit is missing or is not a full commit. ${how}`);
   const gh = (...a) => JSON.parse(execFileSync("gh", a, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 10000 }));
   let pull, state;
   try {
-    pull = gh("pr", "view", number, "--json", "title,state,headRefOid,baseRefName");
+    pull = gh("pr", "view", number, "--json", "title,state,headRefOid,baseRefName,isCrossRepository,statusCheckRollup");
     state = gh("api", `repos/{owner}/{repo}/commits/${sha}/status`).statuses.find((s) => s.context === rules.review);
   } catch { no(`The guard could not ask GitHub about pull request ${number}: try again.`); }
   if (pull.state !== "OPEN") no(`Pull request ${number} is not open.`);
   if (pull.headRefOid !== sha) no(`Pull request ${number} is now at ${pull.headRefOid.slice(0, 7)}, not at ${sha.slice(0, 7)}: the review has to run again.`);
   if (state?.state !== "success") no(`The status "${rules.review}" of ${sha.slice(0, 7)} is ${state?.state ?? "missing"}: only a green pull request is merged.`);
+  const checks = (pull.statusCheckRollup ?? []).map((c) => ({ name: c.name ?? c.context, result: c.state ?? (c.status === "COMPLETED" ? c.conclusion : "PENDING") }));
+  const bad = checks.filter((c) => !["SUCCESS", "NEUTRAL", "SKIPPED"].includes(c.result));
+  if (bad.length) no(`Not all the checks of pull request ${number} are green: ${bad.map((c) => `${c.name} ${String(c.result).toLowerCase()}`).join(", ")}.`);
+  if (pull.isCrossRepository && !checks.some((c) => c.name !== rules.review && c.result === "SUCCESS")) no(`Pull request ${number} comes from a fork and no check has run on it.`);
   return { why: `Merge pull request #${number} into ${pull.baseRefName}? "${pull.title}" (${rules.review}: green, commit ${sha.slice(0, 7)}. ${state.description ?? ""})` };
 }
 
